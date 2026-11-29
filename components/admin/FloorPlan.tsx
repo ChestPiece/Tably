@@ -27,7 +27,7 @@ export function FloorPlan({ tables, visits }: { tables: TableRow[]; visits: Visi
   return (
     <section aria-labelledby="floor-h" className="flex h-full min-h-0 flex-col">
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-3">
-        <h2 id="floor-h" className="text-[15px] font-semibold">
+        <h2 id="floor-h" className="text-body font-semibold">
           {t("floor")}
         </h2>
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-text-2">

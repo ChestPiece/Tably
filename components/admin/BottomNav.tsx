@@ -9,7 +9,7 @@ import { OWNER_PAGES, useOwnerActions, type OwnerPage } from "./AdminSidebar";
 
 const TABS: OwnerPage[] = ["home", "board", "orders", "menu"];
 const tab = "relative flex min-h-14 flex-1 flex-col items-center justify-center gap-1 text-xs font-medium transition-colors duration-fast [&_svg]:size-5";
-const row = "flex h-12 w-full items-center gap-3 rounded-lg px-3 text-start text-[15px] hover:bg-muted [&_svg]:size-5 [&_svg]:shrink-0 [&_svg]:text-muted-foreground";
+const row = "flex h-12 w-full items-center gap-3 rounded-lg px-3 text-start text-body hover:bg-muted [&_svg]:size-5 [&_svg]:shrink-0 [&_svg]:text-muted-foreground";
 
 /** Phone and tablet owner nav (below lg, where the sidebar would be a sheet). */
 export function BottomNav({ page, onPage, liveCount }: { page: OwnerPage; onPage: (p: OwnerPage) => void; liveCount: number }) {

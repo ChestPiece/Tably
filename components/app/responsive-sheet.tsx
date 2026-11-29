@@ -43,7 +43,7 @@ export function RailSlot({ label }: { label: string }) {
   return <aside ref={set} aria-label={label} className="w-[400px] shrink-0 border-s bg-card empty:hidden max-xl:hidden" />;
 }
 
-const titleCls = "font-display text-[28px] leading-[1.15] font-semibold";
+const titleCls = "font-display text-title-2 leading-[1.15] font-semibold";
 const foot = "shrink-0 border-t px-5 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]";
 
 // Ctrl/Cmd+Enter presses the sheet's primary action (its submit button, or one marked data-primary).

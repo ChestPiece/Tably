@@ -445,7 +445,7 @@ export function GuestApp(props: {
             top={
               showUsual && (
                 <section aria-labelledby="usual-h" className="mx-5 mt-6 rounded-xl border bg-card p-4">
-                  <h2 id="usual-h" className="text-[15px] font-medium">{t("yourUsual")}</h2>
+                  <h2 id="usual-h" className="text-body font-medium">{t("yourUsual")}</h2>
                   <p className="mt-1 text-sm text-text-2">
                     {usual
                       .map((l) => {

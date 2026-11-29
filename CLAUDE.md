@@ -50,8 +50,8 @@ Original spec: `docs/superpowers/specs/2026-11-16-qr-ordering-design.md`.
 - Child tables reach `menu_items` through ONE composite FK `(item_id, restaurant_id)` (`20261128000004_tenant_fks.sql`, `…05_tenant_fks_embed.sql`). Never add a second FK from `item_options`/`item_addons` to `menu_items`: PostgREST embeds become ambiguous (PGRST201) and every guest menu renders empty. Test: `tenant_fks.sql`.
 
 ## UI rules
-- Every user-facing guest string has EN and AR (Arabic shows only when `second_lang = 'ar'`). Staff and owner UI are English-only for now. Use logical CSS (`ms-`, `me-`, `start`, `end`); `dir` is set on `<html>`.
-- Tokens and rules: `design.md` (source of truth), `docs/brand/sufra/README.md`. Cream `#F6F3EB`, indigo `#1E2A5A`, ochre for shapes only. Guest: Fraunces + Beiruti display, IBM Plex body. Owner and staff: Inter (`components/ops-font.tsx`); `/admin/qr` resets to Fraunces/Plex for printed cards.
+- Every user-facing guest string has EN and AR (Arabic shows only when `second_lang = 'ar'`). Owner and staff UI have AR too (lang cookie). Use logical CSS (`ms-`, `me-`, `start`, `end`); `dir` is set on `<html>`.
+- Tokens and rules: `design.md` (source of truth), `docs/brand/sufra/README.md`. Cream `#F6F3EB`, indigo `#1E2A5A`, ochre for shapes only. Guest: Fraunces display, IBM Plex body. Arabic everywhere: Gulzar (Nastaliq, 400 only), Latin-first stack so numbers stay Plex. Owner and staff: Inter (`components/ops-font.tsx`); `/admin/qr` resets to Fraunces/Plex for printed cards.
 - Guest: always light, mobile-first, thumb-zone actions, 48px controls. Staff: dark default with light toggle, 48px. Owner: light default with dark toggle, plain and dense, 40px controls.
 - Owner and staff run in the fit-to-screen ops shell (2026-11-25): no page scroll at 1280x800+, detail in the right rail (`ResponsiveSheet rail` + `RailSlot`), view state in the URL (`?page=`/`?sel=`, staff `?tab=`). Rules in `design.md` "Ops shell".
 - Responsive on every ratio, landscape included: rules in `design.md` "Responsive" (`fit:` / `short:` variants, container queries inside the ops shell, `scroll-cue` on horizontal rails, safe-area insets). Check with `scripts/responsive-check.js`.
@@ -76,7 +76,7 @@ Original spec: `docs/superpowers/specs/2026-11-16-qr-ordering-design.md`.
 - Global element styles in `app/globals.css` go in `@layer base`. An unlayered `p { text-wrap: … }` beat `truncate` / `whitespace-nowrap` everywhere.
 - `sr-only` spans are absolutely positioned: give every scroll container `relative`, or they leak page scroll.
 - Arabic fonts switch by language: `:where(:lang(ar))` in `globals.css` swaps `--font-sans` / `--font-display`. next/font's "<font> Fallback" face is local Arial over all Unicode (Turbopack ignores `adjustFontFallback: false`), so Arabic inside an English page needs `lang="ar"` or it renders in Arial.
-- Beiruti's space is 0.11em, so Arabic `.font-display` gets `word-spacing: 0.12em`. Leader rows (`.leader`) use `items-baseline-last` so dots sit on a wrapped name's last line.
+- Arabic (Gulzar) needs tall lines: `:lang(ar)` in `globals.css` raises `--text-*` sizes, sets line height 2 and lifts tight `leading-*` to 1.7. Don't add fixed text heights or `leading-none` on Arabic text, and never fake bold (`font-synthesis-weight: none`). Arabic copy review table: `docs/i18n-ar-review.md`. Leader rows (`.leader`) use `items-baseline-last` so dots sit on a wrapped name's last line.
 - `ResponsiveSheet` `full` = right side panel on desktop (`grid` = wide, for `BulkDishes`), Drawer below 768px. Ctrl/Cmd+Enter clicks the submit or `data-primary` button.
 
 ## Working rules

@@ -95,7 +95,7 @@
 .tl .seg span{padding:7px 18px;border-radius:99px}
 .tl .seg span.on{background:var(--ink);color:var(--card)}
 .tl .lang .dish{margin-top:14px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;display:flex;justify-content:space-between;font-size:14px}
-.tl .lang [lang=ar]{font-family:var(--nf-arabic),Tahoma,sans-serif;font-size:15px}
+.tl .lang [lang=ar]{font-family:var(--nf-arabic),Tahoma,sans-serif;font-size:18px;line-height:1.6}
 
 /* cta */
 .tl .cta{background:var(--olive);color:#F4F1E2;border-radius:28px;padding:clamp(36px,7vh,72px) clamp(24px,6vw,72px);display:grid;grid-template-columns:1.3fr 1fr;gap:40px;align-items:center;overflow:hidden}

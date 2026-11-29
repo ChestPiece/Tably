@@ -6,11 +6,11 @@ export const SUFRA_BRAND = "#1E2A5A";
 const CREAM = "#F6F3EB";
 const INK = "#1F2547";
 
-export const VIBES: Record<Vibe, { label: string; radius: string; display: string; displayAr: string }> = {
-  sufra: { label: "Sufra — warm editorial", radius: "12px", display: "var(--nf-display)", displayAr: "var(--nf-display-ar)" },
-  bold: { label: "Bold — loud and hungry", radius: "6px", display: "var(--nf-bold)", displayAr: "var(--nf-bold-ar)" },
-  clean: { label: "Clean — light and calm", radius: "16px", display: "var(--nf-clean)", displayAr: "var(--nf-clean-ar)" },
-  classic: { label: "Classic — fine dining", radius: "4px", display: "var(--nf-classic)", displayAr: "var(--nf-classic-ar)" },
+export const VIBES: Record<Vibe, { label: string; radius: string; display: string }> = {
+  sufra: { label: "Sufra — warm editorial", radius: "12px", display: "var(--nf-display)" },
+  bold: { label: "Bold — loud and hungry", radius: "6px", display: "var(--nf-bold)" },
+  clean: { label: "Clean — light and calm", radius: "16px", display: "var(--nf-clean)" },
+  classic: { label: "Classic — fine dining", radius: "4px", display: "var(--nf-classic)" },
 };
 
 type Rgb = [number, number, number];
@@ -78,8 +78,8 @@ export function brandTokens(hex: string, vibe: Vibe): Record<`--${string}`, stri
     "--brand-rule": fromLab([L + dir * 0.18, a * 0.8, b * 0.8]),
     "--radius": v.radius,
     // Sufra's sources are the next/font vars themselves; re-declaring them would be a var() cycle.
-    ...(vibe === "sufra" ? {} : { "--nf-display": v.display, "--nf-display-ar": v.displayAr }),
-    // Safe on <html>: every descendant re-matches :where(:lang(ar)) and rebuilds these from --nf-*-ar.
+    ...(vibe === "sufra" ? {} : { "--nf-display": v.display }),
+    // Safe on <html>: every descendant re-matches :where(:lang(ar)) and rebuilds these from --nf-arabic.
     "--font-display": `${v.display}, ui-serif, Georgia, serif`,
     "--font-sans": "var(--nf-sans), system-ui, sans-serif",
   };

@@ -51,7 +51,7 @@ export function TablesAdmin({ sb, mutate, run, restaurant, tables, visits, order
               )}
             >
               <span className="text-xs text-muted-foreground">{t("colTable")}</span>
-              <span className="font-display text-[32px] leading-none font-semibold tabular-nums">{tb.number}</span>
+              <span className="font-display text-title-1 leading-none font-semibold tabular-nums">{tb.number}</span>
               {restaurant.pin_required && (
                 <span className="text-xs text-muted-foreground tabular-nums">{tb.pin ? t("codeN").replace("{c}", tb.pin) : t("codeUnset")}</span>
               )}

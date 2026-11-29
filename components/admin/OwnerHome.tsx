@@ -53,7 +53,7 @@ export function OwnerHome({ sb, today, menu, tables, onOrders, onProfit }: Pick<
           <div key={label} className="flex min-w-0 flex-col border-border px-5 py-4 not-first:border-s @max-3xl:nth-3:border-s-0 @max-3xl:nth-[n+3]:border-t max-sm:px-4">
             <dt className="order-2 mt-1.5 text-sm font-medium">{label}</dt>
             <dd className="order-1 truncate font-display text-[clamp(20px,4cqi,30px)] leading-none font-semibold tracking-tight tabular-nums">{value}</dd>
-            <dd className="order-3 text-[13px] text-muted-foreground">{note}</dd>
+            <dd className="order-3 text-small text-muted-foreground">{note}</dd>
           </div>
         ))}
       </dl>
@@ -68,7 +68,7 @@ export function OwnerHome({ sb, today, menu, tables, onOrders, onProfit }: Pick<
 
         <section aria-labelledby="latest-h" className={cn(BOX, "md:col-span-2 xl:col-span-6")}>
           <div className="mb-3 flex shrink-0 items-baseline justify-between gap-3">
-            <h2 id="latest-h" className="text-[15px] font-semibold">
+            <h2 id="latest-h" className="text-body font-semibold">
               {t("latest")}
             </h2>
             <Button variant="link" size="xs" onClick={() => onOrders()}>
@@ -83,7 +83,7 @@ export function OwnerHome({ sb, today, menu, tables, onOrders, onProfit }: Pick<
           <FloorPlan tables={tables} visits={today.openVisits} />
         </div>
         <section aria-labelledby="top-h" className={cn(BOX, "xl:col-span-3")}>
-          <h2 id="top-h" className="mb-2 shrink-0 text-[15px] font-semibold">
+          <h2 id="top-h" className="mb-2 shrink-0 text-body font-semibold">
             {t("topDishes")}
           </h2>
           {top.length === 0 ? (

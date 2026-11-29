@@ -50,7 +50,7 @@ export function ItemSheet({
     >
       {item.item_options.length > 0 && (
         <fieldset className="grid gap-2">
-          <legend className="mb-2 text-[15px] font-medium">{t("choose")}</legend>
+          <legend className="mb-2 text-body font-medium">{t("choose")}</legend>
           {item.item_options.map((o) => (
             <label
               key={o.id}
@@ -65,7 +65,7 @@ export function ItemSheet({
       )}
       {addons.length > 0 && (
         <fieldset className="mt-5 grid gap-2">
-          <legend className="mb-2 text-[15px] font-medium">
+          <legend className="mb-2 text-body font-medium">
             {t("addOns")} <span className="font-normal text-text-2">· {t("upTo").replace("{n}", String(item.addon_max))}</span>
           </legend>
           {addons.map((a) => {

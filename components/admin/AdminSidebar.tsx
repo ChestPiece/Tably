@@ -49,7 +49,7 @@ export function useOwnerActions(): OwnerAction[] {
     {
       id: "signout",
       label: t("signOut"),
-      icon: <LogOut aria-hidden />,
+      icon: <LogOut aria-hidden className="rtl:-scale-x-100" />,
       onClick: async () => {
         await staffClient().auth.signOut();
         router.replace("/login");

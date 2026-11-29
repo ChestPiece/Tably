@@ -52,7 +52,7 @@ export function ItemsTable({ items, busyId, selected, catName, onEdit, onToggle 
   return (
     <>
       <div className="overflow-x-auto max-sm:hidden">
-        <table className="w-full border-collapse text-[15px]">
+        <table className="w-full border-collapse text-body">
           <thead>
             <tr>
               <th className={th}>{t("colItem")}</th>

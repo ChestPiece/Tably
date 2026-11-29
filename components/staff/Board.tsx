@@ -146,7 +146,7 @@ export function Board({ lang, now, loaded, failed, onRetry, orders, recent, requ
         <div className={cn("grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] @min-[800px]:grid-cols-[minmax(0,1fr)_256px]", showTotals && "@min-[1040px]:grid-cols-[232px_minmax(0,1fr)_256px]")}>
           {showTotals && (
             <aside aria-label={tr(lang, "toCook")} className="hidden min-h-0 overflow-y-auto border-e px-3 pt-3 pb-6 @min-[1040px]:block">
-              <h2 className="px-2 text-[15px] font-semibold">{tr(lang, "toCook")}</h2>
+              <h2 className="px-2 text-body font-semibold">{tr(lang, "toCook")}</h2>
               <p className="px-2 pb-2 text-sm text-muted-foreground">{tr(lang, "toCookHint")}</p>
               {toCook.map(([k, e]) => (
                 <button
@@ -172,7 +172,7 @@ export function Board({ lang, now, loaded, failed, onRetry, orders, recent, requ
           <section aria-label={tr(lang, "lineTitle")} className={cn("relative min-h-0 flex-col", pane === "line" ? "flex" : "hidden @min-[800px]:flex")}>
             <div ref={scroller} onScroll={countBelow} className="relative min-h-0 flex-1 overflow-y-auto">
               <div className="sticky top-0 z-10 flex items-center gap-3 bg-background px-4 pt-3 pb-2">
-                <h2 className="text-[15px] font-semibold">{tr(lang, "lineTitle")}</h2>
+                <h2 className="text-body font-semibold">{tr(lang, "lineTitle")}</h2>
                 <span className="text-sm text-muted-foreground tabular-nums">
                   {line.length} · {tr(lang, "oldestFirst")}
                 </span>
@@ -214,7 +214,7 @@ export function Board({ lang, now, loaded, failed, onRetry, orders, recent, requ
           </section>
 
           <section aria-label={tr(lang, "atPass")} className={cn("min-h-0 flex-col border-s @max-[800px]:border-s-0", pane === "pass" ? "flex" : "hidden @min-[800px]:flex")}>
-            <h2 className="flex items-baseline gap-2 px-4 pt-3 pb-2 text-[15px] font-semibold">
+            <h2 className="flex items-baseline gap-2 px-4 pt-3 pb-2 text-body font-semibold">
               {tr(lang, "atPass")} <span className="text-sm font-medium text-muted-foreground tabular-nums">{pass.length}</span>
             </h2>
             {pass.length === 0 ? (

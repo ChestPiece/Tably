@@ -65,7 +65,7 @@ export function TablesView({ visits, orders, now, busy, onPay, onClose }: Props)
           return (
             <li key={v.id} className="flex flex-col gap-2 rounded-lg border bg-card p-5">
               <div className="flex items-baseline justify-between gap-2">
-                <h2 className="font-display text-[40px] leading-[0.9] font-semibold">
+                <h2 className="font-display text-display leading-[0.9] font-semibold">
                   <span className="sr-only">{t("table")} </span>
                   {tableLabel(lang, v.table_number)}
                 </h2>

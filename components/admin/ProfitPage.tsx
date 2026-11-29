@@ -86,9 +86,9 @@ export function ProfitPage({ sb, onMenu }: Pick<AdminProps, "sb"> & { onMenu: ()
               <dd className={`order-1 truncate font-display text-[clamp(20px,4cqi,30px)] leading-none font-semibold tracking-tight tabular-nums ${k === "profit_fils" && v !== null && v < 0 ? "text-destructive" : ""}`}>
                 {v === null ? "—" : money(v)}
               </dd>
-              <dd className="order-3 text-[13px] text-muted-foreground">{note}</dd>
+              <dd className="order-3 text-small text-muted-foreground">{note}</dd>
               {d !== null && (
-                <dd className="order-4 text-[13px] text-muted-foreground tabular-nums">
+                <dd className="order-4 text-small text-muted-foreground tabular-nums">
                   <span className={d === 0 ? "" : good(k, d) ? "text-status-ready" : "text-destructive"}>
                     {d > 0 ? "+" : d < 0 ? "−" : ""}
                     {money(Math.abs(d))}
@@ -105,7 +105,7 @@ export function ProfitPage({ sb, onMenu }: Pick<AdminProps, "sb"> & { onMenu: ()
         <SalesCostChart orders={orders} days={days} />
         <DishMargins orders={orders} />
       </div>
-      <p className="shrink-0 text-[13px] text-muted-foreground">{t("pHow")}</p>
+      <p className="shrink-0 text-small text-muted-foreground">{t("pHow")}</p>
     </div>
   );
 }
@@ -130,7 +130,7 @@ function SalesCostChart({ orders, days }: { orders: CostOrder[] | null; days: nu
   return (
     <section aria-labelledby="pc-h" className={BOX}>
       <div className="mb-3 flex shrink-0 flex-wrap items-baseline justify-between gap-3">
-        <h2 id="pc-h" className="text-[15px] font-semibold">{t("pChart")}</h2>
+        <h2 id="pc-h" className="text-body font-semibold">{t("pChart")}</h2>
         <div className="flex gap-4 text-sm text-text-2">
           {(["sales", "cost"] as const).map((k) => (
             <span key={k} className="inline-flex items-center gap-2">
@@ -144,8 +144,8 @@ function SalesCostChart({ orders, days }: { orders: CostOrder[] | null; days: nu
         <ChartContainer config={config} className="aspect-[640/240] w-full fit:aspect-auto fit:h-full">
           <BarChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -12 }} barGap={2} accessibilityLayer>
             <CartesianGrid vertical={false} />
-            <XAxis dataKey="key" tickLine={false} axisLine={false} tickMargin={8} minTickGap={12} tickFormatter={label} />
-            <YAxis tickLine={false} axisLine={false} width={48} tickFormatter={(v: number) => compact.format(v / 10 ** digits)} />
+            <XAxis dataKey="key" reversed={lang === "ar"} tickLine={false} axisLine={false} tickMargin={8} minTickGap={12} tickFormatter={label} />
+            <YAxis orientation={lang === "ar" ? "right" : "left"} tickLine={false} axisLine={false} width={48} tickFormatter={(v: number) => compact.format(v / 10 ** digits)} />
             {!empty && (
               <ChartTooltip
                 cursor={{ fill: "var(--muted)" }}
@@ -180,7 +180,7 @@ function DishMargins({ orders }: { orders: CostOrder[] | null }) {
   const th = "sticky top-0 border-b bg-card pb-2 text-start text-sm font-medium whitespace-nowrap text-muted-foreground";
   return (
     <section aria-labelledby="dm-h" className={BOX}>
-      <h2 id="dm-h" className="mb-3 shrink-0 text-[15px] font-semibold">{t("pDishes")}</h2>
+      <h2 id="dm-h" className="mb-3 shrink-0 text-body font-semibold">{t("pDishes")}</h2>
       {orders !== null && rows.length === 0 ? (
         <p className="grid flex-1 place-items-center py-8 text-sm text-text-2">{t("pNoOrders")}</p>
       ) : (

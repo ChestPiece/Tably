@@ -208,13 +208,33 @@
   /* Arabic picks its stacks by language, not by glyph fallback: next/font's "<Latin font> Fallback"
      face is local Arial over the full Unicode range and would otherwise render Arabic in Arial.
      :where() keeps specificity 0 so font-display / font-sans utilities still apply (with these stacks). */
+  /* One Nastaliq face (Gulzar) for every Arabic role. --nf-latin (Plex, no Arial fallback face) comes
+     first so digits, prices and Latin words stay in Plex; Arabic letters fall through to Gulzar.
+     Gulzar has one weight: no faux bold, hierarchy comes from size and colour.
+     Nastaliq reads small and sits on a sloped baseline, so Arabic gets a bigger type scale and
+     ~2x leading (absolute values, so re-matching on every descendant never compounds). */
   :where(:lang(ar)) {
-    --font-sans: var(--nf-arabic), system-ui, sans-serif;
-    --font-display: var(--nf-display-ar), var(--nf-arabic), sans-serif;
+    --font-sans: var(--nf-latin), var(--nf-arabic), serif;
+    --font-display: var(--nf-latin), var(--nf-arabic), serif;
     font-family: var(--font-sans);
+    font-synthesis-weight: none;
+    --text-xs: 0.875rem;   --text-xs--line-height: 2;
+    --text-sm: 1rem;       --text-sm--line-height: 2;
+    --text-base: 1.125rem; --text-base--line-height: 2;
+    --text-lg: 1.25rem;    --text-lg--line-height: 1.9;
+    --text-xl: 1.375rem;   --text-xl--line-height: 1.8;
+    --text-2xl: 1.625rem;  --text-2xl--line-height: 1.7;
+    --text-3xl: 2rem;      --text-3xl--line-height: 1.6;
+    --text-micro: 14px;
+    --text-small: 15px;
+    --text-body: 17px;
+    --text-body-l: 19px;
+    --text-title-3: 22px;
+    --text-title-2: 30px;
+    --text-title-1: 34px;
+    --text-display: 42px;
+    --text-display-xl: 58px;
   }
-  /* Beiruti's space is 0.11em (Plex Arabic 0.24em): multi-word names read as one word without this. */
-  :where(:lang(ar)) .font-display { word-spacing: 0.12em; }
 }
 
 html, body { overflow-x: clip; }
@@ -227,8 +247,10 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-/* Arabic: no tracking, roomy leading, never below 13px. */
-:lang(ar), html[dir="rtl"] body { letter-spacing: 0; line-height: 1.75; }
+/* Arabic (Nastaliq): no tracking, ~2x leading, never below 14px. */
+:lang(ar), html[dir="rtl"] body { letter-spacing: 0; line-height: 2; }
+/* Unlayered so it beats tight leading utilities: Nastaliq marks clip or collide below ~1.7. */
+:lang(ar) :is(.leading-none, .leading-tight, .leading-snug, .leading-normal, [class*="leading-[0"], [class*="leading-[1"]) { line-height: 1.7; }
 
 /* In base so truncate / whitespace-nowrap utilities can still override text-wrap-mode. */
 @layer base { h1, h2, h3, p { text-wrap: pretty; } }

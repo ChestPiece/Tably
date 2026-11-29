@@ -27,7 +27,7 @@ export function MenuToggles({ categories, menu, busy, onToggle }: Props) {
       <p className="text-sm text-text-2">{t("menuHint")}</p>
       {groups.map(({ c, items }) => (
         <section key={c.id} aria-labelledby={`cat-${c.id}`} className="flex flex-col gap-2">
-          <h2 id={`cat-${c.id}`} className="px-1 text-[15px] font-semibold">
+          <h2 id={`cat-${c.id}`} className="px-1 text-body font-semibold">
             {pick(lang, c.name, c.name_ar)}
           </h2>
           <ul className="divide-y rounded-lg border bg-card">

@@ -22,7 +22,7 @@ export function StatusDonut({ orders }: { orders: Order[] }) {
   const slices = total ? data.filter((d) => d.n) : [{ id: "none", label: "", color: "var(--muted)", n: 1 }];
   return (
     <section aria-labelledby="mix-h">
-      <h2 id="mix-h" className="mb-4 text-[15px] font-semibold">
+      <h2 id="mix-h" className="mb-4 text-body font-semibold">
         {t("statusMix")}
       </h2>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3">

@@ -94,7 +94,7 @@ export function MenuView({
       {top}
       {quick.length >= 3 && (
         <section aria-labelledby="quick-h" className="pt-6">
-          <h2 id="quick-h" className="px-5 text-[15px] font-medium">{t("quickPicks")}</h2>
+          <h2 id="quick-h" className="px-5 text-body font-medium">{t("quickPicks")}</h2>
           <ul className="mt-2 flex snap-x gap-2 overflow-x-auto scroll-cue px-5 pb-1 [scrollbar-width:none]">
             {quick.map((i) => {
               const name = pick(lang, i.name, i.name_ar);
@@ -107,7 +107,7 @@ export function MenuView({
                     onClick={() => (isSimple(i) ? onQuickAdd(i, "quick") : onOpen(i, "quick"))}
                     className="flex min-h-12 max-w-56 items-center gap-2 rounded-full border bg-card py-1.5 ps-4 pe-1.5 text-start outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
                   >
-                    <span className="truncate text-[15px] font-medium">{name}</span>
+                    <span className="truncate text-body font-medium">{name}</span>
                     <span className="text-sm whitespace-nowrap text-text-2 tabular-nums">{money(i.price_fils)}</span>
                     <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
                       <Plus className="size-4" />
@@ -124,7 +124,7 @@ export function MenuView({
         const { hero: featured, rest } = rankSection(items);
         return (
           <section key={c.id} id={`cat-${c.id}`} aria-labelledby={`cat-h-${c.id}`} className="scroll-mt-[calc(7rem+env(safe-area-inset-top))] px-5 pt-8">
-            <h2 id={`cat-h-${c.id}`} className="border-b border-foreground pb-2 font-display text-[28px] leading-[1.1] font-semibold">
+            <h2 id={`cat-h-${c.id}`} className="border-b border-foreground pb-2 font-display text-title-2 leading-[1.1] font-semibold">
               {pick(lang, c.name, c.name_ar)}
             </h2>
             {featured && (
@@ -239,7 +239,7 @@ function DishRow({
           className="grid w-full gap-1 rounded-sm text-start outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default"
         >
           <span className={cn("flex items-baseline-last gap-2", out && "text-muted-foreground")}>
-            <span className="min-w-0 font-display text-[20px] leading-[1.2] font-semibold">{name}</span>
+            <span className="min-w-0 font-display text-title-3 leading-[1.2] font-semibold">{name}</span>
             <span aria-hidden className="leader" />
             <span className="font-medium whitespace-nowrap tabular-nums">{money(i.price_fils)}</span>
           </span>

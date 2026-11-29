@@ -10,7 +10,7 @@ export function LegalPage({ title, updated, children }: { title: string; updated
       <Link href="/" aria-label="Tably home" className="inline-block">
         <BrandLockup className="text-brand" />
       </Link>
-      <h1 className="mt-10 font-display text-[40px] leading-[1.05] font-semibold">{title}</h1>
+      <h1 className="mt-10 font-display text-display leading-[1.05] font-semibold">{title}</h1>
       <p className="mt-2 text-sm text-muted-foreground">Last updated {updated}</p>
       <div className="mt-8 flex flex-col gap-4 leading-relaxed [&_h2]:mt-6 [&_h2]:text-xl [&_h2]:font-semibold [&_ul]:list-disc [&_ul]:ps-5 [&_li]:mt-1">
         {children}

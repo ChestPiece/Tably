@@ -59,12 +59,12 @@ export function Welcome({
         </div>
       )}
       <section className={`${restaurant.cover_url ? "relative mx-3 -mt-12 short:mx-0 short:mt-3" : "mt-3"} rounded-2xl bg-brand px-6 pt-6 pb-5 text-on-brand shadow-float`}>
-        <VenueMark name={venue} logo={restaurant.logo_url} className="h-[72px] w-[60px] rounded-arch bg-brand-field text-[28px] text-on-brand ring-1 ring-brand-rule" />
-        <h1 className="mt-5 font-display text-[32px] leading-[1.1] font-semibold [overflow-wrap:anywhere]">{venue}</h1>
-        {tagline && <p className="mt-1.5 text-[15px] opacity-85">{tagline}</p>}
-        {note && <p className="mt-3 text-[15px] leading-normal opacity-85">{note}</p>}
+        <VenueMark name={venue} logo={restaurant.logo_url} className="h-[72px] w-[60px] rounded-arch bg-brand-field text-title-2 text-on-brand ring-1 ring-brand-rule" />
+        <h1 className="mt-5 font-display text-title-1 leading-[1.1] font-semibold [overflow-wrap:anywhere]">{venue}</h1>
+        {tagline && <p className="mt-1.5 text-body opacity-85">{tagline}</p>}
+        {note && <p className="mt-3 text-body leading-normal opacity-85">{note}</p>}
         <p className="mt-6 flex items-baseline-last gap-2 border-t border-brand-rule pt-3 [--border:var(--brand-rule)]">
-          <span className="text-[15px] opacity-85">{t("welcomeKicker")}</span>
+          <span className="text-body opacity-85">{t("welcomeKicker")}</span>
           <span aria-hidden className="leader" />
           <span className="font-display text-xl leading-none font-semibold whitespace-nowrap tabular-nums">
             {t("table")} {tableNumber}
@@ -190,8 +190,8 @@ export function ClosedVisit({
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-[440px] flex-col justify-center gap-3 px-6 py-[max(24px,env(safe-area-inset-bottom))]">
-      <VenueMark name={venue} logo={restaurant.logo_url} className="mb-2 h-[72px] w-[60px] rounded-arch bg-brand text-[28px] text-on-brand" />
-      <h1 className="flex items-center gap-2 font-display text-[32px] leading-[1.15] font-semibold">
+      <VenueMark name={venue} logo={restaurant.logo_url} className="mb-2 h-[72px] w-[60px] rounded-arch bg-brand text-title-2 text-on-brand" />
+      <h1 className="flex items-center gap-2 font-display text-title-1 leading-[1.15] font-semibold">
         {paidMethod && <Check aria-hidden className="size-7 shrink-0" strokeWidth={2.5} />}
         {paidMethod ? t("paidBy").replace("{m}", t(paidMethod).toLowerCase()) : t("visitClosedTitle")}
       </h1>

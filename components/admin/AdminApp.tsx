@@ -179,7 +179,7 @@ export function AdminApp(props: {
           </div>
           <header className="mb-6 flex shrink-0 flex-wrap items-end gap-x-6 gap-y-4">
             <div className="min-w-0">
-              <h1 className="text-[28px] leading-[1.15] font-semibold">{title}</h1>
+              <h1 className="text-title-2 leading-[1.15] font-semibold">{title}</h1>
               {head[page].sub && <p className="mt-1 text-sm text-muted-foreground">{head[page].sub}</p>}
             </div>
             {head[page].acts && <div className="ms-auto flex flex-wrap items-center gap-4 max-sm:ms-0 max-sm:w-full max-sm:[&>a]:flex-1 max-sm:[&>button]:flex-1">{head[page].acts}</div>}

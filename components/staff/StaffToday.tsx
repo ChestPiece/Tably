@@ -31,7 +31,7 @@ export function StaffToday({ orders }: { orders: Order[] }) {
         {kpis.map(([k, v]) => (
           <div key={k} className={`${PANEL} flex flex-col`}>
             <dt className="order-2 mt-2 text-sm text-muted-foreground">{t(k)}</dt>
-            <dd className="order-1 text-[28px] leading-none font-semibold whitespace-nowrap tabular-nums">{v}</dd>
+            <dd className="order-1 text-title-2 leading-none font-semibold whitespace-nowrap tabular-nums">{v}</dd>
           </div>
         ))}
       </dl>
@@ -44,7 +44,7 @@ export function StaffToday({ orders }: { orders: Order[] }) {
             <StatusDonut orders={orders} />
           </div>
           <section aria-labelledby="staff-top-h" className={`${PANEL} flex-1`}>
-            <h2 id="staff-top-h" className="mb-3 text-[15px] font-semibold">
+            <h2 id="staff-top-h" className="mb-3 text-body font-semibold">
               {t("topDishes")}
             </h2>
             {top.length === 0 ? (

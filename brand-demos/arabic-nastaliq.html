@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arabic type spike: Nastaliq options</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400..700&family=Gulzar&family=Beiruti:wght@500;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  /* Throwaway spike (2026-11-29). Compares Arabic type on real Tably screens. Not product code. */
+  :root { --bg:#F6F3EB; --card:#FFFDF8; --ink:#1E2A5A; --ink2:#5B6075; --line:#E4DED0; --ochre:#C98A2B; --num:"IBM Plex Sans", system-ui, sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:var(--num); }
+  header { padding:24px 24px 8px; }
+  header h1 { font:600 18px/1.4 var(--num); margin:0; direction:ltr; text-align:left; }
+  header p { font:400 14px/1.5 var(--num); color:var(--ink2); margin:4px 0 0; direction:ltr; text-align:left; max-width:70ch; }
+  .cols { display:grid; grid-template-columns:repeat(auto-fit, minmax(340px, 1fr)); gap:20px; padding:16px 24px 40px; }
+  .col { background:transparent; }
+  .col > h2 { font:600 14px/1.4 var(--num); direction:ltr; text-align:left; margin:0 0 10px; color:var(--ink2); }
+  .col > h2 b { color:var(--ink); }
+
+  /* per-option type: --ar is the Arabic face, --lh its line height, --k its size scale */
+  .noto { --ar:"Noto Nastaliq Urdu"; --lh:2.1; --k:1.2; --w:500; }
+  .gulzar { --ar:"Gulzar"; --lh:2.0; --k:1.15; --w:400; }
+  .now { --ar:"IBM Plex Sans Arabic"; --display:"Beiruti"; --lh:1.75; --k:1; --w:500; }
+  .ar { font-family:var(--ar), serif; line-height:var(--lh); }
+  .disp { font-family:var(--display, var(--ar)), serif; }
+  .num { font-family:var(--num); direction:ltr; unicode-bidi:isolate; font-variant-numeric:tabular-nums; }
+
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin-bottom:12px; }
+  .label { font-size:calc(12px * var(--k)); color:var(--ink2); margin:0 0 6px; direction:ltr; text-align:left; font-family:var(--num); }
+
+  /* guest dish row */
+  .dish { display:flex; gap:12px; align-items:flex-start; }
+  .dish .body { flex:1; min-width:0; }
+  .dish h3 { margin:0; font-weight:700; font-size:calc(20px * var(--k)); }
+  .dish p { margin:2px 0 0; font-size:calc(15px * var(--k)); color:var(--ink2); font-weight:400; }
+  .dish .price { font-weight:600; font-size:16px; white-space:nowrap; }
+  .tags { display:flex; gap:6px; margin-top:6px; flex-wrap:wrap; }
+  .tag { font-size:calc(12px * var(--k)); padding:0 10px; border-radius:99px; background:#F1E6D2; color:#7A4E10; }
+  .btn { display:inline-flex; align-items:center; justify-content:center; min-height:48px; padding:4px 20px; border-radius:12px; background:var(--ink); color:#fff; font-size:calc(16px * var(--k)); font-weight:var(--w); border:0; margin-top:10px; width:100%; }
+
+  /* owner KPI row */
+  .kpis { display:grid; grid-template-columns:repeat(2, 1fr); gap:0; }
+  .kpi { padding:8px 10px; border-inline-start:1px solid var(--line); }
+  .kpi:nth-child(odd) { border-inline-start:0; }
+  .kpi .v { font-size:22px; font-weight:600; }
+  .kpi .t { font-size:calc(14px * var(--k)); font-weight:var(--w); margin:0; }
+  .kpi .s { font-size:calc(12px * var(--k)); color:var(--ink2); margin:0; }
+
+  /* staff ticket */
+  .ticket { background:#141826; color:#EDEAE2; border-color:#2A3046; }
+  .ticket .top { display:flex; justify-content:space-between; align-items:baseline; }
+  .ticket .t { font-size:calc(18px * var(--k)); font-weight:700; }
+  .ticket ul { list-style:none; padding:0; margin:6px 0 0; }
+  .ticket li { display:flex; gap:10px; font-size:calc(15px * var(--k)); }
+  .ticket li .num { color:var(--ochre); font-weight:600; }
+  .ticket .note { font-size:calc(13px * var(--k)); color:#B8B3A6; }
+
+  /* nav + truncate test */
+  .nav a { display:flex; align-items:center; gap:10px; min-height:40px; padding:0 10px; border-radius:10px; font-size:calc(14px * var(--k)); color:inherit; text-decoration:none; }
+  .nav a.on { background:var(--ink); color:#fff; }
+  .trunc { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; max-width:220px; font-size:calc(15px * var(--k)); border:1px dashed #d77; }
+  .trunc.fix { padding-block:0.35em; }
+
+  /* login */
+  .field { display:block; margin-top:8px; }
+  .field span { font-size:calc(13px * var(--k)); color:var(--ink2); }
+  .field input { display:block; width:100%; min-height:44px; border:1px solid var(--line); border-radius:10px; padding:4px 12px; font:inherit; font-size:calc(15px * var(--k)); background:#fff; }
+
+  .cov { font:12px/1.5 var(--num); direction:ltr; text-align:left; color:var(--ink2); }
+  .cov b.ok { color:#1F7A4D; } .cov b.bad { color:#B3261E; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Arabic type spike: pick one</h1>
+  <p>Same four Tably screens in three Arabic faces. Prices, counts and times stay in IBM Plex Sans with Western digits in every column. The dashed box is a <code>truncate</code> test: the top one is unchanged, the bottom one has extra block padding. The coverage line checks all 47 Arabic characters used in <code>lib/i18n.tsx</code>.</p>
+</header>
+
+<div class="cols" id="cols"></div>
+
+<template id="screens">
+  <div class="card">
+    <p class="label">Guest · dish row</p>
+    <div class="dish ar">
+      <div class="body">
+        <h3 class="disp">برجر اللحم المدخن</h3>
+        <p>لحم بقري مشوي، جبنة شيدر، بصل مكرمل وصلصة البيت</p>
+        <div class="tags"><span class="tag">الأكثر طلبًا</span><span class="tag">حار</span></div>
+      </div>
+      <span class="price num">PKR 1,250</span>
+    </div>
+    <button class="btn ar">أضف للطلب</button>
+  </div>
+
+  <div class="card">
+    <p class="label">Owner · KPI cards</p>
+    <div class="kpis ar">
+      <div class="kpi"><div class="v num">14</div><p class="t">طلبات اليوم</p><p class="s">دون الملغاة</p></div>
+      <div class="kpi"><div class="v num">PKR 38,400</div><p class="t">المبلغ المحصّل</p><p class="s">الطاولات المدفوعة اليوم</p></div>
+      <div class="kpi"><div class="v num">PKR 9,120</div><p class="t">ربح اليوم</p><p class="s">بعد تكلفة الطعام والأجور</p></div>
+      <div class="kpi"><div class="v num">12 min</div><p class="t">وقت المطبخ</p><p class="s">من الطلب حتى الجاهزية</p></div>
+    </div>
+  </div>
+
+  <div class="card ticket">
+    <p class="label" style="color:#8C93A8">Staff · kitchen ticket (dark)</p>
+    <div class="ar">
+      <div class="top"><span class="t disp">طاولة <span class="num">6</span> · أحمد</span><span class="num" style="font-size:13px">#042 · 18:12</span></div>
+      <ul>
+        <li><span class="num">2×</span><span>برجر اللحم المدخن · بدون بصل</span></li>
+        <li><span class="num">1×</span><span>بطاطس بالجبنة</span></li>
+        <li><span class="num">3×</span><span>ليموناضة بالنعناع</span></li>
+      </ul>
+      <p class="note">ملاحظة: الطفل يعاني من حساسية الفول السوداني</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <p class="label">Owner · sidebar + truncate test</p>
+    <nav class="nav ar">
+      <a class="on" href="#">الرئيسية</a>
+      <a href="#">اللوحة المباشرة</a>
+      <a href="#">الطاولات ورموز QR</a>
+    </nav>
+    <div class="ar" style="margin-top:8px">
+      <div class="trunc">بطاطس مقلية بالجبنة والهالبينو والصلصة الحارة</div>
+      <div class="trunc fix" style="margin-top:6px">بطاطس مقلية بالجبنة والهالبينو والصلصة الحارة</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <p class="label">Login</p>
+    <div class="ar">
+      <h3 class="disp" style="margin:0;font-size:calc(22px * var(--k))">تسجيل الدخول</h3>
+      <label class="field"><span>البريد الإلكتروني</span><input class="num" value="owner@example.com"></label>
+      <label class="field"><span>كلمة المرور</span><input type="password" value="xxxxxxxx"></label>
+      <button class="btn">دخول</button>
+    </div>
+  </div>
+
+  <p class="cov"></p>
+</template>
+
+<script>
+  const CHARS = "تبديلاشرطجنوةعأىسمكخفقهًزحئذٍض،َثإ؟صظءغُِآّؤ١٥ـ";
+  const OPTIONS = [
+    ["noto", "Noto Nastaliq Urdu", "Option A: <b>Noto Nastaliq Urdu</b> (closest to your image, 4 weights)"],
+    ["gulzar", "Gulzar", "Option B: <b>Gulzar</b> (Nastaliq drawn for screens, 1 weight)"],
+    ["now", "IBM Plex Sans Arabic", "Today: <b>Beiruti + IBM Plex Sans Arabic</b>"],
+  ];
+  const cols = document.getElementById("cols");
+  const tpl = document.getElementById("screens");
+  for (const [cls, , title] of OPTIONS) {
+    const col = document.createElement("section");
+    col.className = "col " + cls;
+    col.innerHTML = `<h2>${title}</h2>`;
+    col.append(tpl.content.cloneNode(true));
+    cols.append(col);
+  }
+  // A glyph is missing if its width changes when only the fallback font changes.
+  document.fonts.ready.then(async () => {
+    const ctx = document.createElement("canvas").getContext("2d");
+    for (const [cls, family] of OPTIONS) {
+      await document.fonts.load(`20px "${family}"`, CHARS);
+      const missing = [...CHARS].filter((c) => {
+        ctx.font = `40px "${family}", monospace`; const a = ctx.measureText(c).width;
+        ctx.font = `40px "${family}", serif`; const b = ctx.measureText(c).width;
+        return a !== b;
+      });
+      document.querySelector(`.${cls} .cov`).innerHTML = missing.length
+        ? `Coverage: <b class="bad">missing ${missing.length}</b> <span dir="rtl">${missing.join(" ")}</span>`
+        : `Coverage: <b class="ok">all ${CHARS.length} characters present</b>`;
+    }
+  });
+</script>
+</body>
+</html>

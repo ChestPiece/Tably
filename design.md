@@ -35,11 +35,13 @@ fg/bg 15.6 · text-2/bg 6.9 · text-2/muted 6.3 · muted-fg/card 5.7 · muted-fg
 
 ## Typography
 - Display Latin: **Fraunces** (variable, opsz axis), 600, roman. Venue names, dish names, section heads, table numbers, big figures. Guest pages and printed QR cards only.
-- Owner and staff UI (2026-11-22): **Inter** for display and body (`components/ops-font.tsx`, set on `:root:not(:lang(ar))` by the admin and staff layouts). Figures are Inter semibold `tabular-nums`. Arabic keeps Beiruti / IBM Plex Sans Arabic.
-- Display Arabic: **Beiruti** 700.
-- Body: **IBM Plex Sans** 400/500/600 + **IBM Plex Sans Arabic**. Every interface word, prices (`tabular-nums`).
+- Owner and staff UI (2026-11-22): **Inter** for display and body (`components/ops-font.tsx`, set on `:root:not(:lang(ar))` by the admin and staff layouts). Figures are Inter semibold `tabular-nums`. Arabic uses Gulzar (see below).
+- Arabic (2026-11-29): **Gulzar** 400 (Nastaliq) for display and body on every surface. One weight only, so `font-synthesis-weight: none`: never fake bold; hierarchy comes from size. Spike: `brand-demos/arabic-nastaliq.html`.
+- Body: **IBM Plex Sans** 400/500/600. Every interface word, prices (`tabular-nums`).
 - Arabic picks its stacks by language: `:where(:lang(ar))` in `app/globals.css` swaps `--font-sans` / `--font-display`. Any Arabic text inside an English page needs `lang="ar"`, or it renders in the Latin font's Arial fallback.
-- Arabic: line height 1.75, no tracking, never below 13px, no uppercase, no italics.
+- Arabic stack is Latin first (`--nf-latin`, then `--nf-arabic`): digits, prices, codes and brand names stay in Plex with Western digits; only Arabic letters fall through to Gulzar.
+- Arabic sizes: `:lang(ar)` raises the Tailwind `--text-*` and project size tokens (~1.15x, floor 14px) with line height 2 (1.6 to 1.9 for large sizes). Tight `leading-*` classes become 1.7 in Arabic, because Nastaliq marks clip under `truncate`. No tracking, no uppercase, no italics.
+- Arabic mirroring: directional icons (back, chevrons, send, undo, log out) get `rtl:-scale-x-100`; charts use `reversed` x-axis with the y-axis on the right; handles and codes sit in `dir="ltr"`.
 - Headings are always roman. No eyebrows over headings.
 
 ## Editorial vocabulary

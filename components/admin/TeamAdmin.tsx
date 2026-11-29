@@ -119,7 +119,7 @@ export function TeamAdmin({ sb, me, rid, venue, team, invites, mutate, run }: Ad
               </span>
             </span>
             <Button variant="secondary" size="sm" aria-label={n(t("sendInviteN"), i.email)} onClick={() => setSharing(i)}>
-              <Send aria-hidden />
+              <Send aria-hidden className="rtl:-scale-x-100" />
               <span className="max-sm:sr-only">{t("sendInvite")}</span>
             </Button>
             <Button

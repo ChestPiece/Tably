@@ -39,7 +39,7 @@ export function OrderCard({ order: o, now, lang, onAdvance, onCancel, busy, fres
       )}
     >
       <header className="flex items-baseline gap-2.5">
-        <h3 className="font-display text-[28px] leading-[0.9] font-semibold">
+        <h3 className="font-display text-title-2 leading-[0.9] font-semibold">
           <span className="sr-only">{tr(lang, "table")} </span>
           {tableLabel(lang, o.table_number)}
         </h3>
@@ -49,7 +49,7 @@ export function OrderCard({ order: o, now, lang, onAdvance, onCancel, busy, fres
         </p>
         <p
           className={cn(
-            "shrink-0 rounded-sm text-[15px] font-semibold whitespace-nowrap text-text-2 tabular-nums",
+            "shrink-0 rounded-sm text-body font-semibold whitespace-nowrap text-text-2 tabular-nums",
             tone === "warn" && "text-ochre-text",
             tone === "late" && "bg-danger-bg px-2 text-destructive",
           )}

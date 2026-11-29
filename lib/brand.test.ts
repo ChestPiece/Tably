@@ -33,12 +33,10 @@ test("vibe sets radius and display font", () => {
   const t = brandTokens("#E85D2A", "bold");
   assert.equal(t["--radius"], VIBES.bold.radius);
   assert.equal(t["--nf-display"], VIBES.bold.display);
-  assert.equal(t["--nf-display-ar"], VIBES.bold.displayAr);
 });
 
 test("Sufra never re-declares its own font sources (var() cycle)", () => {
   const t = brandTokens(SUFRA_BRAND, "sufra");
   assert.equal(t["--nf-display"], undefined);
-  assert.equal(t["--nf-display-ar"], undefined);
 });
 

@@ -110,7 +110,7 @@ function OrderDetail({ o, busy, onUndo, onCancel }: { o: Order; busy: boolean; o
         <span className="truncate text-sm text-muted-foreground">{o.guest_name ?? `${t("guest")} ${o.guest_seq}`}</span>
       </div>
 
-      <ul className="border-t text-[15px]">
+      <ul className="border-t text-body">
         {lines.map((l) => (
           <li key={l.id} className="flex items-baseline gap-3 border-b py-2.5">
             <span className="w-6 shrink-0 text-muted-foreground tabular-nums">{l.quantity}×</span>
@@ -148,7 +148,7 @@ function OrderDetail({ o, busy, onUndo, onCancel }: { o: Order; busy: boolean; o
           {canUndo(o) && (
             <>
               <Button variant="secondary" size="sm" disabled={busy} onClick={onUndo}>
-                <Undo2 aria-hidden />
+                <Undo2 aria-hidden className="rtl:-scale-x-100" />
                 {t("undoStep")}
               </Button>
               <p className="text-xs text-muted-foreground">{t("undoStepHint")}</p>

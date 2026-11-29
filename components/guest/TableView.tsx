@@ -56,11 +56,11 @@ export function TableView({
     const method = billReq?.pay_method ?? null;
     return (
       <div className="flex flex-1 flex-col gap-2 p-6">
-        <h2 className="font-display text-[28px] leading-[1.15] font-semibold">{t("yourBill")}</h2>
+        <h2 className="font-display text-title-2 leading-[1.15] font-semibold">{t("yourBill")}</h2>
         <Lines lines={live.flatMap((o) => o.order_lines)} menu={menu} className="my-5" />
         <Total label={t("tableTotal")} fils={total} />
         {visit?.paid_at ? (
-          <p className="rounded-md bg-muted p-4 text-[15px]">{t("paidNote")}</p>
+          <p className="rounded-md bg-muted p-4 text-body">{t("paidNote")}</p>
         ) : (
           <fieldset className="grid gap-3">
             <legend className="mb-1 font-medium">{t("payHow")}</legend>
@@ -110,7 +110,7 @@ export function TableView({
           <p className="text-sm text-text-2">
             {t("orderNo")} {focus.number} · {t("sentAt")} {clock(focus.created_at, lang, tz)}
           </p>
-          <h2 className="font-display text-[28px] leading-[1.15] font-semibold">{t(HEAD[focus.status])}</h2>
+          <h2 className="font-display text-title-2 leading-[1.15] font-semibold">{t(HEAD[focus.status])}</h2>
           {sub && <p className="text-text-2">{sub}</p>}
 
           {focus.status !== "cancelled" && (
@@ -197,7 +197,7 @@ function Lines({ lines, menu, className }: { lines: OrderLine[]; menu: MenuItem[
         // Order lines snapshot names, not item ids: match the photo by name.
         const img = menu.find((m) => m.name === l.name)?.image_url;
         return (
-          <li key={l.id} className="flex items-center gap-3 text-[15px]">
+          <li key={l.id} className="flex items-center gap-3 text-body">
             {img ? <Arch src={img} alt="" width={32} height={38} /> : <span aria-hidden className="h-[38px] w-8 shrink-0 rounded-arch bg-muted" />}
             <span className="min-w-0 flex-1">
               <span className="flex items-baseline-last gap-2">
@@ -264,7 +264,7 @@ function RequestStatus({ r, onNudge }: { r: ServiceRequest; onNudge: (id: string
         : t(bill ? "reqBillSending" : "reqSending");
   const progress = Math.min(1, age / RING);
   return (
-    <p className={cn("flex min-h-12 items-center gap-3 rounded-md px-4 py-3 text-[15px] transition-opacity duration-base", r.resolved_at ? "bg-muted text-text-2" : "bg-ochre/15")}>
+    <p className={cn("flex min-h-12 items-center gap-3 rounded-md px-4 py-3 text-body transition-opacity duration-base", r.resolved_at ? "bg-muted text-text-2" : "bg-ochre/15")}>
       {waiting && !r.nudged_at && age < RING ? (
         <svg viewBox="0 0 20 20" aria-hidden className="size-5 shrink-0 -rotate-90 motion-reduce:hidden">
           <circle cx="10" cy="10" r="8" fill="none" strokeWidth="2.5" className="stroke-border" />

@@ -17,7 +17,7 @@ Visual references (open with `python -m http.server 4321` in `brand-demos/`):
 
 ## The system in one screen
 - **Name:** Sufra · سفرة. Each venue keeps its own name on guest screens; Sufra is the platform brand (owner/staff chrome, table card footer, login).
-- **Type:** Beiruti (display: venue names, dish names, big numbers) + IBM Plex Sans / IBM Plex Sans Arabic (every interface word). Two families only.
+- **Type:** Fraunces (display) + IBM Plex Sans (every interface word). Arabic: Gulzar (Nastaliq, one weight) for display and body since 2026-11-29; it replaced Beiruti + IBM Plex Sans Arabic. Rules in `design.md` "Type".
 - **Colour:** Indigo `#1E2A5A` is the one action colour. Pearl `#F4F4F1` page. Ochre `#B98B2E` for shapes only (use `--accent-text` `#7D5B14` for ochre words). Dark theme in `tokens.css`.
 - **Shape:** the arch (`--radius-arch`) only for the mark, dish photo frames and table markers. Everything else uses sm 8 / md 12 / lg 16 / xl 24.
 - **Motion:** one curve `cubic-bezier(0.2,0,0,1)`, 120 / 200 / 320 ms, reduced-motion respected.
@@ -49,6 +49,7 @@ shadcn uses `--accent` for hover backgrounds, so Sufra's ochre must **not** go i
 Also add to `@theme`: `--font-display`, `--font-ui`, the type scale, `--ease`, `--dur-*`, `--radius-arch`.
 
 ## Fonts (`app/layout.tsx`)
+> Superseded for Arabic on 2026-11-29: `--nf-arabic` is now Gulzar (400) and Beiruti is gone. See `design.md` "Type".
 Replace Bricolage_Grotesque + Geist with `next/font/google`:
 - `Beiruti` (subsets `arabic`, `latin`; weights 500, 700) → `--nf-display`
 - `IBM_Plex_Sans` (weights 400, 500, 600) → `--nf-sans`
