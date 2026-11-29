@@ -83,3 +83,8 @@ Original spec: `docs/superpowers/specs/2026-11-16-qr-ordering-design.md`.
 - Pick skills per `docs/WORKING-DIRECTION.md`.
 - Commit only when the user asks. Git needs `-c safe.directory=*` (repo owned by Codex sandbox user).
 - Subagents: Sonnet medium or Opus low only.
+
+<!-- claude-reflect: learned rules (saved from the band; edit freely) -->
+## Learned rules
+- Commit changes on the dev branch, then merge dev into main and push both.
+<!-- end claude-reflect -->
