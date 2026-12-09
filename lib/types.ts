@@ -48,3 +48,11 @@ export const ORDER_SELECT = "*, order_lines(*)";
 
 export type StaffRole = "owner" | "staff";
 /** Mirrors private.require_role in the staff RPCs. "staff" is the front desk / counter role. */
+
+export type OfferKind = "percent" | "fixed" | "free_item" | "min_spend";
+export type Offer = {
+  id: string; restaurant_id: string; guest_id: string; source_visit_id: string | null; kind: OfferKind;
+  percent: number | null; amount_fils: number | null; min_spend_fils: number | null; item_id: string | null;
+  label: string; note: string | null; expires_at: string; sent_at: string | null;
+  used_at: string | null; used_visit_id: string | null; discount_fils: number | null; created_at: string;
+};
