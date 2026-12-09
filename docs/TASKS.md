@@ -19,6 +19,10 @@ Updated 2026-11-17. Tick items here as they land. Plan: `docs/superpowers/specs/
 - [x] Applied `20261127000001_brand_kit.sql` on the live DB 2026-11-27; `brand_kit.sql` passes; browser-checked Settings, guest page, AR fonts, QR cards
 - [x] Brand kit phase 2 2026-11-28 (plan `docs/superpowers/plans/2026-11-28-menu-psychology.md`): tags + auto Popular, featured hero, quick picks, add-ons in `place_order`, owner pairings + co-order fallback, one pairing nudge (toast after add, cart row), owner home avg order + suggestion share
 - [x] Brand kit phase 3 2026-11-28 (plan `docs/superpowers/plans/2026-11-28-return-loop.md`): thank-you screen with 1-5 rating + note, Google review link and Instagram for every rater, owner Feedback page (low ratings flagged), device memory (welcome back, order your usual, forget me)
+- [x] Guest return loop phase 1 2026-12-09 (spec `docs/superpowers/specs/2026-12-09-guest-return-loop-design.md`, plan `docs/superpowers/plans/2026-12-09-return-loop-phase1.md`): optional phone with consent on welcome (`link_guest`, per-restaurant `guests`), visit number on every order, "New guest" / "Visit N" badge on the staff board, rating at bill time while seated, 1-2 stars raise an `unhappy` alert in the calls tray
+- [ ] Return loop live walk: two phones, new badge, Visit 2 on the second visit, 1-star rating shows the unhappy chip live; dark + light, EN + AR
+- [ ] Return loop phase 2: offers (percent / fixed / free item / min spend, single use, 30-day expiry), owner "needs a reply" queue, `wa.me` message link, generic reward card on the next scan, staff redeem at the bill (`redeem_offer`, discount capped by the server)
+- [ ] Return loop phase 3: guests dashboard (new / returning / lapsed, profile timeline), `guest_report` with the 5 metrics (return rate, offer ROI, saved guests, bill new vs returning, rating trend), 2-week baseline
 
 ## 1. End-to-end test (live Playwright, guest 390x844, staff 1280x800)
 - [ ] Guest "Sara" at T6 orders 2× Signature + Hotshots + Cola = AED 81
