@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { offerLabel, offerMessage, waLink } from "./offers.ts";
+import { offerLabel, offerMessage, thankMessage, waLink } from "./offers.ts";
 
 const money = (f: number) => "AED " + f / 100;
 
@@ -34,4 +34,12 @@ test("waLink round-trips Arabic text", () => {
   const text = offerMessage({ lang: "ar", guestName: "سارة", venue: "مطعم", label: "خصم 15%", expires: "9 يناير" });
   const url = new URL(waLink("+15550000001", text));
   assert.equal(url.searchParams.get("text"), text);
+});
+
+test("thankMessage greets, thanks and signs with the venue", () => {
+  assert.equal(
+    thankMessage({ lang: "en", guestName: "Sara", venue: "ChestBest" }),
+    "Hi Sara, thank you for visiting ChestBest and for your feedback. We hope to see you again soon.\n— ChestBest",
+  );
+  assert.ok(thankMessage({ lang: "ar", guestName: null, venue: "ChestBest" }).endsWith("\n— ChestBest"));
 });

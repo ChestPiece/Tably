@@ -191,7 +191,7 @@ export function AdminApp(props: {
             </>
           )}
           {page === "profit" && <ProfitPage sb={sb} onMenu={() => setPage("menu")} />}
-          {page === "feedback" && <FeedbackPage sb={sb} />}
+          {page === "feedback" && <FeedbackPage sb={sb} rid={r.id} venue={venue} menu={props.menu} selected={params.get("sel")} onSelect={(id) => go({ sel: id })} />}
           {page === "board" && (
             <div className="min-h-[480px] flex-1 overflow-hidden rounded-2xl bg-card ring-1 ring-border short:min-h-[320px]">
               <StaffBoard restaurant={r} role="owner" embedded />

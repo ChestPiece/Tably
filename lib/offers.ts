@@ -34,3 +34,13 @@ export function offerMessage(p: { lang: Lang; guestName: string | null; venue: s
 export function waLink(phone: string, text: string): string {
   return `https://wa.me/${phone.replace(/\D/g, "")}?text=${encodeURIComponent(text)}`;
 }
+
+/** "Just thank" text: no reward, same greeting and signature. */
+export function thankMessage(p: { lang: Lang; guestName: string | null; venue: string }): string {
+  if (p.lang === "ar") {
+    const hi = p.guestName ? `مرحباً ${p.guestName}،` : "مرحباً،";
+    return `${hi} شكراً لزيارتك ${p.venue} ولرأيك. نتمنى أن نراك قريباً.\n— ${p.venue}`;
+  }
+  const hi = p.guestName ? `Hi ${p.guestName},` : "Hi,";
+  return `${hi} thank you for visiting ${p.venue} and for your feedback. We hope to see you again soon.\n— ${p.venue}`;
+}

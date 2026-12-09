@@ -7,12 +7,13 @@ import { useVenue } from "@/lib/venue";
 import { cn } from "@/lib/utils";
 import type { AdminProps } from "./AdminApp";
 import { PANEL } from "./OwnerHome";
+import { ReplyQueue } from "./ReplyQueue";
 import { spanRange } from "./use-profit";
 
 type Row = { id: string; rating: number; note: string | null; created_at: string; visits: { table_number: number } | null };
 
 /** Guest ratings from the last 30 days, newest first. 3 stars or fewer is flagged so the owner follows up in person. */
-export function FeedbackPage({ sb }: { sb: AdminProps["sb"] }) {
+export function FeedbackPage({ sb, ...queue }: Omit<Parameters<typeof ReplyQueue>[0], "sb"> & { sb: AdminProps["sb"] }) {
   const { lang, t } = useLang();
   const { tz } = useVenue();
   const [rows, setRows] = useState<Row[] | null>(null);
@@ -40,6 +41,7 @@ export function FeedbackPage({ sb }: { sb: AdminProps["sb"] }) {
 
   return (
     <div className={cn(PANEL, "flex min-h-0 flex-1 flex-col max-w-3xl")}>
+      <ReplyQueue sb={sb} {...queue} />
       {rows === null ? (
         <p className="text-sm text-muted-foreground">{t("fbLoading")}</p>
       ) : !rows.length ? (
