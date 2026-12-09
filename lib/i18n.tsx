@@ -328,6 +328,7 @@ const dict = {
   fbEmpty: ["No ratings yet. Guests can rate their visit after the bill is settled.", "لا توجد تقييمات بعد. يمكن للضيوف تقييم زيارتهم بعد تسوية الفاتورة."],
   fbLow: ["Follow up", "تابِع"],
   fbLoading: ["Loading…", "جارٍ التحميل…"],
+  rewardWaiting: ["You have a reward waiting. Ask your waiter.", "لديك مكافأة بانتظارك. اسأل النادل."],
   rqTitle: ["Needs a reply", "بانتظار ردّك"],
   rqEmpty: ["All caught up. Guests who leave a phone number and rate their visit show up here.", "لا شيء بانتظارك. يظهر هنا الضيوف الذين تركوا رقمهم وقيّموا زيارتهم."],
   rqGuest: ["Guest", "ضيف"],

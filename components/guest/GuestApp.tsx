@@ -1,4 +1,5 @@
 "use client";
+import { Gift, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ensureGuestSession, guestClient } from "@/lib/supabase/guest";
 import { errorText, useLang } from "@/lib/i18n";
@@ -62,6 +63,7 @@ export function GuestApp(props: {
 
   const [phase, setPhase] = useState<Phase>("boot");
   const [ended, setEnded] = useState(false);
+  const [reward, setReward] = useState(false); // link_guest says an unused reward waits; never which one
   const [closed, setClosed] = useState<Closed>(NOT_CLOSED);
   const [me, setMe] = useState<Me | null>(null);
   const [visit, setVisit] = useState<Visit | null>(null);
@@ -230,9 +232,12 @@ export function GuestApp(props: {
       } catch {}
       // Phone only with consent (Welcome checks). A failed link never blocks ordering.
       if (phone) {
-        const { error: le } = await sb.rpc("link_guest", { p_visit: data.visit_id, p_phone: phone, p_name: name || null, p_consent: true });
+        const { data: ld, error: le } = await sb.rpc("link_guest", { p_visit: data.visit_id, p_phone: phone, p_name: name || null, p_consent: true });
         if (le) toast.error(t("phoneFailed"));
-        else savePhone(phone);
+        else {
+          savePhone(phone);
+          setReward(!!ld?.has_reward);
+        }
       }
       setEnded(false);
       setPhase("boot");
@@ -439,6 +444,15 @@ export function GuestApp(props: {
 
       {view === "menu" ? (
         <div className="flex-1">
+          {reward && (
+            <p role="status" className="mx-5 mt-3 flex items-center gap-3 rounded-xl border bg-card px-4 py-3 text-body">
+              <Gift aria-hidden className="size-5 shrink-0" />
+              <span className="flex-1">{t("rewardWaiting")}</span>
+              <button type="button" className="-me-2 grid size-12 place-items-center rounded-md" aria-label={t("close")} onClick={() => setReward(false)}>
+                <X aria-hidden className="size-5" />
+              </button>
+            </p>
+          )}
           <MenuView
             categories={props.categories}
             menu={menu}
