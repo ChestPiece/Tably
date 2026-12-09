@@ -105,6 +105,11 @@ begin
     assert false, 'zero discount';
   exception when others then get stacked diagnostics err = message_text; assert err = 'INVALID_DISCOUNT', 'zero got ' || err; end;
 
+  -- A free item with no dish has no price: staff must type the amount, never the whole bill.
+  begin
+    perform public.redeem_offer(o_free2, visit, null);
+    assert false, 'free item without dish needs an amount';
+  exception when others then get stacked diagnostics err = message_text; assert err = 'INVALID_DISCOUNT', 'free no amount got ' || err; end;
   n := public.redeem_offer(o_free2, visit, 700);
   assert n = 700, 'free item without menu item takes the typed amount, got ' || n;
   n := public.redeem_offer(o_free, visit, 5000);
@@ -143,6 +148,11 @@ begin
   update public.visit_feedback set handled_at = now(), handled_action = 'thanked' where visit_id = other;
   select count(*) into n from public.reply_queue();
   assert n = 1, 'handled leaves the queue, got ' || n;
+
+  -- An order cancelled after rewards were applied: discounts never exceed the bill, so settle is never negative.
+  execute 'reset role';
+  update public.orders set status = 'cancelled', cancel_reason = 'test', cancelled_at = now() where visit_id = visit;
+  assert private.visit_discounts(visit) <= private.visit_total(visit), 'discounts capped at bill: ' || private.visit_discounts(visit) || '/' || private.visit_total(visit);
 
   raise exception 'ALL_TESTS_PASSED';
 end $$;
