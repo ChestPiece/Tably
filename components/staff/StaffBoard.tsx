@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { staffClient } from "@/lib/supabase/browser";
 import { tableLabel } from "@/lib/format";
 import { errorText, tr, useLang } from "@/lib/i18n";
-import { MENU_SELECT, ORDER_SELECT, pick, type Category, type MenuItem, type Order, type Restaurant, type ServiceRequest, type StaffRole, type Visit } from "@/lib/types";
+import { MENU_SELECT, ORDER_SELECT, pick, type Category, type MenuItem, type Order, type Restaurant, type Reward, type ServiceRequest, type StaffRole, type Visit } from "@/lib/types";
 import { Board } from "@/components/staff/Board";
 import { CancelOrderDialog } from "@/components/staff/CancelOrderDialog";
 import { MenuToggles } from "@/components/staff/MenuToggles";
@@ -15,6 +15,7 @@ import { StaffToday } from "@/components/staff/StaffToday";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { dayRange } from "@/lib/stats";
 import { TablesView } from "@/components/staff/TablesView";
+import { RewardList, type ApplyReward } from "@/components/staff/RewardList";
 import { useVenue } from "@/lib/venue";
 import { applyChange, worsened, type Change } from "@/lib/live";
 
@@ -54,7 +55,7 @@ export function StaffBoard({ restaurant: initial, role, embedded, sidebarOpen = 
   const rid = initial.id;
   const [restaurant, setRestaurant] = useState(initial);
   const { lang } = useLang();
-  const { tz } = useVenue();
+  const { tz, money } = useVenue();
   // Tab lives in the URL (?tab=), so reloads and shared links land on the same screen.
   const params = useSearchParams();
   const router = useRouter();
@@ -72,6 +73,12 @@ export function StaffBoard({ restaurant: initial, role, embedded, sidebarOpen = 
   const [announce, setAnnounce] = useState("");
   const [orders, setOrders] = useState<Order[]>([]);
   const [requests, setRequests] = useState<ServiceRequest[]>([]);
+  const [rewards, setRewards] = useState<Reward[]>([]);
+  // Rewards of guests at open visits. A failed fetch keeps the last list: it never blocks the bill.
+  const loadRewards = useCallback(async () => {
+    const { data } = await sb.rpc("open_rewards");
+    if (data) setRewards(data as Reward[]);
+  }, [sb]);
   const [visits, setVisits] = useState<Visit[]>([]);
   const [menu, setMenu] = useState<MenuItem[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -107,6 +114,7 @@ export function StaffBoard({ restaurant: initial, role, embedded, sidebarOpen = 
     // Open visits first: a table seated before midnight still owes its earlier orders.
     const v = await sb.from("visits").select("*").eq("restaurant_id", rid).is("closed_at", null).order("table_number");
     const open = (v.data ?? []).map((x) => x.id).join(",");
+    loadRewards();
     const [o, r, m, c] = await Promise.all([
       sb.from("orders").select(ORDER_SELECT).eq("restaurant_id", rid).or(`status.in.(received,preparing,ready),created_at.gte.${since}${open ? `,visit_id.in.(${open})` : ""}`).order("created_at").order("position", { referencedTable: "order_lines" }),
       sb.from("service_requests").select("*").eq("restaurant_id", rid).is("resolved_at", null).order("created_at"),
@@ -126,7 +134,7 @@ export function StaffBoard({ restaurant: initial, role, embedded, sidebarOpen = 
     setVisits(v.data as Visit[]);
     setMenu((m.data ?? []) as MenuItem[]);
     setCategories((c.data ?? []) as Category[]);
-  }, [sb, rid, tz]);
+  }, [sb, rid, tz, loadRewards]);
 
   const timers = useRef(new Set<number>());
   const later = (fn: () => void, ms: number) => {
@@ -156,6 +164,7 @@ export function StaffBoard({ restaurant: initial, role, embedded, sidebarOpen = 
         // The payload has no lines; they commit with the order, so one row fetch gets them all.
         const { data } = await sb.from("orders").select(ORDER_SELECT).eq("id", id).order("position", { referencedTable: "order_lines" }).maybeSingle();
         if (data) setOrders((l) => applyChange(l, { eventType: "INSERT", new: data as Order, old: {} }));
+        loadRewards(); // a guest who linked a phone at this table may hold a reward
       })
       // Only rows already on the board: an old order's update has no lines to show.
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "orders", filter }, (p) =>
@@ -250,6 +259,16 @@ export function StaffBoard({ restaurant: initial, role, embedded, sidebarOpen = 
     return !e;
   }
 
+  const applyReward: ApplyReward = async (r, d) => {
+    const { data, error: e } = await sb.rpc("redeem_offer", { p_offer: r.offer_id, p_visit: r.visit_id, p_discount_fils: d });
+    if (e) {
+      loadRewards();
+      throw e;
+    }
+    toast.success(tr(lang, "rewardApplied").replace("{a}", money(data as number)));
+    await loadRewards();
+  };
+
   const live = orders.filter((o) => ["received", "preparing", "ready"].includes(o.status));
   const recent = orders.filter((o) => ["served", "cancelled"].includes(o.status)).reverse().slice(0, 12);
   const soldOut = menu.filter((i) => !i.available).length;
@@ -290,6 +309,8 @@ export function StaffBoard({ restaurant: initial, role, embedded, sidebarOpen = 
               });
             }}
             onCancel={setCancelling}
+            hasReward={(id) => rewards.some((x) => x.visit_id === id && !x.used)}
+            rewardList={(id) => <RewardList rewards={rewards.filter((x) => x.visit_id === id)} onApply={applyReward} />}
             onCall={(r, act) =>
               run(r.id, () =>
                 act === "ack"
@@ -318,6 +339,8 @@ export function StaffBoard({ restaurant: initial, role, embedded, sidebarOpen = 
             busy={busy}
             onPay={(v, m) => run(v.id, () => sb.rpc("record_payment", { p_visit: v.id, p_method: m }))}
             onClose={(v) => run(v.id, () => sb.rpc("close_visit", { p_visit: v.id }))}
+            rewards={rewards}
+            onApply={applyReward}
           />
         </main>
       )}

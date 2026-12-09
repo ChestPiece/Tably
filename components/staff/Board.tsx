@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowDown, Inbox, Loader2, WifiOff } from "lucide-react";
 import { EmptyState } from "@/components/app/empty-state";
 import { Button } from "@/components/ui/button";
@@ -26,6 +26,8 @@ type Props = {
   onAdvance: (o: Order) => void;
   onCancel: (o: Order) => void;
   onCall: CallAction;
+  hasReward?: (visitId: string) => boolean;
+  rewardList?: (visitId: string) => ReactNode;
 };
 
 const COL_MIN = 248; // px, one ticket column; narrower clips the action row and the guest line
@@ -72,7 +74,7 @@ function totals(list: Order[], lang: Lang) {
   return [...m].sort((a, b) => b[1].q - a[1].q);
 }
 
-export function Board({ lang, now, loaded, failed, onRetry, orders, recent, requests, fresh, busy, onAdvance, onCancel, onCall }: Props) {
+export function Board({ lang, now, loaded, failed, onRetry, orders, recent, requests, fresh, busy, onAdvance, onCancel, onCall, hasReward, rewardList }: Props) {
   const line = orders.filter((o) => o.status === "received" || o.status === "preparing");
   const pass = orders.filter((o) => o.status === "ready").sort((a, b) => (a.ready_at ?? "").localeCompare(b.ready_at ?? ""));
   const late = line.filter((o) => ageTone(now - new Date(o.created_at).getTime()) === "late").length;
@@ -102,7 +104,7 @@ export function Board({ lang, now, loaded, failed, onRetry, orders, recent, requ
 
   return (
     <div className="@container flex min-h-0 flex-1 flex-col">
-      <CallsTray requests={requests} lang={lang} now={now} busy={busy} fresh={fresh} onCall={onCall} />
+      <CallsTray requests={requests} lang={lang} now={now} busy={busy} fresh={fresh} onCall={onCall} rewardList={rewardList} />
 
       {/* Phone / narrow: one pane at a time. */}
       <div role="tablist" aria-label={tr(lang, "jumpTo")} className="flex shrink-0 gap-1 border-b p-2 @min-[800px]:hidden">
@@ -195,7 +197,7 @@ export function Board({ lang, now, loaded, failed, onRetry, orders, recent, requ
                   deal(line, cols).map((list, i) => (
                     <div key={i} className="flex min-w-0 flex-1 flex-col gap-3">
                       {list.map((o) => (
-                        <OrderCard key={o.id} order={o} now={now} lang={lang} busy={!!busy?.has(o.id)} fresh={fresh.has(o.id)} highlight={hi} onAdvance={onAdvance} onCancel={onCancel} />
+                        <OrderCard key={o.id} order={o} now={now} lang={lang} busy={!!busy?.has(o.id)} fresh={fresh.has(o.id)} highlight={hi} reward={hasReward?.(o.visit_id)} onAdvance={onAdvance} onCancel={onCancel} />
                       ))}
                     </div>
                   ))

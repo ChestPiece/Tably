@@ -50,6 +50,11 @@ export type StaffRole = "owner" | "staff";
 /** Mirrors private.require_role in the staff RPCs. "staff" is the front desk / counter role. */
 
 export type OfferKind = "percent" | "fixed" | "free_item" | "min_spend";
+/** One row of open_rewards(): what staff may see of a guest's reward at an open visit. */
+export type Reward = {
+  offer_id: string; visit_id: string; guest_name: string | null; phone_last4: string; label: string;
+  kind: OfferKind; item_id: string | null; used: boolean; discount_fils: number | null;
+};
 export type Offer = {
   id: string; restaurant_id: string; guest_id: string; source_visit_id: string | null; kind: OfferKind;
   percent: number | null; amount_fils: number | null; min_spend_fils: number | null; item_id: string | null;

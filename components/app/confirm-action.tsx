@@ -20,9 +20,11 @@ type Props = {
   cancelLabel: string;
   tone?: "default" | "destructive";
   onConfirm: () => Promise<void> | void;
+  /** Extra fields between the text and the buttons. */
+  children?: ReactNode;
 };
 
-export function ConfirmAction({ trigger, open: openProp, onOpenChange, title, description, confirmLabel, cancelLabel, tone = "default", onConfirm }: Props) {
+export function ConfirmAction({ trigger, open: openProp, onOpenChange, title, description, confirmLabel, cancelLabel, tone = "default", onConfirm, children }: Props) {
   const { lang } = useLang();
   const [openState, setOpenState] = useState(false);
   const open = openProp ?? openState;
@@ -47,6 +49,7 @@ export function ConfirmAction({ trigger, open: openProp, onOpenChange, title, de
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
+        {children}
         <AlertDialogFooter>
           <AlertDialogCancel size="lg" disabled={pending}>{cancelLabel}</AlertDialogCancel>
           <Button size="lg" variant={tone === "destructive" ? "destructive" : "default"} disabled={pending} onClick={run}>

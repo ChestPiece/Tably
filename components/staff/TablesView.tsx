@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { formatAge, plural, tableLabel } from "@/lib/format";
 import { useVenue } from "@/lib/venue";
 import { useLang } from "@/lib/i18n";
-import type { Order, Visit } from "@/lib/types";
+import type { Order, Reward, Visit } from "@/lib/types";
+import { RewardList, type ApplyReward } from "./RewardList";
 
 const LIVE = ["received", "preparing", "ready"];
 const fill = (s: string, vars: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(vars[k]));
@@ -19,9 +20,11 @@ type Props = {
   busy: ReadonlySet<string>;
   onPay: (v: Visit, method: "cash" | "card") => Promise<unknown>;
   onClose: (v: Visit) => Promise<unknown>;
+  rewards: Reward[];
+  onApply: ApplyReward;
 };
 
-export function TablesView({ visits, orders, now, busy, onPay, onClose }: Props) {
+export function TablesView({ visits, orders, now, busy, onPay, onClose, rewards, onApply }: Props) {
   const { lang, t } = useLang();
   const venue = useVenue();
   const guests = (n: number) =>
@@ -37,7 +40,9 @@ export function TablesView({ visits, orders, now, busy, onPay, onClose }: Props)
         {visits.map((v) => {
           const vo = orders.filter((o) => o.visit_id === v.id);
           const kitchen = vo.some((o) => LIVE.includes(o.status));
-          const total = vo.filter((o) => o.status !== "cancelled").reduce((n, o) => n + o.total_fils, 0);
+          const vr = rewards.filter((r) => r.visit_id === v.id);
+          // Net of applied rewards: what record_payment will settle.
+          const total = vo.filter((o) => o.status !== "cancelled").reduce((n, o) => n + o.total_fils, 0) - vr.reduce((n, r) => n + (r.used ? (r.discount_fils ?? 0) : 0), 0);
           const isBusy = !!busy?.has(v.id);
           const unpaid = total > 0 && !v.paid_at;
           const reason = kitchen ? t("reasonKitchen") : unpaid ? t("reasonUnpaid") : "";
@@ -80,6 +85,11 @@ export function TablesView({ visits, orders, now, busy, onPay, onClose }: Props)
               <p className="mt-2 text-[26px] leading-[1.2] font-medium tabular-nums">{money}</p>
               {kitchen && <p className="text-sm text-status-cooking">{t("reasonKitchen")}</p>}
               {!kitchen && unpaid && <p className="text-sm text-text-2">{t("reasonUnpaid")}</p>}
+              {unpaid && vr.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <RewardList rewards={vr} onApply={onApply} />
+                </div>
+              )}
               <div className="mt-auto grid grid-cols-2 gap-2 pt-4">
                 {unpaid && (
                   <>

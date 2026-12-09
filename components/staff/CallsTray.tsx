@@ -1,5 +1,6 @@
 "use client";
 import { Banknote, CreditCard } from "lucide-react";
+import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { formatAge, tableLabel } from "@/lib/format";
 import { tr } from "@/lib/i18n";
@@ -17,10 +18,12 @@ type Props = {
   now: number;
   busy?: ReadonlySet<string>;
   fresh?: Set<string>;
+  /** Rewards to apply before the bill is settled (StaffBoard renders RewardList). */
+  rewardList?: (visitId: string) => ReactNode;
 };
 
 /** One chip per open waiter/bill call or unhappy rating, above the columns. Hidden when there are none. */
-export function CallsTray({ requests, lang, onCall, now, busy, fresh }: Props) {
+export function CallsTray({ requests, lang, onCall, now, busy, fresh, rewardList }: Props) {
   if (!requests.length) return null;
   return (
     <section aria-label={tr(lang, "callsTitle")} className="shrink-0 border-b bg-card">
@@ -56,12 +59,15 @@ export function CallsTray({ requests, lang, onCall, now, busy, fresh }: Props) {
                   {tr(lang, "onMyWay")}
                 </Button>
               ) : bill ? (
-                methods.map((m, i) => (
+                <>
+                  {rewardList?.(r.visit_id)}
+                  {methods.map((m, i) => (
                   <Button key={m} variant={i === 0 ? "default" : "secondary"} disabled={isBusy} onClick={() => onCall(r, m)}>
                     {m === "cash" ? <Banknote aria-hidden /> : <CreditCard aria-hidden />}
                     {tr(lang, m === "cash" ? "paidCash" : "paidCard")}
                   </Button>
-                ))
+                  ))}
+                </>
               ) : (
                 <Button disabled={isBusy} onClick={() => onCall(r, "done")}>
                   {tr(lang, "done")}

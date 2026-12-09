@@ -17,13 +17,15 @@ type Props = {
   fresh?: boolean;
   /** Item name highlighted from the "To cook" panel; tickets without it fade. */
   highlight?: string | null;
+  /** The guest's visit has an unused reward: staff apply it at the bill. */
+  reward?: boolean;
 };
 
 /** Age thresholds for tickets on the line (minutes since the order came in). */
 export const ageTone = (ms: number) => (ms >= 15 * 60e3 ? "late" : ms >= 10 * 60e3 ? "warn" : "");
 
 // A ticket on the kitchen line. New = outlined, cooking = filled; the button names the next step.
-export function OrderCard({ order: o, now, lang, onAdvance, onCancel, busy, fresh, highlight }: Props) {
+export function OrderCard({ order: o, now, lang, onAdvance, onCancel, busy, fresh, highlight, reward }: Props) {
   const isNew = o.status === "received";
   const ms = Math.max(0, now - new Date(o.created_at).getTime());
   const tone = ageTone(ms);
@@ -47,6 +49,7 @@ export function OrderCard({ order: o, now, lang, onAdvance, onCancel, busy, fres
           <span className="tabular-nums">#{o.number}</span> · <bdi>{guest}</bdi>
           {o.is_first_of_visit && ` · ${tr(lang, "newTable")}`}
         </p>
+        {reward && <span className="shrink-0 rounded-sm border border-ochre px-1.5 text-sm font-medium whitespace-nowrap text-ochre-text">{tr(lang, "rewardBadge")}</span>}
         {o.guest_visit_no === 1 ? (
           <span className="shrink-0 rounded-sm border border-ochre px-1.5 text-sm font-medium whitespace-nowrap text-ochre-text">{tr(lang, "newGuest")}</span>
         ) : o.guest_visit_no ? (
