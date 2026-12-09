@@ -36,7 +36,7 @@ export type Visit = {
 };
 export type ServiceRequest = {
   id: string; visit_id: string; table_number: number; guest_name: string | null; guest_seq: number | null;
-  kind: "waiter" | "bill"; created_at: string; resolved_at: string | null;
+  kind: "waiter" | "bill" | "unhappy"; rating: number | null; created_at: string; resolved_at: string | null;
   acknowledged_at: string | null; ack_name: string | null; nudged_at: string | null; pay_method: "cash" | "card" | null;
 };
 export type TableRow = { id: string; restaurant_id: string; number: number; qr_slug: string; pin: string | null };
