@@ -47,6 +47,11 @@ export function OrderCard({ order: o, now, lang, onAdvance, onCancel, busy, fres
           <span className="tabular-nums">#{o.number}</span> · <bdi>{guest}</bdi>
           {o.is_first_of_visit && ` · ${tr(lang, "newTable")}`}
         </p>
+        {o.guest_visit_no === 1 ? (
+          <span className="shrink-0 rounded-sm border border-ochre px-1.5 text-sm font-medium whitespace-nowrap text-ochre-text">{tr(lang, "newGuest")}</span>
+        ) : o.guest_visit_no ? (
+          <span className="shrink-0 text-sm whitespace-nowrap text-muted-foreground">{tr(lang, "visitN").replace("{n}", String(o.guest_visit_no))}</span>
+        ) : null}
         <p
           className={cn(
             "shrink-0 rounded-sm text-body font-semibold whitespace-nowrap text-text-2 tabular-nums",

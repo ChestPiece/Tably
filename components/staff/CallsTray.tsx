@@ -3,6 +3,7 @@ import { Banknote, CreditCard } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatAge, tableLabel } from "@/lib/format";
 import { tr } from "@/lib/i18n";
+import { sortRequests } from "@/lib/live";
 import type { Lang, ServiceRequest } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -18,15 +19,17 @@ type Props = {
   fresh?: Set<string>;
 };
 
-/** One chip per open waiter/bill call, above the columns. Hidden when there are none. */
+/** One chip per open waiter/bill call or unhappy rating, above the columns. Hidden when there are none. */
 export function CallsTray({ requests, lang, onCall, now, busy, fresh }: Props) {
   if (!requests.length) return null;
   return (
     <section aria-label={tr(lang, "callsTitle")} className="shrink-0 border-b bg-card">
       <ul className="flex gap-2 overflow-x-auto px-4 py-2 scroll-cue [scrollbar-width:none]">
-        {requests.map((r) => {
+        {sortRequests(requests).map((r) => {
           const isBusy = !!busy?.has(r.id);
-          const nudged = !!r.nudged_at && !r.acknowledged_at;
+          const unhappy = r.kind === "unhappy";
+          // An unhappy guest always gets the warning colour: go to the table before they leave.
+          const nudged = unhappy || (!!r.nudged_at && !r.acknowledged_at);
           const bill = r.kind === "bill";
           // The guest's pick goes first; the other method stays one tap away.
           const methods = r.pay_method === "card" ? (["card", "cash"] as const) : (["cash", "card"] as const);
@@ -41,7 +44,7 @@ export function CallsTray({ requests, lang, onCall, now, busy, fresh }: Props) {
             >
               <b className="font-display text-xl leading-none font-semibold">{tableLabel(lang, r.table_number)}</b>
               <span>
-                {tr(lang, bill ? "wantsBill" : "needsWaiter")}
+                {unhappy ? tr(lang, "unhappyGuest").replace("{r}", String(r.rating ?? "")) : tr(lang, bill ? "wantsBill" : "needsWaiter")}
                 {bill && r.pay_method && <> · {tr(lang, "payWith").replace("{m}", tr(lang, r.pay_method).toLowerCase())}</>}
               </span>
               <time className={cn("text-sm tabular-nums", nudged ? "font-medium" : "text-muted-foreground")}>

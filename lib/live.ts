@@ -16,3 +16,8 @@ export function applyChange<T extends { id: string }>(list: T[], p: Change<T>, k
   next[i] = row;
   return next;
 }
+
+/** Call tray order: unhappy guests first (fix it before they leave), then oldest first. */
+export function sortRequests<T extends { kind: string; created_at: string }>(r: T[]): T[] {
+  return [...r].sort((a, b) => Number(b.kind === "unhappy") - Number(a.kind === "unhappy") || a.created_at.localeCompare(b.created_at));
+}

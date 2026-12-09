@@ -27,7 +27,7 @@ export type OrderLine = {
 export type Order = {
   id: string; restaurant_id: string; visit_id: string; guest_id: string; number: number; table_number: number;
   guest_name: string | null; guest_seq: number; status: OrderStatus; total_fils: number; note: string | null;
-  cancel_reason: string | null; is_first_of_visit: boolean; created_at: string; preparing_at: string | null;
+  cancel_reason: string | null; is_first_of_visit: boolean; guest_visit_no: number | null; created_at: string; preparing_at: string | null;
   ready_at: string | null; served_at: string | null; cancelled_at: string | null; order_lines: OrderLine[];
 };
 export type Visit = {

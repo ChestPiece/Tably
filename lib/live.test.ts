@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { applyChange } from "./live.ts";
+import { applyChange, sortRequests } from "./live.ts";
 
 type R = { id: string; status: string; lines?: number[] };
 const base: R[] = [{ id: "a", status: "received", lines: [1] }, { id: "b", status: "ready" }];
@@ -22,3 +22,9 @@ test("keep=false on unknown row is a no-op", () => {
   assert.equal(out, base);
 });
 test("missing id is a no-op", () => assert.equal(applyChange(base, { eventType: "DELETE", new: {}, old: {} }), base));
+
+test("sortRequests puts unhappy guests first, then oldest first", () => {
+  const r = (id: string, kind: string, created_at: string) => ({ id, kind, created_at }) as never;
+  const out = sortRequests([r("w", "waiter", "2026-12-09T10:00:00Z"), r("u", "unhappy", "2026-12-09T10:05:00Z"), r("b", "bill", "2026-12-09T09:59:00Z")]);
+  assert.deepEqual(out.map((x: { id: string }) => x.id), ["u", "b", "w"]);
+});
