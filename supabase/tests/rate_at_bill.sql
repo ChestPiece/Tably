@@ -68,6 +68,28 @@ begin
   select count(*) into n from public.service_requests where visit_id = visit and kind = 'unhappy' and resolved_at is null;
   assert n = 1, 'anonymous guest alert fires';
 
+  -- Two unhappy guests: the alert names the latest, and one changing their mind doesn't hide the other.
+  execute 'set local role authenticated';
+  perform set_config('request.jwt.claims', json_build_object('sub', g1, 'role', 'authenticated')::text, true);
+  perform public.leave_feedback(visit, 2, null);
+  execute 'reset role';
+  select count(*) into n from public.service_requests where visit_id = visit and kind = 'unhappy' and resolved_at is null;
+  assert n = 1, 'still one chip for two unhappy guests';
+  assert (select guest_name = 'Ada' and rating = 2 from public.service_requests where visit_id = visit and kind = 'unhappy' and resolved_at is null), 'chip names the latest rater';
+  execute 'set local role authenticated';
+  perform public.leave_feedback(visit, 5, null);
+  execute 'reset role';
+  select count(*) into n from public.service_requests where visit_id = visit and kind = 'unhappy' and resolved_at is null;
+  assert n = 1, 'other guest still unhappy: alert stays';
+
+  -- A worse rating after "On my way" re-opens the alert for staff
+  update public.service_requests set acknowledged_at = now(), ack_name = 'Sara' where visit_id = visit and kind = 'unhappy' and resolved_at is null;
+  execute 'set local role authenticated';
+  perform set_config('request.jwt.claims', json_build_object('sub', g2, 'role', 'authenticated')::text, true);
+  perform public.leave_feedback(visit, 1, null);
+  execute 'reset role';
+  assert (select acknowledged_at is null and rating = 1 from public.service_requests where visit_id = visit and kind = 'unhappy' and resolved_at is null), 'worse rating clears the ack';
+
   -- Closed visit: rating works, no new alert
   update public.service_requests set resolved_at = now() where visit_id = visit;
   update public.visits set closed_at = now() where id = visit;

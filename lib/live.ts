@@ -21,3 +21,8 @@ export function applyChange<T extends { id: string }>(list: T[], p: Change<T>, k
 export function sortRequests<T extends { kind: string; created_at: string }>(r: T[]): T[] {
   return [...r].sort((a, b) => Number(b.kind === "unhappy") - Number(a.kind === "unhappy") || a.created_at.localeCompare(b.created_at));
 }
+
+/** True when an open unhappy alert got a lower rating: staff hear it again, even after "On my way". */
+export function worsened(prev: { kind: string; rating: number | null } | undefined, next: { kind: string; rating: number | null }): boolean {
+  return next.kind === "unhappy" && prev?.kind === "unhappy" && prev.rating != null && next.rating != null && next.rating < prev.rating;
+}

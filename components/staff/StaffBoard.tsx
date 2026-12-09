@@ -16,7 +16,7 @@ import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { dayRange } from "@/lib/stats";
 import { TablesView } from "@/components/staff/TablesView";
 import { useVenue } from "@/lib/venue";
-import { applyChange, type Change } from "@/lib/live";
+import { applyChange, worsened, type Change } from "@/lib/live";
 
 function useChime() {
   const ctx = useRef<AudioContext | null>(null);
@@ -85,6 +85,11 @@ export function StaffBoard({ restaurant: initial, role, embedded, sidebarOpen = 
   useEffect(() => {
     langRef.current = lang;
   }, [lang]);
+  // Latest requests for the realtime handler (it compares an unhappy rating with the one on screen).
+  const requestsRef = useRef(requests);
+  useEffect(() => {
+    requestsRef.current = requests;
+  }, [requests]);
   const [fresh, setFresh] = useState<Set<string>>(new Set());
   const [now, setNow] = useState(() => Date.now());
   const { play, unlock } = useChime();
@@ -158,7 +163,7 @@ export function StaffBoard({ restaurant: initial, role, embedded, sidebarOpen = 
       )
       .on("postgres_changes", { event: "*", schema: "public", table: "service_requests", filter }, (p) => {
         const r = p.new as ServiceRequest;
-        if (p.eventType === "INSERT") {
+        if (p.eventType === "INSERT" || (p.eventType === "UPDATE" && worsened(requestsRef.current.find((x) => x.id === r.id), r))) {
           if (shiftRef.current) play("call");
           markFresh(r.id);
           setAnnounce(tr(langRef.current, "announceCall").replace("{n}", String(r.table_number)));

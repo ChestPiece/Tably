@@ -45,11 +45,11 @@ begin
 
   -- First link: new guest, reveals nothing else
   res := public.link_guest(visit, '+15550000001', 'Ada', null, true);
-  assert res::jsonb = '{"is_new": true, "has_reward": false}'::jsonb, 'first link: ' || res;
+  assert res::jsonb = '{"has_reward": false}'::jsonb, 'first link reveals nothing: ' || res;
 
   -- Same phone again: same answer, no extra count or try
   res := public.link_guest(visit, '+15550000001', null, null, true);
-  assert res::jsonb = '{"is_new": true, "has_reward": false}'::jsonb, 'relink: ' || res;
+  assert res::jsonb = '{"has_reward": false}'::jsonb, 'relink: ' || res;
 
   -- Order after linking carries the visit number; the earlier one was back-filled
   perform public.place_order(gen_random_uuid(), json_build_array(json_build_object('item_id', dish, 'option_id', null, 'quantity', 1, 'expected_price', 1000))::jsonb, null, visit);
@@ -58,7 +58,7 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', g2, 'role', 'authenticated')::text, true);
   perform public.join_table('gtest01t', 'Ada2', null);
   res := public.link_guest(visit, '+15550000001', null, null, true);
-  assert (res->>'is_new')::boolean, 'second device same visit is still visit 1: ' || res;
+  assert res::jsonb = '{"has_reward": false}'::jsonb, 'second device: ' || res;
   -- An order from an unlinked guest stays anonymous
   perform set_config('request.jwt.claims', json_build_object('sub', g4, 'role', 'authenticated')::text, true);
   perform public.join_table('gtest01t', 'Cy', null);
@@ -100,9 +100,16 @@ begin
   execute 'set local role authenticated';
   perform set_config('request.jwt.claims', json_build_object('sub', g3, 'role', 'authenticated')::text, true);
   visit2 := (public.join_table('gtest01t', null, null)->>'visit_id')::uuid;
-  res := public.link_guest(visit2, '+15550000001', null, null, true);
-  assert res::jsonb = '{"is_new": false, "has_reward": false}'::jsonb, 'returning: ' || res;
+  -- Same answer as a new number: the reply never tells a stranger the number is known.
+  -- A typed name/email never overwrites the saved ones, and consent keeps its first date.
   execute 'reset role';
+  update public.guests set consent_at = '2026-01-01' where restaurant_id = rid and phone = '+15550000001';
+  execute 'set local role authenticated';
+  res := public.link_guest(visit2, '+15550000001', 'Mallory', 'x@evil.test', true);
+  assert res::jsonb = '{"has_reward": false}'::jsonb, 'returning reveals nothing: ' || res;
+  execute 'reset role';
+  assert (select name = 'Ada' and email is null and consent_at = '2026-01-01' from public.guests where restaurant_id = rid and phone = '+15550000001'),
+    'existing guest name/email/consent untouched';
   select visit_count into n from public.guests where restaurant_id = rid and phone = '+15550000001';
   assert n = 2, 'second visit counts, got ' || n;
   select visit_no into n from public.visit_guests where visit_id = visit2 and user_id = g3;

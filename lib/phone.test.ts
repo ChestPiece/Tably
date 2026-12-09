@@ -21,3 +21,8 @@ test("normalizePhone rejects too short, too long and junk", () => {
   assert.equal(normalizePhone("abc"), null);
   assert.equal(normalizePhone(""), null);
 });
+
+test("normalizePhone drops a trunk (0) after the country code", () => {
+  assert.equal(normalizePhone("+971 (0) 50 123 4567"), "+971501234567");
+  assert.equal(normalizePhone("+44 (0)20 7946 0000"), "+442079460000");
+});
