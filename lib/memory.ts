@@ -37,3 +37,25 @@ export function saveUsual(slug: string, u: Usual | null) {
     localStorage.setItem(KEY, JSON.stringify(all));
   } catch {}
 }
+
+// The guest's phone (saved only after they ticked consent), so a regular doesn't retype it.
+export function loadPhone(): string {
+  try {
+    return localStorage.getItem("cb-phone") ?? "";
+  } catch {
+    return "";
+  }
+}
+export function savePhone(p: string) {
+  try {
+    localStorage.setItem("cb-phone", p);
+  } catch {}
+}
+/** "Forget me": name, phone and this venue's usual leave this device. */
+export function forgetMe(slug: string) {
+  try {
+    localStorage.removeItem("cb-name");
+    localStorage.removeItem("cb-phone");
+  } catch {}
+  saveUsual(slug, null);
+}

@@ -9,7 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { LangButton } from "./Chrome";
-import { saveUsual } from "@/lib/memory";
+import { forgetMe, loadPhone } from "@/lib/memory";
+import { normalizePhone } from "@/lib/phone";
 
 export function Welcome({
   restaurant,
@@ -26,7 +27,7 @@ export function Welcome({
   ended: boolean;
   busy: boolean;
   error: string;
-  onJoin: (name: string, pin: string) => void;
+  onJoin: (name: string, pin: string, phone: string | null) => void;
 }) {
   const { lang, t } = useLang();
   // Mounted only after the client boot phase, so localStorage is safe here.
@@ -39,6 +40,13 @@ export function Welcome({
   });
   const [known, setKnown] = useState(name);
   const [pin, setPin] = useState("");
+  // A saved phone means they ticked consent before: keep both, so a regular just taps Start.
+  const [phone, setPhone] = useState(loadPhone);
+  const [consent, setConsent] = useState(() => !!phone);
+  const [phoneTouched, setPhoneTouched] = useState(false);
+  const cleanPhone = phone.trim() ? normalizePhone(phone) : null;
+  // Empty phone is fine. A typed one must be valid and consented, or cleared.
+  const phoneProblem = !phone.trim() ? "" : !cleanPhone ? t("phoneInvalid") : !consent ? t("phoneNeedsConsent") : "";
   const pinError = pinRequired && (error === errorText(lang, { message: "BAD_PIN" }) || error === errorText(lang, { message: "PIN_LOCKED" }));
   const venue = pick(lang, restaurant.name, restaurant.name_ar);
 
@@ -77,7 +85,9 @@ export function Welcome({
         className="grid gap-3 pt-8 max-sm:mt-auto sm:mt-2"
         onSubmit={(e) => {
           e.preventDefault();
-          onJoin(name, pin);
+          setPhoneTouched(true);
+          if (phoneProblem) return;
+          onJoin(name, pin, cleanPhone);
         }}
       >
         {known && (
@@ -89,12 +99,11 @@ export function Welcome({
               size="xs"
               className="h-auto min-h-12 p-0 text-muted-foreground underline"
               onClick={() => {
-                try {
-                  localStorage.removeItem("cb-name");
-                } catch {}
-                saveUsual(restaurant.slug, null);
+                forgetMe(restaurant.slug);
                 setKnown("");
                 setName("");
+                setPhone("");
+                setConsent(false);
               }}
             >
               {t("forgetMe")}
@@ -115,6 +124,37 @@ export function Welcome({
             placeholder={t("nameOptional")}
           />
         </label>
+
+        <div className="grid gap-1.5">
+          <label htmlFor="guest-phone" className="text-sm font-medium">{t("phoneLabel")}</label>
+          <p id="phone-hint" className="text-sm text-muted-foreground">{t("phoneHint")}</p>
+          <Input
+            id="guest-phone"
+            type="tel"
+            dir="ltr"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            onBlur={() => setPhoneTouched(true)}
+            maxLength={24}
+            inputMode="tel"
+            autoComplete="tel"
+            placeholder="+971 50 123 4567"
+            aria-invalid={(phoneTouched && !!phoneProblem) || undefined}
+            aria-describedby={phoneTouched && phoneProblem ? "phone-hint phone-error" : "phone-hint"}
+            className="tabular-nums"
+          />
+          {phone.trim() && (
+            <label className="flex min-h-12 items-center gap-3 text-sm">
+              <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="size-5 shrink-0 accent-[var(--brand)]" />
+              <span>{t("phoneConsent")}</span>
+            </label>
+          )}
+          {phoneTouched && phoneProblem && (
+            <small id="phone-error" role="alert" className="text-sm font-medium text-destructive">
+              {phoneProblem}
+            </small>
+          )}
+        </div>
 
         {pinRequired && (
           <label className="grid gap-1.5">
@@ -172,21 +212,6 @@ export function ClosedVisit({
 }) {
   const { lang, t } = useLang();
   const venue = pick(lang, restaurant.name, restaurant.name_ar);
-  const [stars, setStars] = useState(rating ?? 0);
-  const [note, setNote] = useState("");
-  const [sentNote, setSentNote] = useState("");
-  const [sending, setSending] = useState(false);
-
-  // Each tap saves the stars only. A failed save keeps the stars on screen (the toast says why), so a second tap retries.
-  function rate(n: number) {
-    setStars(n);
-    onRate(n, null);
-  }
-  async function send() {
-    setSending(true);
-    if (await onRate(stars, note)) setSentNote(note.trim());
-    setSending(false);
-  }
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-[440px] flex-col justify-center gap-3 px-6 py-[max(24px,env(safe-area-inset-bottom))]">
@@ -197,46 +222,7 @@ export function ClosedVisit({
       </h1>
       <p className="text-text-2">{t(paidMethod ? "paidThanks" : "visitClosedBody")}</p>
 
-      {rating !== null && (
-        <section className="mt-5 grid gap-3 border-t border-border pt-5" aria-labelledby="rate-title">
-          <h2 id="rate-title" className="font-medium">{t("rateTitle")}</h2>
-          <div role="radiogroup" aria-labelledby="rate-title" className="flex gap-1">
-            {[1, 2, 3, 4, 5].map((n) => (
-              <button
-                key={n}
-                type="button"
-                role="radio"
-                aria-checked={stars === n}
-                aria-label={t("rateStar").replace("{n}", String(n))}
-                onClick={() => rate(n)}
-                className="grid size-12 place-items-center rounded-md text-brand focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-              >
-                <Star aria-hidden className="size-8" strokeWidth={1.75} fill={n <= stars ? "currentColor" : "none"} />
-              </button>
-            ))}
-          </div>
-          {stars > 0 &&
-            (sentNote ? (
-              <p role="status" className="text-sm text-text-2">{t("rateThanks")}</p>
-            ) : (
-              <form
-                className="grid gap-2"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  send();
-                }}
-              >
-                <label className="grid gap-1.5">
-                  <span className="text-sm text-text-2">{t("rateNote")}</span>
-                  <Textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} rows={3} />
-                </label>
-                <Button type="submit" variant="secondary" disabled={sending || !note.trim()} className="w-full">
-                  {t("rateSend")}
-                </Button>
-              </form>
-            ))}
-        </section>
-      )}
+      {rating !== null && <RateVisit title={t("rateTitle")} initial={rating} onRate={onRate} />}
 
       {(restaurant.google_review_url || restaurant.instagram) && (
         <nav className="flex flex-wrap gap-x-4">
@@ -257,5 +243,76 @@ export function ClosedVisit({
         {t("newVisit")}
       </Button>
     </main>
+  );
+}
+
+/** 1-5 stars with an optional note. Used at the table once the bill is asked for, and on the closed screen. */
+export function RateVisit({
+  title,
+  initial,
+  onRate,
+}: {
+  title: string;
+  /** 0 = not rated yet. */
+  initial: number;
+  /** note null = leave the saved note as it is (a star tap). */
+  onRate: (rating: number, note: string | null) => Promise<boolean>;
+}) {
+  const { t } = useLang();
+  const [stars, setStars] = useState(initial);
+  const [note, setNote] = useState("");
+  const [sentNote, setSentNote] = useState("");
+  const [sending, setSending] = useState(false);
+
+  // Each tap saves the stars only. A failed save keeps the stars on screen (the toast says why), so a second tap retries.
+  function rate(n: number) {
+    setStars(n);
+    onRate(n, null);
+  }
+  async function send() {
+    setSending(true);
+    if (await onRate(stars, note)) setSentNote(note.trim());
+    setSending(false);
+  }
+
+  return (
+    <section className="mt-5 grid gap-3 border-t border-border pt-5" aria-labelledby="rate-title">
+      <h2 id="rate-title" className="font-medium">{title}</h2>
+      <div role="radiogroup" aria-labelledby="rate-title" className="flex gap-1">
+        {[1, 2, 3, 4, 5].map((n) => (
+          <button
+            key={n}
+            type="button"
+            role="radio"
+            aria-checked={stars === n}
+            aria-label={t("rateStar").replace("{n}", String(n))}
+            onClick={() => rate(n)}
+            className="grid size-12 place-items-center rounded-md text-brand focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          >
+            <Star aria-hidden className="size-8" strokeWidth={1.75} fill={n <= stars ? "currentColor" : "none"} />
+          </button>
+        ))}
+      </div>
+      {stars > 0 &&
+        (sentNote ? (
+          <p role="status" className="text-sm text-text-2">{t("rateThanks")}</p>
+        ) : (
+          <form
+            className="grid gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              send();
+            }}
+          >
+            <label className="grid gap-1.5">
+              <span className="text-sm text-text-2">{t("rateNote")}</span>
+              <Textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} rows={3} />
+            </label>
+            <Button type="submit" variant="secondary" disabled={sending || !note.trim()} className="w-full">
+              {t("rateSend")}
+            </Button>
+          </form>
+        ))}
+    </section>
   );
 }

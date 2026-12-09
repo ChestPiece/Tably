@@ -5,7 +5,7 @@ import { errorText, useLang } from "@/lib/i18n";
 import { brandTokens } from "@/lib/brand";
 import { MENU_SELECT, ORDER_SELECT, type Category, type MenuItem, type Order, type Restaurant, type ServiceRequest, type Visit } from "@/lib/types";
 import { Welcome, ClosedVisit } from "./Welcome";
-import { loadUsual, saveUsual, toUsual, usualCart } from "@/lib/memory";
+import { loadUsual, savePhone, saveUsual, toUsual, usualCart } from "@/lib/memory";
 import { MenuView } from "./MenuView";
 import { TableView } from "./TableView";
 import { ItemSheet } from "./ItemSheet";
@@ -217,7 +217,7 @@ export function GuestApp(props: {
     };
   }, [phase, visit?.id, visit?.bill_requested_at, restaurant.id, sb, loadVisit, slug]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  async function join(name: string, pin: string) {
+  async function join(name: string, pin: string, phone: string | null) {
     setBusy(true);
     setError("");
     try {
@@ -228,6 +228,12 @@ export function GuestApp(props: {
       try {
         localStorage.setItem("cb-name", name);
       } catch {}
+      // Phone only with consent (Welcome checks). A failed link never blocks ordering.
+      if (phone) {
+        const { error: le } = await sb.rpc("link_guest", { p_visit: data.visit_id, p_phone: phone, p_name: name || null, p_consent: true });
+        if (le) toast.error(t("phoneFailed"));
+        else savePhone(phone);
+      }
       setEnded(false);
       setPhase("boot");
       await enter(data);
@@ -482,6 +488,11 @@ export function GuestApp(props: {
           onOrderMore={() => {
             setView("menu");
             window.scrollTo({ top: 0 });
+          }}
+          onRate={async (rating, note) => {
+            const { error: e } = await sb.rpc("leave_feedback", { p_visit: visitId.current, p_rating: rating, p_note: note });
+            if (e) toast.error(t("rateFailed"));
+            return !e;
           }}
         />
       )}

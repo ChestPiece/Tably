@@ -49,3 +49,22 @@ test("corrupt memory reads as empty and saving still works", async () => {
     assert.equal(loadUsual("s").length, 1, bad);
   }
 });
+
+test("phone is remembered and forgetMe clears phone, name and usual", async () => {
+  const { loadPhone, savePhone, forgetMe, loadUsual, saveUsual } = await import("./memory.ts");
+  const store = new Map<string, string>();
+  (globalThis as { localStorage?: unknown }).localStorage = {
+    getItem: (k: string) => store.get(k) ?? null,
+    setItem: (k: string, v: string) => void store.set(k, v),
+    removeItem: (k: string) => void store.delete(k),
+  };
+  assert.equal(loadPhone(), "");
+  savePhone("+15550000001");
+  assert.equal(loadPhone(), "+15550000001");
+  store.set("cb-name", "Ada");
+  saveUsual("s", [{ itemId: "a", optionId: null, addonIds: [], quantity: 1 }]);
+  forgetMe("s");
+  assert.equal(loadPhone(), "");
+  assert.equal(store.get("cb-name"), undefined);
+  assert.deepEqual(loadUsual("s"), []);
+});

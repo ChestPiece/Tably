@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { formatClock } from "@/lib/format";
 import type { Me } from "./GuestApp";
 import { useVenue } from "@/lib/venue";
+import { RateVisit } from "./Welcome";
 
 const STEPS = ["received", "preparing", "ready", "served"] as const;
 const HEAD: Record<Order["status"], Key> = { received: "hReceived", preparing: "hPreparing", ready: "hReady", served: "hServed", cancelled: "hCancelled" };
@@ -28,6 +29,7 @@ export function TableView({
   onRequest,
   onNudge,
   onOrderMore,
+  onRate,
 }: {
   me: Me | null;
   visit: Visit | null;
@@ -39,6 +41,8 @@ export function TableView({
   onRequest: (k: "waiter" | "bill", method?: Method) => void;
   onNudge: (id: string) => void;
   onOrderMore: () => void;
+  /** Rate while still seated, once the bill is asked for. */
+  onRate: (rating: number, note: string | null) => Promise<boolean>;
 }) {
   const { lang, t } = useLang();
   const { tz } = useVenue();
@@ -82,6 +86,7 @@ export function TableView({
           </fieldset>
         )}
         {billReq && <RequestStatus r={billReq} onNudge={onNudge} />}
+        {billAsked && <RateVisit title={t("rateAtBill")} initial={0} onRate={onRate} />}
         <div className="mt-auto pt-4">
           <Button variant="secondary" className="w-full" onClick={() => setBillView(false)}>
             <ArrowLeft className="rtl:rotate-180" aria-hidden />
