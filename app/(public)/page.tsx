@@ -11,13 +11,14 @@ import { Owner } from "@/components/landing/Owner";
 import { Start } from "@/components/landing/Start";
 import "@/components/landing/landing.css";
 
+const image = { url: "/opengraph-image", width: 1200, height: 630, alt: "Tably: table to kitchen in one scan." };
 const description = "Guests scan the code on their table and order from their phone. The order lands in your kitchen straight away. Free during the beta.";
 
 export const metadata: Metadata = {
   title: { absolute: "Tably: table to kitchen in one scan" },
   description,
-  openGraph: { title: "Table to kitchen in one scan.", description, type: "website", siteName: "Tably" },
-  twitter: { card: "summary_large_image", title: "Table to kitchen in one scan.", description },
+  openGraph: { title: "Table to kitchen in one scan.", description, type: "website", siteName: "Tably", images: [image] },
+  twitter: { card: "summary_large_image", title: "Table to kitchen in one scan.", description, images: [image] },
 };
 
 // Public landing ("Follow the order"). Sections live in components/landing; motion is CSS + one observer.
