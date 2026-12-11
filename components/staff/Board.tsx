@@ -204,7 +204,7 @@ export function Board({ lang, now, loaded, failed, onRetry, orders, recent, requ
                   return (
                     <li
                       key={o.id}
-                      className={cn("grid grid-cols-[52px_minmax(0,1fr)_auto] items-center gap-2 rounded-2xl bg-card py-1.5 ps-3 pe-1.5 animate-in fade-in", waiting && "ring-[1.5px] ring-ochre ring-inset")}
+                      className={cn("grid grid-cols-[52px_minmax(0,1fr)_auto] items-center gap-2 rounded-lg bg-card py-1.5 ps-3 pe-1.5 animate-in fade-in", waiting && "ring-[1.5px] ring-ochre ring-inset")}
                     >
                       <b className="font-mono text-[24px] leading-none font-semibold">
                         <span className="sr-only">{tr(lang, "table")} </span>

@@ -34,7 +34,7 @@ export function OrderCard({ order: o, now, lang, onAdvance, onCancel, busy, fres
   return (
     <article
       className={cn(
-        "flex flex-col gap-2 rounded-2xl border bg-card p-3 text-card-foreground transition-[background-color,opacity] duration-slow ease-sufra animate-in fade-in",
+        "flex flex-col gap-2 rounded-lg border bg-card p-3 text-card-foreground transition-[background-color,opacity] duration-slow ease-sufra animate-in fade-in",
         isNew && "border-t-4 border-t-order",
         fresh && "bg-muted",
         dim && "opacity-35",
