@@ -40,7 +40,7 @@ export function FloorPlan({ tables, visits }: { tables: TableRow[]; visits: Visi
         </div>
       </div>
       {tables.length === 0 ? (
-        <p className="py-12 text-center text-sm text-text-2">—</p>
+        <p className="py-12 text-center text-sm text-text-2">-</p>
       ) : (
         <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={t("floor")} className="mx-auto block w-full max-w-[360px] fit:min-h-0 fit:flex-1" direction="ltr">
           {tables.map((tb, i) => {

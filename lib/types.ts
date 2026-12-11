@@ -1,4 +1,4 @@
-export type Lang = "en" | "ar";
+export type Lang = "en";
 export type Vibe = "sufra" | "bold" | "clean" | "classic";
 export type OrderStatus = "received" | "preparing" | "ready" | "served" | "cancelled";
 
@@ -41,7 +41,6 @@ export type ServiceRequest = {
 };
 export type TableRow = { id: string; restaurant_id: string; number: number; qr_slug: string; pin: string | null };
 
-export const pick = (lang: Lang, en: string, ar: string | null | undefined) => (lang === "ar" && ar ? ar : en);
 
 export const MENU_SELECT = "*, item_options(*), item_addons(*)";
 export const ORDER_SELECT = "*, order_lines(*)";

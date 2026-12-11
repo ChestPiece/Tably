@@ -1,5 +1,5 @@
 "use client";
-import { Eye, EyeOff, Languages, Loader2 } from "lucide-react";
+import { Eye, EyeOff, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -17,7 +17,7 @@ type Mode = "in" | "up" | "forgot";
 // and a new account with no restaurant yet goes to /admin/setup to create one.
 export default function Login() {
   const router = useRouter();
-  const { lang, t, toggle } = useLang();
+  const { t } = useLang();
   const [mode, setMode] = useState<Mode>("in");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -112,10 +112,6 @@ export default function Login() {
 
   return (
     <main className="relative grid min-h-dvh place-items-center bg-background p-4 short:pt-16">
-      <Button type="button" variant="ghost" size="sm" onClick={toggle} className="absolute end-4 top-4">
-        <Languages aria-hidden />
-        <span lang={lang === "ar" ? "en" : "ar"}>{t("switchLang")}</span>
-      </Button>
       <Card className="w-full max-w-sm rounded-lg shadow-none">
         <CardHeader className="gap-4">
           <BrandLockup />

@@ -14,7 +14,7 @@ import { Switch } from "@/components/ui/switch";
 import { errorText, useLang } from "@/lib/i18n";
 import { useVenue } from "@/lib/venue";
 import { staffClient } from "@/lib/supabase/browser";
-import { pick, type Category, type MenuItem, type Restaurant, type TableRow } from "@/lib/types";
+import type { Category, MenuItem, Restaurant, TableRow } from "@/lib/types";
 import { AdminSidebar, OWNER_PAGES, type OwnerPage } from "./AdminSidebar";
 import { FeedbackPage } from "./FeedbackPage";
 import { BottomNav } from "./BottomNav";
@@ -90,7 +90,7 @@ export function AdminApp(props: {
   };
   const common = { sb, mutate, run };
   const r = props.restaurant;
-  const venue = pick(lang, r.name, r.name_ar);
+  const venue = r.name;
   const meName = props.team.find((m) => m.user_id === props.me)?.display_name ?? props.email.split("@")[0];
   const live = today.orders.filter((o) => ["received", "preparing", "ready"].includes(o.status)).length;
 
@@ -107,7 +107,7 @@ export function AdminApp(props: {
     setAdding(false);
   }
 
-  const date = new Intl.DateTimeFormat(lang === "ar" ? "ar-AE-u-nu-latn" : "en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: tz }).format(new Date());
+  const date = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: tz }).format(new Date());
   const head: Record<OwnerPage, { sub?: string; acts?: ReactNode }> = {
     home: {
       sub: date,

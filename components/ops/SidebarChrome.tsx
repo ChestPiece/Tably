@@ -30,7 +30,7 @@ export function SidebarBrand({ venue, role }: { venue: string; role: string }) {
         className="group/brand mx-auto hidden size-10 place-items-center rounded-md text-primary outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring group-data-[collapsible=icon]:grid"
       >
         <BrandMark className="size-7 group-hover/brand:hidden group-focus-visible/brand:hidden" />
-        <PanelLeft aria-hidden className="hidden size-4 text-muted-foreground group-hover/brand:block group-focus-visible/brand:block rtl:-scale-x-100" />
+        <PanelLeft aria-hidden className="hidden size-4 text-muted-foreground group-hover/brand:block group-focus-visible/brand:block" />
       </button>
     </SidebarHeader>
   );
@@ -39,7 +39,6 @@ export function SidebarBrand({ venue, role }: { venue: string; role: string }) {
 /** One user row; theme, language, links and sign out live in its menu. */
 export function SidebarUserMenu({ name, role, actions, tall }: { name: string; role: string; actions: OwnerAction[]; tall?: boolean }) {
   const { isMobile } = useSidebar();
-  const { lang } = useLang();
   const initial = name.trim().charAt(0).toUpperCase() || "?";
   const last = actions.length - 1;
   return (
@@ -58,7 +57,7 @@ export function SidebarUserMenu({ name, role, actions, tall }: { name: string; r
               <ChevronsUpDown aria-hidden className="ms-auto size-4 text-muted-foreground" />
             </SidebarMenuButton>
           </DropdownMenuTrigger>
-          <DropdownMenuContent side={isMobile ? "top" : lang === "ar" ? "left" : "right"} align="end" className="min-w-56">
+          <DropdownMenuContent side={isMobile ? "top" : "right"} align="end" className="min-w-56">
             <DropdownMenuLabel className="truncate font-normal text-muted-foreground">{name}</DropdownMenuLabel>
             <DropdownMenuSeparator />
             {actions.map((a, i) => (

@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Banknote, Bell, Check, CreditCard, ReceiptText } from "lucide-react";
 import { useLang, type Key } from "@/lib/i18n";
-import { pick, type MenuItem, type Order, type OrderLine, type ServiceRequest, type Visit } from "@/lib/types";
+import type { MenuItem, Order, OrderLine, ServiceRequest, Visit } from "@/lib/types";
 import { lineExtras } from "@/lib/menu";
 import { Arch } from "@/components/app/arch";
 import { StatusTag } from "@/components/app/status-badge";
@@ -203,11 +203,11 @@ function Lines({ lines, menu, className }: { lines: OrderLine[]; menu: MenuItem[
         const img = menu.find((m) => m.name === l.name)?.image_url;
         return (
           <li key={l.id} className="flex items-center gap-3 text-body">
-            {img ? <Arch src={img} alt="" width={32} height={38} /> : <span aria-hidden className="h-[38px] w-8 shrink-0 rounded-arch bg-muted" />}
+            {img ? <Arch src={img} alt="" width={32} height={38} /> : <span aria-hidden className="h-[38px] w-8 shrink-0 rounded-lg bg-muted" />}
             <span className="min-w-0 flex-1">
               <span className="flex items-baseline-last gap-2">
                 <span className="min-w-0">
-                  <span className="tabular-nums">{l.quantity}</span> × {pick(lang, l.name, l.name_ar)}
+                  <span className="tabular-nums">{l.quantity}</span> × {l.name}
                 </span>
                 <span aria-hidden className="leader" />
                 <span className="whitespace-nowrap text-text-2 tabular-nums">{money(l.unit_price_fils * l.quantity)}</span>

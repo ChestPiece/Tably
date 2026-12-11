@@ -17,7 +17,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { MAX_MINOR, minorToInput, parseMinor } from "@/lib/format";
 import { useVenue } from "@/lib/venue";
 import { errorText, useLang } from "@/lib/i18n";
-import { pick, type Category, type ItemAddon, type ItemOption, type MenuItem } from "@/lib/types";
+import type { Category, ItemAddon, ItemOption, MenuItem } from "@/lib/types";
 import type { AdminProps } from "./AdminApp";
 import { Switch } from "@/components/ui/switch";
 import { AddonsField, PairingsField, TagsField, type AddonRow } from "./ItemExtras";
@@ -41,10 +41,9 @@ export function ItemEditor({ item, ...rest }: Props) {
 }
 
 type OptRow = ItemOption & { aed: string; cost: string };
-type LangId = "en" | "ar";
+type LangId = "en";
 const LANGS = [
   { id: "en", label: "English", dir: "ltr", name: "name", desc: "description", tag: "badge", opt: "name", ek: "n" },
-  { id: "ar", label: "العربية", dir: "rtl", name: "name_ar", desc: "description_ar", tag: "badge_ar", opt: "name_ar", ek: "a" },
 ] as const;
 const MAX_PHOTO = 5 * 1024 * 1024;
 const toRows = (m: MenuItem, digits: number, costs: Map<string | null, number> = new Map()): OptRow[] =>
@@ -54,9 +53,8 @@ const toAddons = (m: MenuItem, digits: number): AddonRow[] => (m.item_addons ?? 
 
 function Editor({ sb, mutate, run, rid, item, isNew, categories, menu, onClose, onSaved, onDeleted }: Props & { item: MenuItem }) {
   const { lang, t } = useLang();
-  const { digits, currency, secondLang } = useVenue();
-  // Arabic fields exist only when the restaurant has an Arabic menu.
-  const langs = secondLang ? LANGS : LANGS.slice(0, 1);
+  const { digits, currency } = useVenue();
+  const langs = LANGS;
   const filsToInput = (m: number) => minorToInput(m, digits);
   const parseFils = (v: string) => parseMinor(v, digits);
   const [d, setD] = useState(item);
@@ -73,7 +71,7 @@ function Editor({ sb, mutate, run, rid, item, isNew, categories, menu, onClose, 
   const [photoErr, setPhotoErr] = useState("");
   const [confirmClose, setConfirmClose] = useState(false);
   const [errs, setErrs] = useState<Record<string, string>>({});
-  const [tab, setTab] = useState<LangId>(lang === "ar" && secondLang ? "ar" : "en");
+  const [tab, setTab] = useState<LangId>("en");
   const [optsOpen, setOptsOpen] = useState(item.item_options.length > 0);
   const [addonsOpen, setAddonsOpen] = useState((item.item_addons ?? []).length > 0);
   const set = <K extends keyof MenuItem>(k: K, v: MenuItem[K]) => setD((p) => ({ ...p, [k]: v }));
@@ -128,7 +126,6 @@ function Editor({ sb, mutate, run, rid, item, isNew, categories, menu, onClose, 
   async function save() {
     const e: Record<string, string> = {};
     if (!d.name.trim()) e.name = t("required");
-    if (secondLang && !d.name_ar.trim()) e.name_ar = t("required");
     const fils = parseFils(price);
     if (badPrice(fils)) e.price = badPrice(fils);
     // Empty cost = not set (the Profit page counts those dishes as missing a cost).
@@ -138,7 +135,6 @@ function Editor({ sb, mutate, run, rid, item, isNew, categories, menu, onClose, 
     const optCost = opts.map((o) => (o.cost.trim() ? parseFils(o.cost) : null));
     opts.forEach((o, i) => {
       if (!o.name.trim()) e[`o${i}n`] = t("required");
-      if (secondLang && !o.name_ar.trim()) e[`o${i}a`] = t("required");
       if (badPrice(optFils[i])) e[`o${i}p`] = badPrice(optFils[i]);
       if (o.cost.trim() && badPrice(optCost[i])) e[`o${i}c`] = badPrice(optCost[i]);
     });
@@ -150,10 +146,8 @@ function Editor({ sb, mutate, run, rid, item, isNew, categories, menu, onClose, 
     setErrs(e);
     const keys = Object.keys(e);
     if (keys.length) {
-      // Jump to the language tab (and open options) holding the first error, then focus it.
-      const en = keys.some((k) => k === "name" || /^o\d+n$/.test(k));
-      const ar = keys.some((k) => k === "name_ar" || /^o\d+a$/.test(k));
-      const next: LangId = en && (tab === "en" || !ar) ? "en" : ar ? "ar" : tab;
+      // Open the section holding the first error, then focus it.
+      const next: LangId = "en";
       setTab(next);
       if (keys.some((k) => k.startsWith("o"))) setOptsOpen(true);
       if (keys.some((k) => /^a\d/.test(k))) setAddonsOpen(true);
@@ -211,7 +205,7 @@ function Editor({ sb, mutate, run, rid, item, isNew, categories, menu, onClose, 
 
   const setOpt = (i: number, patch: Partial<OptRow>) => setOpts((p) => p.map((x, n) => (n === i ? { ...x, ...patch } : x)));
   const err = (k: string) => (errs[k] ? <FieldError>{errs[k]}</FieldError> : null);
-  const itemName = pick(lang, d.name, d.name_ar);
+  const itemName = d.name;
   const pf = parseFils(price);
   const cf = parseFils(cost);
   const marginHint = pf && cf !== null && cf <= pf ? `${t("marginLabel")} ${Math.round(((pf - cf) / pf) * 100)}%` : t("costHint");
@@ -244,10 +238,8 @@ function Editor({ sb, mutate, run, rid, item, isNew, categories, menu, onClose, 
     </div>
   );
 
-  // Language tabs: one set of text fields per language instead of six paired inputs.
   const enErr = ["name", ...opts.map((_, i) => `o${i}n`)].some((k) => errs[k]);
-  const arErr = ["name_ar", ...opts.map((_, i) => `o${i}a`)].some((k) => errs[k]);
-  const flag = { en: enErr || (!!d.name_ar.trim() && !d.name.trim()), ar: arErr || (!!d.name.trim() && !d.name_ar.trim()) };
+  const flag = { en: enErr };
   const cur = LANGS.find((x) => x.id === tab)!;
 
   return (
@@ -341,7 +333,7 @@ function Editor({ sb, mutate, run, rid, item, isNew, categories, menu, onClose, 
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {categories.map((c) => <SelectItem key={c.id} value={c.id}>{pick(lang, c.name, c.name_ar)}</SelectItem>)}
+                  {categories.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
                 </SelectContent>
               </Select>
             </Field>
@@ -386,7 +378,7 @@ function Editor({ sb, mutate, run, rid, item, isNew, categories, menu, onClose, 
 
         <details open={optsOpen} onToggle={(e) => setOptsOpen(e.currentTarget.open)} className="group border-t pt-6">
           <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 font-medium [&::-webkit-details-marker]:hidden">
-            <ChevronRight aria-hidden className="size-4 text-muted-foreground transition-transform group-open:rotate-90 rtl:-scale-x-100" />
+            <ChevronRight aria-hidden className="size-4 text-muted-foreground transition-transform group-open:rotate-90" />
             {t("sizesExtras")}
             {opts.length > 0 && <span className="font-normal text-muted-foreground tabular-nums">{opts.length}</span>}
           </summary>
@@ -431,7 +423,7 @@ function Editor({ sb, mutate, run, rid, item, isNew, categories, menu, onClose, 
 
         <details open={addonsOpen} onToggle={(e) => setAddonsOpen(e.currentTarget.open)} className="group border-t pt-6">
           <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 font-medium [&::-webkit-details-marker]:hidden">
-            <ChevronRight aria-hidden className="size-4 text-muted-foreground transition-transform group-open:rotate-90 rtl:-scale-x-100" />
+            <ChevronRight aria-hidden className="size-4 text-muted-foreground transition-transform group-open:rotate-90" />
             {t("addOns")}
             {addons.length > 0 && <span className="font-normal text-muted-foreground tabular-nums">{addons.length}</span>}
           </summary>

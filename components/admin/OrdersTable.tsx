@@ -16,7 +16,7 @@ export function OrdersTable({ orders, empty = "noOrders", onOpen, selected }: { 
   const { lang, t } = useLang();
   const { money, tz } = useVenue();
   if (!orders.length) return <p className="py-12 text-center text-sm text-text-2">{t(empty)}</p>;
-  const clock = new Intl.DateTimeFormat(lang === "ar" ? "ar-AE-u-nu-latn" : "en-AE", { hour: "numeric", minute: "2-digit", timeZone: tz });
+  const clock = new Intl.DateTimeFormat("en-AE", { hour: "numeric", minute: "2-digit", timeZone: tz });
   return (
     <div className="overflow-x-auto">
       <table className="w-full border-collapse text-sm">

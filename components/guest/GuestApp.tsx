@@ -16,7 +16,6 @@ import { useVenue } from "@/lib/venue";
 import { applyChange, type Change } from "@/lib/live";
 import { toast } from "sonner";
 import { NO_SIGNALS, isSimple, lineKey, pickNudge, reconcileCart, unitPrice, type CartLine, type Signals, type Via } from "@/lib/menu";
-import { pick } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 
 export type { CartLine };
@@ -52,14 +51,9 @@ export function GuestApp(props: {
   initialMenu: MenuItem[];
 }) {
   const { slug, tableNumber } = props;
-  const { lang, t, toggle } = useLang();
-  const { secondLang, money } = useVenue();
+  const { lang, t } = useLang();
+  const { money } = useVenue();
   const sb = guestClient();
-
-  // English-only restaurant: a guest whose last venue was in Arabic switches back to English.
-  useEffect(() => {
-    if (!secondLang && lang === "ar") toggle();
-  }, [secondLang, lang, toggle]);
 
   const [phase, setPhase] = useState<Phase>("boot");
   const [ended, setEnded] = useState(false);
@@ -275,7 +269,7 @@ export function GuestApp(props: {
     if (!asToast) return go();
     toast(t("goesWell"), {
       id: "pairing",
-      description: pick(lang, next.name, next.name_ar),
+      description: next.name,
       action: { label: `${t("add")} · ${money(next.price_fils)}`, onClick: go },
     });
   }
@@ -372,7 +366,7 @@ export function GuestApp(props: {
   const usual = useMemo(() => (phase === "in" ? usualCart(loadUsual(restaurant.slug), menu) : []), [phase, menu, restaurant.slug]);
   const showUsual = usual.length > 0 && !cart.length && !orders.length && !restaurant.ordering_paused && !locked;
 
-  const tokens = useMemo(() => brandTokens(restaurant.accent, restaurant.vibe), [restaurant.accent, restaurant.vibe]);
+  const tokens = useMemo(() => brandTokens(restaurant.accent), [restaurant.accent]);
   // Portalled sheets, drawers and toasts render in <body>, outside the root below: put the brand on <html> too.
   useEffect(() => {
     const st = document.documentElement.style;
@@ -470,7 +464,7 @@ export function GuestApp(props: {
                     {usual
                       .map((l) => {
                         const i = menu.find((m) => m.id === l.itemId)!; // usualCart keeps only dishes on the menu
-                        return `${l.quantity > 1 ? `${l.quantity}× ` : ""}${pick(lang, i.name, i.name_ar)}`;
+                        return `${l.quantity > 1 ? `${l.quantity}× ` : ""}${i.name}`;
                       })
                       .join(" · ")}
                   </p>

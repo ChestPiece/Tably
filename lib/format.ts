@@ -1,6 +1,6 @@
 import type { Lang } from "./types.ts";
 
-const locale = (lang: Lang) => (lang === "ar" ? "ar-u-nu-latn" : "en");
+const locale = (_lang: Lang) => "en";
 
 // Building an Intl formatter is far slower than using one; boards format hundreds of values per tick.
 const formatters = new Map<string, unknown>();
@@ -15,13 +15,13 @@ const numberFormat = (loc: string, o: Intl.NumberFormatOptions = {}) => cached(`
 export const currencyDigits = (currency: string) =>
   numberFormat("en", { style: "currency", currency }).resolvedOptions().maximumFractionDigits ?? 2;
 
-/** "3:05 pm" in the venue's zone (Western digits in Arabic too). */
+/** "3:05 pm" in the venue's zone. */
 export const formatClock = (iso: string | null, lang: Lang, tz: string) =>
   iso
-    ? cached(`c|${lang}|${tz}`, () => new Intl.DateTimeFormat(lang === "ar" ? "ar-AE-u-nu-latn" : "en-AE", { hour: "numeric", minute: "2-digit", timeZone: tz })).format(new Date(iso))
+    ? cached(`c|${lang}|${tz}`, () => new Intl.DateTimeFormat("en-AE", { hour: "numeric", minute: "2-digit", timeZone: tz })).format(new Date(iso))
     : "";
 
-/** Integer minor units -> "AED 81.00" / "81.00 د.إ.‏" (Western digits in both languages; bare -> number only). */
+/** Integer minor units -> "AED 81.00" (bare -> number only). */
 export const formatMoney = (minor: number, lang: Lang, currency: string, opts: { bare?: boolean } = {}) => {
   const digits = currencyDigits(currency);
   return numberFormat(locale(lang), {
@@ -41,19 +41,19 @@ export const ageLevel = (ms: number): "fresh" | "warn" | "late" => (ms >= 15 * 6
 export function formatAge(ms: number, lang: Lang) {
   const nf = numberFormat(locale(lang));
   const mins = Math.floor(ms / 60e3);
-  const m = (n: number) => nf.format(n) + (lang === "ar" ? "د" : "m");
-  if (mins < 1) return lang === "ar" ? `<${m(1)}` : "<1m";
+  const m = (n: number) => nf.format(n) + "m";
+  if (mins < 1) return "<1m";
   if (mins < 60) return m(mins);
   const mm = numberFormat(locale(lang), { minimumIntegerDigits: 2 }).format(mins % 60);
-  return `${nf.format(Math.floor(mins / 60))}${lang === "ar" ? "س" : "h"} ${mm}${lang === "ar" ? "د" : "m"}`;
+  return `${nf.format(Math.floor(mins / 60))}h ${mm}m`;
 }
 
-const latinDigits = (s: string) => s.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660)).replace("٫", ".").replace(",", ".");
+const latinDigits = (s: string) => s.replace(",", ".");
 
 /** Largest price the editor accepts, in minor units (matches the DB check). */
 export const MAX_MINOR = 1_000_000;
 
-/** "12.5" / "١٢٫٥٠" -> integer minor units for a currency with `digits` decimals; null when not a valid price. */
+/** "12.5" -> integer minor units for a currency with `digits` decimals; null when not a valid price. */
 export const parseMinor = (input: string, digits: number) => {
   const m = /^(\d+)(?:\.(\d+))?$/.exec(latinDigits(input.trim()));
   if (!m || (m[2] ?? "").length > digits) return null;
@@ -64,5 +64,5 @@ export const parseMinor = (input: string, digits: number) => {
 export const minorToInput = (minor: number, digits: number) =>
   digits === 0 ? String(minor) : `${Math.floor(minor / 10 ** digits)}.${String(minor % 10 ** digits).padStart(digits, "0")}`;
 
-/** "T12" / "ط 12" (NBSP). */
-export const tableLabel = (lang: Lang, n: number) => (lang === "ar" ? "ط " : "T") + n;
+/** "T12". */
+export const tableLabel = (_lang: Lang, n: number) => "T" + n;

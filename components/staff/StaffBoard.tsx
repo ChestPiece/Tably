@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { staffClient } from "@/lib/supabase/browser";
 import { tableLabel } from "@/lib/format";
 import { errorText, tr, useLang } from "@/lib/i18n";
-import { MENU_SELECT, ORDER_SELECT, pick, type Category, type MenuItem, type Order, type Restaurant, type Reward, type ServiceRequest, type StaffRole, type Visit } from "@/lib/types";
+import { MENU_SELECT, ORDER_SELECT, type Category, type MenuItem, type Order, type Restaurant, type Reward, type ServiceRequest, type StaffRole, type Visit } from "@/lib/types";
 import { Board } from "@/components/staff/Board";
 import { CancelOrderDialog } from "@/components/staff/CancelOrderDialog";
 import { MenuToggles } from "@/components/staff/MenuToggles";
@@ -381,7 +381,7 @@ export function StaffBoard({ restaurant: initial, role, embedded, sidebarOpen = 
   return (
     <SidebarProvider defaultOpen={sidebarOpen} style={{ "--sidebar-width": "232px", "--sidebar": "var(--card)" } as React.CSSProperties}>
       <StaffSidebar
-        venue={pick(lang, restaurant.name, restaurant.name_ar)}
+        venue={restaurant.name}
         tab={tab}
         onTab={setTab}
         counts={{ board: live.length, tables: visits.length, soldOut }}

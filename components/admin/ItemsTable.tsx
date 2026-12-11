@@ -2,7 +2,7 @@
 import { Arch } from "@/components/app/arch";
 import { Switch } from "@/components/ui/switch";
 import { useLang } from "@/lib/i18n";
-import { pick, type MenuItem } from "@/lib/types";
+import type { MenuItem } from "@/lib/types";
 import { useVenue } from "@/lib/venue";
 import { cn } from "@/lib/utils";
 
@@ -21,12 +21,12 @@ const opt = "max-[900px]:hidden";
 
 // Arch thumb, or an empty arch so rows keep their rhythm.
 const Thumb = ({ src }: { src: string | null }) =>
-  src ? <Arch src={src} alt="" width={36} height={44} /> : <span aria-hidden className="block h-11 w-9 shrink-0 rounded-arch bg-muted" />;
+  src ? <Arch src={src} alt="" width={36} height={44} /> : <span aria-hidden className="block h-11 w-9 shrink-0 rounded-lg bg-muted" />;
 
 export function ItemsTable({ items, busyId, selected, catName, onEdit, onToggle }: Props) {
-  const { lang, t } = useLang();
+  const { t } = useLang();
   const { money } = useVenue();
-  const name = (i: MenuItem) => pick(lang, i.name, i.name_ar);
+  const name = (i: MenuItem) => i.name;
   // The name is the row's button; its ::after covers the row, the switch sits above it.
   const names = (i: MenuItem) => (
     <span className="min-w-0">
@@ -39,9 +39,6 @@ export function ItemsTable({ items, busyId, selected, catName, onEdit, onToggle 
       >
         {name(i)}
       </button>
-      <span className="block truncate text-sm text-muted-foreground" dir={lang === "ar" ? "ltr" : "rtl"}>
-        {lang === "ar" ? i.name : i.name_ar}
-      </span>
     </span>
   );
   const toggle = (i: MenuItem) => (

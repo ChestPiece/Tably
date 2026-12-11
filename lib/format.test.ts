@@ -8,7 +8,6 @@ test("formatMoney en has number and AED", () => {
   assert.match(s, /AED/);
 });
 test("formatMoney bare has no currency", () => assert.equal(formatMoney(8100, "en", "AED", { bare: true }), "81.00"));
-test("formatMoney ar uses Western digits", () => assert.match(formatMoney(8100, "ar", "AED"), /81.00/));
 test("formatMoney KWD has 3 decimals", () => assert.match(formatMoney(1250, "en", "KWD"), /1\.250/));
 test("formatMoney JPY has no decimals", () => {
   const s = formatMoney(500, "en", "JPY");
@@ -25,8 +24,6 @@ test("plural en one/other with #", () => {
   assert.equal(plural("en", 1, f), "1 order");
   assert.equal(plural("en", 2, f), "2 orders");
 });
-test("plural ar two", () => assert.equal(plural("ar", 2, { two: "طلبان", other: "# طلبات" }), "طلبان"));
-test("plural ar other uses Western digits", () => assert.equal(plural("ar", 11, { other: "# طلبا" }), "11 طلبا"));
 test("ageLevel thresholds", () => {
   assert.equal(ageLevel(7 * 60e3), "fresh");
   assert.equal(ageLevel(8 * 60e3), "warn");
@@ -37,11 +34,9 @@ test("formatAge en", () => {
   assert.equal(formatAge(7 * 60e3, "en"), "7m");
   assert.equal(formatAge(65 * 60e3, "en"), "1h 05m");
 });
-test("formatAge ar uses Western digits", () => assert.match(formatAge(7 * 60e3, "ar"), /7د/));
 test("parseMinor integer-safe (2 decimals)", () => {
   assert.equal(parseMinor("12.5", 2), 1250);
   assert.equal(parseMinor("0.29", 2), 29);
-  assert.equal(parseMinor("١٢٫٥٠", 2), 1250);
   assert.equal(parseMinor("7", 2), 700);
   assert.equal(parseMinor("1.234", 2), null);
   assert.equal(parseMinor("", 2), null);
@@ -63,9 +58,8 @@ test("minorToInput round-trips", () => {
   assert.equal(minorToInput(500, 0), "500");
   assert.equal(parseMinor(minorToInput(8100, 2), 2), 8100);
 });
-test("tableLabel en/ar", () => {
+test("tableLabel", () => {
   assert.equal(tableLabel("en", 12), "T12");
-  assert.equal(tableLabel("ar", 12), "ط 12");
 });
 
 test("formatClock uses the venue zone, not the machine's", () => {

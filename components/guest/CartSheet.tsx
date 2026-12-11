@@ -1,7 +1,7 @@
 "use client";
 import type { Dispatch, SetStateAction } from "react";
 import { useLang } from "@/lib/i18n";
-import { pick, type MenuItem } from "@/lib/types";
+import type { MenuItem } from "@/lib/types";
 import { QuantityStepper } from "@/components/app/quantity-stepper";
 import { ResponsiveSheet } from "@/components/app/responsive-sheet";
 import { Button } from "@/components/ui/button";
@@ -41,7 +41,7 @@ export function CartSheet({
   onSend: () => void;
   onClose: () => void;
 }) {
-  const { lang, t } = useLang();
+  const { t } = useLang();
   const { money } = useVenue();
   const setQty = (key: string, q: number) => setCart((c) => (q <= 0 ? c.filter((x) => x.key !== key) : c.map((x) => (x.key === key ? { ...x, quantity: q } : x))));
   // A pending (uncertain) submit can always be retried; a fresh one waits while ordering is paused.
@@ -73,12 +73,12 @@ export function CartSheet({
             {cart.map((l) => {
               const item = menu.find((i) => i.id === l.itemId);
               const opt = item?.item_options.find((o) => o.id === l.optionId);
-              const extras = [opt && pick(lang, opt.name, opt.name_ar), ...(item?.item_addons ?? []).filter((a) => l.addonIds?.includes(a.id)).map((a) => pick(lang, a.name, a.name_ar))].filter(Boolean);
+              const extras = [opt && opt.name, ...(item?.item_addons ?? []).filter((a) => l.addonIds?.includes(a.id)).map((a) => a.name)].filter(Boolean);
               return (
                 <li key={l.key} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 border-b py-4">
                   <div className="col-span-2 min-w-0">
                     <p className="flex items-baseline-last gap-2">
-                      <b className="min-w-0 font-display text-lg leading-[1.2] font-semibold">{item ? pick(lang, item.name, item.name_ar) : "—"}</b>
+                      <b className="min-w-0 font-display text-lg leading-[1.2] font-semibold">{item ? item.name : "-"}</b>
                       <span aria-hidden className="leader" />
                       <span className="font-medium whitespace-nowrap tabular-nums">{money(l.unit * l.quantity)}</span>
                     </p>
@@ -106,10 +106,10 @@ export function CartSheet({
               <div className="min-w-0 flex-1">
                 <p className="text-sm text-text-2">{t("completeMeal")}</p>
                 <p className="truncate font-medium">
-                  {pick(lang, suggestion.name, suggestion.name_ar)} <span className="font-normal text-text-2 tabular-nums">· {money(suggestion.price_fils)}</span>
+                  {suggestion.name} <span className="font-normal text-text-2 tabular-nums">· {money(suggestion.price_fils)}</span>
                 </p>
               </div>
-              <Button variant="secondary" size="xs" onClick={() => onSuggest(suggestion)} aria-label={`${t("add")} ${pick(lang, suggestion.name, suggestion.name_ar)}`}>
+              <Button variant="secondary" size="xs" onClick={() => onSuggest(suggestion)} aria-label={`${t("add")} ${suggestion.name}`}>
                 {t("add")}
               </Button>
             </div>

@@ -3,7 +3,7 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { Plus } from "lucide-react";
 import { useLang } from "@/lib/i18n";
-import { pick, type Category, type MenuItem, type MenuTag } from "@/lib/types";
+import type { Category, MenuItem, MenuTag } from "@/lib/types";
 import { isSimple, rankSection, type Signals, type Via } from "@/lib/menu";
 import { Arch } from "@/components/app/arch";
 import { QuantityStepper } from "@/components/app/quantity-stepper";
@@ -34,7 +34,7 @@ export function MenuView({
   onQuickAdd: (i: MenuItem, via?: Via) => void;
   onSetQty: (i: MenuItem, qty: number) => void;
 }) {
-  const { lang, t } = useLang();
+  const { t } = useLang();
   const { money } = useVenue();
   const popular = new Set(signals.popular);
   // Hick's law: a short row of real best-sellers, only once there is enough data to mean something.
@@ -84,7 +84,7 @@ export function MenuView({
                 }}
                 className="flex items-center border-b-2 border-transparent px-2 text-sm font-medium whitespace-nowrap text-text-2 outline-none focus-visible:ring-2 focus-visible:ring-ring aria-[current]:border-foreground aria-[current]:text-foreground"
               >
-                {pick(lang, c.name, c.name_ar)}
+                {c.name}
               </a>
             </li>
           ))}
@@ -97,7 +97,7 @@ export function MenuView({
           <h2 id="quick-h" className="px-5 text-body font-medium">{t("quickPicks")}</h2>
           <ul className="mt-2 flex snap-x gap-2 overflow-x-auto scroll-cue px-5 pb-1 [scrollbar-width:none]">
             {quick.map((i) => {
-              const name = pick(lang, i.name, i.name_ar);
+              const name = i.name;
               return (
                 <li key={i.id} className="shrink-0 snap-start">
                   <button
@@ -125,7 +125,7 @@ export function MenuView({
         return (
           <section key={c.id} id={`cat-${c.id}`} aria-labelledby={`cat-h-${c.id}`} className="scroll-mt-[calc(7rem+env(safe-area-inset-top))] px-5 pt-8">
             <h2 id={`cat-h-${c.id}`} className="border-b border-foreground pb-2 font-display text-title-2 leading-[1.1] font-semibold">
-              {pick(lang, c.name, c.name_ar)}
+              {c.name}
             </h2>
             {featured && (
               <button
@@ -136,7 +136,7 @@ export function MenuView({
               >
                 <Image
                   src={featured.image_url!}
-                  alt={pick(lang, featured.name, featured.name_ar)}
+                  alt={featured.name}
                   fill
                   priority={c.id === sections[0].c.id}
                   sizes="(max-width: 560px) 100vw, 560px"
@@ -144,7 +144,7 @@ export function MenuView({
                 />
                 <Tags item={featured} popular={popular.has(featured.id)} className="absolute start-3 top-3" onPhoto />
                 <span className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 bg-photo-scrim px-4 py-3 text-on-photo">
-                  <b className="font-display text-[22px] leading-[1.15] font-semibold">{pick(lang, featured.name, featured.name_ar)}</b>
+                  <b className="font-display text-[22px] leading-[1.15] font-semibold">{featured.name}</b>
                   <span className="font-medium whitespace-nowrap tabular-nums">
                     {featured.available ? money(featured.price_fils) : t("soldOut")}
                   </span>
@@ -168,8 +168,8 @@ const TAG_KEY = { chef: "tagChef", new: "tagNew", spicy: "tagSpicy", veg: "tagVe
 
 // Text chips only (no emoji). "Popular" is computed from real orders, never typed.
 function Tags({ item, popular, className, onPhoto }: { item: MenuItem; popular: boolean; className?: string; onPhoto?: boolean }) {
-  const { lang, t } = useLang();
-  const badge = item.badge ? pick(lang, item.badge, item.badge_ar) : "";
+  const { t } = useLang();
+  const badge = item.badge ? item.badge : "";
   const tags = (item.tags ?? []) as MenuTag[];
   if (!popular && !badge && !tags.length) return null;
   const chip = onPhoto ? "bg-background/90 text-foreground" : "border text-text-2";
@@ -201,9 +201,9 @@ function DishRow({
   onQuickAdd: (i: MenuItem) => void;
   onSetQty: (i: MenuItem, qty: number) => void;
 }) {
-  const { lang, t } = useLang();
+  const { t } = useLang();
   const { money } = useVenue();
-  const name = pick(lang, i.name, i.name_ar);
+  const name = i.name;
   const simple = isSimple(i);
   const out = !i.available;
 
@@ -243,7 +243,7 @@ function DishRow({
             <span aria-hidden className="leader" />
             <span className="font-medium whitespace-nowrap tabular-nums">{money(i.price_fils)}</span>
           </span>
-          <span className="line-clamp-2 text-sm leading-[1.45] text-text-2">{pick(lang, i.description, i.description_ar)}</span>
+          <span className="line-clamp-2 text-sm leading-[1.45] text-text-2">{i.description}</span>
         </button>
         <Tags item={i} popular={popular} className="mt-2" />
         <div className="mt-3 flex min-h-10 items-center justify-end">{control}</div>

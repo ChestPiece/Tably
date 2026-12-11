@@ -3,12 +3,11 @@ import { Check, Star } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
 import { errorText, useLang } from "@/lib/i18n";
-import { pick, type Restaurant } from "@/lib/types";
+import type { Restaurant } from "@/lib/types";
 import { BrandMark, VenueMark } from "@/components/brand";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { LangButton } from "./Chrome";
 import { forgetMe, loadPhone } from "@/lib/memory";
 import { normalizePhone } from "@/lib/phone";
 
@@ -48,18 +47,14 @@ export function Welcome({
   // Empty phone is fine. A typed one must be valid and consented, or cleared.
   const phoneProblem = !phone.trim() ? "" : !cleanPhone ? t("phoneInvalid") : !consent ? t("phoneNeedsConsent") : "";
   const pinError = pinRequired && (error === errorText(lang, { message: "BAD_PIN" }) || error === errorText(lang, { message: "PIN_LOCKED" }));
-  const venue = pick(lang, restaurant.name, restaurant.name_ar);
+  const venue = restaurant.name;
 
-  const tagline = pick(lang, restaurant.tagline, restaurant.tagline_ar);
-  const note = pick(lang, restaurant.welcome_note, restaurant.welcome_note_ar);
+  const tagline = restaurant.tagline;
+  const note = restaurant.welcome_note;
 
   return (
     // Cream page with one indigo venue card (a printed menu cover), then the form. Phone: form in the thumb zone; larger screens: centred.
     <main className="mx-auto flex min-h-dvh w-full max-w-[440px] flex-col px-5 pt-3 pb-[max(20px,env(safe-area-inset-bottom))] sm:justify-center">
-      <div className="flex min-h-10 justify-end">
-        <LangButton />
-      </div>
-
       {restaurant.cover_url && (
         // The owner's photo sits behind the card's top edge, like a menu cover over a table.
         <div className="relative mt-3 aspect-[16/9] w-full overflow-hidden rounded-2xl short:hidden">
@@ -67,7 +62,7 @@ export function Welcome({
         </div>
       )}
       <section className={`${restaurant.cover_url ? "relative mx-3 -mt-12 short:mx-0 short:mt-3" : "mt-3"} rounded-2xl bg-brand px-6 pt-6 pb-5 text-on-brand shadow-float`}>
-        <VenueMark name={venue} logo={restaurant.logo_url} className="h-[72px] w-[60px] rounded-arch bg-brand-field text-title-2 text-on-brand ring-1 ring-brand-rule" />
+        <VenueMark name={venue} logo={restaurant.logo_url} className="h-[72px] w-[60px] rounded-lg bg-brand-field text-title-2 text-on-brand ring-1 ring-brand-rule" />
         <h1 className="mt-5 font-display text-title-1 leading-[1.1] font-semibold [overflow-wrap:anywhere]">{venue}</h1>
         {tagline && <p className="mt-1.5 text-body opacity-85">{tagline}</p>}
         {note && <p className="mt-3 text-body leading-normal opacity-85">{note}</p>}
@@ -210,12 +205,12 @@ export function ClosedVisit({
   onRate: (rating: number, note: string | null) => Promise<boolean>;
   onNew: () => void;
 }) {
-  const { lang, t } = useLang();
-  const venue = pick(lang, restaurant.name, restaurant.name_ar);
+  const { t } = useLang();
+  const venue = restaurant.name;
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-[440px] flex-col justify-center gap-3 px-6 py-[max(24px,env(safe-area-inset-bottom))]">
-      <VenueMark name={venue} logo={restaurant.logo_url} className="mb-2 h-[72px] w-[60px] rounded-arch bg-brand text-title-2 text-on-brand" />
+      <VenueMark name={venue} logo={restaurant.logo_url} className="mb-2 h-[72px] w-[60px] rounded-lg bg-brand text-title-2 text-on-brand" />
       <h1 className="flex items-center gap-2 font-display text-title-1 leading-[1.15] font-semibold">
         {paidMethod && <Check aria-hidden className="size-7 shrink-0" strokeWidth={2.5} />}
         {paidMethod ? t("paidBy").replace("{m}", t(paidMethod).toLowerCase()) : t("visitClosedTitle")}
@@ -287,7 +282,7 @@ export function RateVisit({
             aria-checked={stars === n}
             aria-label={t("rateStar").replace("{n}", String(n))}
             onClick={() => rate(n)}
-            className="grid size-12 place-items-center rounded-md text-brand focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            className="grid size-12 place-items-center rounded-md text-brand-text focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           >
             <Star aria-hidden className="size-8" strokeWidth={1.75} fill={n <= stars ? "currentColor" : "none"} />
           </button>

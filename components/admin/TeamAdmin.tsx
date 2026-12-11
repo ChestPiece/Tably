@@ -282,10 +282,10 @@ ${link}`;
 }
 
 /** Last 14 days of clock-ins. The owner can correct hours (e.g. a forgotten clock-out, capped at 14 h). */
-function Shifts({ hid, compact, shifts, team, lang, onFix }: { hid: string; compact?: boolean; shifts: Shift[]; team: Member[]; lang: "en" | "ar"; onFix: (s: Shift, hours: number) => void }) {
+function Shifts({ hid, compact, shifts, team, onFix }: { hid: string; compact?: boolean; shifts: Shift[]; team: Member[]; lang: "en" | "ar"; onFix: (s: Shift, hours: number) => void }) {
   const { t } = useLang();
   const { money, tz } = useVenue();
-  const when = new Intl.DateTimeFormat(lang === "ar" ? "ar-AE-u-nu-latn" : "en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: tz });
+  const when = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: tz });
   return (
     <section aria-labelledby={hid}>
       <h2 id={hid} className={compact ? "mb-2 text-sm font-medium" : "text-xl font-semibold"}>{t("shifts")}</h2>

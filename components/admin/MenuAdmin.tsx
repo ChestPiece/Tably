@@ -9,8 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { tr, useLang } from "@/lib/i18n";
-import { useVenue } from "@/lib/venue";
-import { pick, type Category, type MenuItem, type Restaurant } from "@/lib/types";
+import type { Category, MenuItem, Restaurant } from "@/lib/types";
 import type { AdminProps } from "./AdminApp";
 import { ItemEditor } from "./ItemEditor";
 import { ItemsTable } from "./ItemsTable";
@@ -47,8 +46,7 @@ export function blankItem(rid: string, categories: Category[], menu: MenuItem[])
 }
 
 export function MenuAdmin({ sb, mutate, run, restaurant, categories, menu, editing, onEdit }: Props) {
-  const { lang, t } = useLang();
-  const { secondLang } = useVenue();
+  const { t } = useLang();
   const [cat, setCat] = useState("all");
   const [managing, setManaging] = useState(false);
   const [busyId, setBusyId] = useState("");
@@ -63,7 +61,7 @@ export function MenuAdmin({ sb, mutate, run, restaurant, categories, menu, editi
     setBusyId("");
   };
 
-  const cats = [{ id: "all", label: t("allItems"), n: menu.length }, ...categories.map((c) => ({ id: c.id, label: pick(lang, c.name, c.name_ar), n: count(c.id) }))];
+  const cats = [{ id: "all", label: t("allItems"), n: menu.length }, ...categories.map((c) => ({ id: c.id, label: c.name, n: count(c.id) }))];
 
   return (
     <div className="flex flex-col gap-6">
@@ -110,7 +108,7 @@ export function MenuAdmin({ sb, mutate, run, restaurant, categories, menu, editi
           selected={editing?.id}
           catName={(id) => {
             const c = categories.find((x) => x.id === id);
-            return c ? pick(lang, c.name, c.name_ar) : "—";
+            return c ? c.name : "-";
           }}
           onEdit={(i) => onEdit(structuredClone(i))}
           onToggle={toggle}
@@ -144,7 +142,7 @@ export function MenuAdmin({ sb, mutate, run, restaurant, categories, menu, editi
             variant="secondary"
             size="sm"
             className="self-start"
-            onClick={() => mutate(() => sb.from("categories").insert({ restaurant_id: rid, name: tr("en", "newCategoryName"), name_ar: secondLang ? tr("ar", "newCategoryName") : "", position: categories.length + 1 }), t("categoryAdded"))}
+            onClick={() => mutate(() => sb.from("categories").insert({ restaurant_id: rid, name: tr("en", "newCategoryName"), name_ar: "", position: categories.length + 1 }), t("categoryAdded"))}
           >
             <Plus aria-hidden /> {t("addCategory")}
           </Button>
@@ -155,8 +153,7 @@ export function MenuAdmin({ sb, mutate, run, restaurant, categories, menu, editi
 }
 
 function CategoryRow({ c, used, sb, mutate, run }: AdminProps & { c: Category; used: boolean }) {
-  const { lang, t } = useLang();
-  const { secondLang } = useVenue();
+  const { t } = useLang();
   const [saving, setSaving] = useState(false);
   // Save on Enter or blur, only when the value changed.
   // An empty value or a failed save puts the stored name back in the field.
@@ -172,7 +169,6 @@ function CategoryRow({ c, used, sb, mutate, run }: AdminProps & { c: Category; u
   const input = (col: "name" | "name_ar", label: string) => (
     <Input
       aria-label={label}
-      dir={col === "name_ar" ? "rtl" : undefined}
       size="sm"
       maxLength={60}
       defaultValue={c[col]}
@@ -183,15 +179,14 @@ function CategoryRow({ c, used, sb, mutate, run }: AdminProps & { c: Category; u
   return (
     <div className="flex flex-col gap-1">
     <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-      <div className={secondLang ? "grid flex-1 gap-2 sm:grid-cols-2" : "grid flex-1"}>
+      <div className="grid flex-1">
         {input("name", t("catNameEn"))}
-        {secondLang && input("name_ar", t("catNameAr"))}
       </div>
       <div className="flex items-center justify-end gap-1">
         {saving && <Loader2 aria-hidden className="size-4 animate-spin text-muted-foreground" />}
         <ConfirmAction
           tone="destructive"
-          title={t("delCatTitle").replace("{n}", pick(lang, c.name, c.name_ar))}
+          title={t("delCatTitle").replace("{n}", c.name)}
           description={t("delCatBody")}
           confirmLabel={t("delete")}
           cancelLabel={t("cancel")}

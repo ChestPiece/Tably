@@ -8,7 +8,7 @@ import { StatusTag } from "@/components/app/status-badge";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { tableLabel } from "@/lib/format";
 import { useLang, type Key } from "@/lib/i18n";
-import { pick, type Order } from "@/lib/types";
+import type { Order } from "@/lib/types";
 import { lineExtras } from "@/lib/menu";
 import { useVenue } from "@/lib/venue";
 import type { AdminProps } from "./AdminApp";
@@ -101,7 +101,7 @@ const canUndo = (o: Order) => {
 function OrderDetail({ o, busy, onUndo, onCancel }: { o: Order; busy: boolean; onUndo: () => void; onCancel: () => void }) {
   const { lang, t } = useLang();
   const { money, tz } = useVenue();
-  const clock = new Intl.DateTimeFormat(lang === "ar" ? "ar-AE-u-nu-latn" : "en-AE", { hour: "numeric", minute: "2-digit", timeZone: tz });
+  const clock = new Intl.DateTimeFormat("en-AE", { hour: "numeric", minute: "2-digit", timeZone: tz });
   const lines = [...o.order_lines].sort((a, b) => a.position - b.position);
   return (
     <div className="flex flex-col gap-6">
@@ -115,7 +115,7 @@ function OrderDetail({ o, busy, onUndo, onCancel }: { o: Order; busy: boolean; o
           <li key={l.id} className="flex items-baseline gap-3 border-b py-2.5">
             <span className="w-6 shrink-0 text-muted-foreground tabular-nums">{l.quantity}×</span>
             <span className="min-w-0 flex-1">
-              <span className="block">{pick(lang, l.name, l.name_ar)}</span>
+              <span className="block">{l.name}</span>
               {lineExtras(lang, l) && <span className="block text-sm text-muted-foreground">{lineExtras(lang, l)}</span>}
             </span>
             <span className="whitespace-nowrap tabular-nums">{money(l.unit_price_fils * l.quantity)}</span>

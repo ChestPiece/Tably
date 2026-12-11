@@ -19,6 +19,8 @@ const eslintConfig = defineConfig([
     // Vendored Stageshow kit (MIT, see components/landing/kit/LICENSE).
     "components/landing/kit/**",
   ]),
+  // Lang params stay in signatures (English only today); "_" marks them unused on purpose.
+  { rules: { "@typescript-eslint/no-unused-vars": ["warn", { argsIgnorePattern: "^_" }] } },
 ]);
 
 export default eslintConfig;

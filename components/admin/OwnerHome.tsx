@@ -7,7 +7,7 @@ import { useVenue } from "@/lib/venue";
 import { useLang } from "@/lib/i18n";
 import { dayStats, ordersByHour, topDishes } from "@/lib/stats";
 import { cn } from "@/lib/utils";
-import { pick, type MenuItem, type Order, type TableRow, type Visit } from "@/lib/types";
+import type { MenuItem, Order, TableRow, Visit } from "@/lib/types";
 import { FloorPlan } from "./FloorPlan";
 import type { AdminProps } from "./AdminApp";
 import { OrdersTable } from "./OrdersTable";
@@ -25,14 +25,14 @@ const BOX = cn(PANEL, "flex min-h-0 flex-col p-5 max-sm:p-4");
 export type TodayData = { orders: Order[]; lastWeek: Order[]; openVisits: Visit[]; paidVisits: Visit[] };
 
 export function OwnerHome({ sb, today, menu, tables, onOrders, onProfit }: Pick<AdminProps, "sb"> & { today: TodayData; menu: MenuItem[]; tables: TableRow[]; onOrders: (sel?: string) => void; onProfit: () => void }) {
-  const { lang, t } = useLang();
+  const { t } = useLang();
   const venue = useVenue();
   const s = dayStats(today.orders, today.paidVisits);
   const profit = useProfit(sb, 1).rep;
   const top = topDishes(today.orders);
   const menuStats = useMenuStats(sb, today.orders.length);
   const max = top[0]?.qty ?? 1;
-  const money = (fils: number | null) => (fils === null ? "—" : venue.money(fils));
+  const money = (fils: number | null) => (fils === null ? "-" : venue.money(fils));
   const kpis: [string, string, React.ReactNode][] = [
     [t("kOrders"), String(s.orders), t("kOrdersD")],
     [t("kCollected"), money(s.collectedFils), t("kCollectedD")],
@@ -41,7 +41,7 @@ export function OwnerHome({ sb, today, menu, tables, onOrders, onProfit }: Pick<
         {t("kProfitD")}
       </button>
     )],
-    [t("kKitchen"), s.kitchenMedianMin === null ? "—" : `${s.kitchenMedianMin} ${t("minShort")}`, t("kKitchenD")],
+    [t("kKitchen"), s.kitchenMedianMin === null ? "-" : `${s.kitchenMedianMin} ${t("minShort")}`, t("kKitchenD")],
   ];
 
   return (
@@ -94,9 +94,9 @@ export function OwnerHome({ sb, today, menu, tables, onOrders, onProfit }: Pick<
                 const img = menu.find((m) => m.name === d.name)?.image_url;
                 return (
                   <li key={d.name} className="grid grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-3 border-b py-2 text-sm last:border-b-0">
-                    {img ? <Arch src={img} alt="" width={32} height={38} /> : <span aria-hidden className="h-[38px] w-8 rounded-arch bg-muted" />}
+                    {img ? <Arch src={img} alt="" width={32} height={38} /> : <span aria-hidden className="h-[38px] w-8 rounded-lg bg-muted" />}
                     <div className="min-w-0">
-                      <span className="block truncate">{pick(lang, d.name, d.name_ar)}</span>
+                      <span className="block truncate">{d.name}</span>
                       <div className="mt-1.5 h-1 rounded-full bg-muted">
                         <i className={`block h-full rounded-full ${i === 0 ? "bg-ochre" : "bg-text-2"}`} style={{ width: `${Math.round((d.qty / max) * 100)}%` }} />
                       </div>

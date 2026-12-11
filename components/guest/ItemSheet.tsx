@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useLang } from "@/lib/i18n";
-import { pick, type MenuItem } from "@/lib/types";
+import type { MenuItem } from "@/lib/types";
 import { Arch } from "@/components/app/arch";
 import { QuantityStepper } from "@/components/app/quantity-stepper";
 import { ResponsiveSheet } from "@/components/app/responsive-sheet";
@@ -20,7 +20,7 @@ export function ItemSheet({
   onClose: () => void;
   onAdd: (item: MenuItem, optionId: string | null, addonIds: string[], quantity: number) => void;
 }) {
-  const { lang, t } = useLang();
+  const { t } = useLang();
   const { money } = useVenue();
   const [optionId, setOptionId] = useState<string | null>(item.item_options[0]?.id ?? null);
   const [qty, setQty] = useState(1);
@@ -28,14 +28,14 @@ export function ItemSheet({
   const addons = item.addon_max ? (item.item_addons ?? []) : [];
   const full = addonIds.length >= item.addon_max;
   const unit = unitPrice(item, optionId, addonIds);
-  const name = pick(lang, item.name, item.name_ar);
+  const name = item.name;
 
   return (
     <ResponsiveSheet
       open
       onOpenChange={(o) => !o && onClose()}
       title={name}
-      description={pick(lang, item.description, item.description_ar) || undefined}
+      description={item.description || undefined}
       displayTitle
       media={item.image_url ? <Arch src={item.image_url} alt={name} width={184} height={224} className="mx-auto mt-2 mb-5 short:mb-2 short:h-28! short:w-23!" /> : undefined}
       footer={
@@ -57,7 +57,7 @@ export function ItemSheet({
               className="flex min-h-12 cursor-pointer items-center gap-3 rounded-md border border-input bg-card px-4 transition-colors duration-fast ease-sufra hover:border-text-2 has-[:checked]:border-foreground has-[:checked]:shadow-[inset_0_0_0_1px_var(--foreground)] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring"
             >
               <input type="radio" name="option" checked={optionId === o.id} onChange={() => setOptionId(o.id)} className="size-[18px] accent-[var(--primary)] outline-none" />
-              <span className="flex-1">{pick(lang, o.name, o.name_ar)}</span>
+              <span className="flex-1">{o.name}</span>
               <span className="text-text-2 tabular-nums">{o.price_fils ? `+${money(o.price_fils)}` : ""}</span>
             </label>
           ))}
@@ -82,7 +82,7 @@ export function ItemSheet({
                   onChange={() => setAddonIds((ids) => (on ? ids.filter((x) => x !== a.id) : [...ids, a.id]))}
                   className="size-[18px] accent-[var(--primary)] outline-none"
                 />
-                <span className="flex-1">{pick(lang, a.name, a.name_ar)}</span>
+                <span className="flex-1">{a.name}</span>
                 <span className="text-text-2 tabular-nums">{a.price_fils ? `+${money(a.price_fils)}` : ""}</span>
               </label>
             );

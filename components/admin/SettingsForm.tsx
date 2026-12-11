@@ -14,7 +14,7 @@ import type { Restaurant } from "@/lib/types";
 import { isCurrency, timeZones } from "@/lib/venue";
 import type { AdminProps } from "./AdminApp";
 import { LogoField, logoProblem, uploadLogo } from "./LogoField";
-import { BrandPreview, CoverField, ColorField, HANDLE, HEX, VibeField, cleanHandle, logoColors } from "./BrandFields";
+import { BrandPreview, CoverField, ColorField, HANDLE, HEX, cleanHandle, logoColors } from "./BrandFields";
 
 // A whole row is the tap target for its switch.
 function SwitchRow({ title, desc, checked, onChange }: { title: string; desc: string; checked: boolean; onChange: (v: boolean) => void }) {
@@ -87,12 +87,11 @@ function PasswordForm({ sb, email }: { sb: AdminProps["sb"]; email: string }) {
   );
 }
 
-type Section = "general" | "ordering" | "branding" | "language" | "account";
+type Section = "general" | "ordering" | "branding" | "account";
 const SECTIONS: [Section, Key][] = [
   ["general", "secGeneral"],
   ["ordering", "secOrdering"],
   ["branding", "secBranding"],
-  ["language", "secLanguage"],
   ["account", "accountTitle"],
 ];
 
@@ -104,7 +103,7 @@ export function SettingsForm({ sb, restaurant, mutate, email }: AdminProps & { r
   const [sec, setSec] = useState<Section>("general");
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
-  const [errs, setErrs] = useState<{ name?: string; name_ar?: string; currency?: string; accent?: string; instagram?: string; review?: string }>({});
+  const [errs, setErrs] = useState<{ name?: string; currency?: string; accent?: string; instagram?: string; review?: string }>({});
   const [swatches, setSwatches] = useState<string[]>([]);
   const [coverBusy, setCoverBusy] = useState(false);
   const [coverErr, setCoverErr] = useState("");
@@ -113,7 +112,6 @@ export function SettingsForm({ sb, restaurant, mutate, email }: AdminProps & { r
   const [previewPick, setPreviewPick] = useState<boolean | null>(null);
   const previewOpen = sec === "branding" && (previewPick ?? xl);
   const [zones] = useState(timeZones);
-  const ar = d.second_lang === "ar";
   const set = <K extends keyof Restaurant>(k: K, v: Restaurant[K]) => setD((p) => ({ ...p, [k]: v }));
 
   // Swatches for a logo saved earlier (storage serves public files with CORS).
@@ -128,16 +126,14 @@ export function SettingsForm({ sb, restaurant, mutate, email }: AdminProps & { r
     return () => clearTimeout(id);
   }, [saved]);
 
-  const text = (k: "name" | "name_ar" | "tagline" | "tagline_ar", label: Key, max: number, rtl = false) => {
-    const err = k === "name" || k === "name_ar" ? errs[k] : undefined;
+  const text = (k: "name" | "tagline", label: Key, max: number) => {
+    const err = k === "name" ? errs[k] : undefined;
     return (
       <div className="flex flex-col gap-1.5">
         <label htmlFor={`st-${k}`} className="text-sm font-medium">{t(label)}</label>
         <Input
           id={`st-${k}`}
           size="sm"
-          dir={rtl ? "rtl" : undefined}
-          lang={rtl ? "ar" : undefined}
           maxLength={max}
           value={d[k]}
           aria-invalid={!!err}
@@ -175,7 +171,6 @@ export function SettingsForm({ sb, restaurant, mutate, email }: AdminProps & { r
   async function submit() {
     const e = {
       name: d.name.trim() ? undefined : t("required"),
-      // Arabic stays optional: an empty Arabic name falls back to English for guests.
       currency: isCurrency(d.currency) ? undefined : t("badCurrency"),
       accent: HEX.test(d.accent) ? undefined : t("badHex"),
       instagram: HANDLE.test(d.instagram) ? undefined : t("badHandle"),
@@ -193,21 +188,16 @@ export function SettingsForm({ sb, restaurant, mutate, email }: AdminProps & { r
         .from("restaurants")
         .update({
           name: d.name.trim(),
-          name_ar: d.name_ar.trim(),
           tagline: d.tagline,
-          tagline_ar: d.tagline_ar,
           logo_url: d.logo_url,
           currency: d.currency,
           timezone: d.timezone,
-          second_lang: d.second_lang,
           service_mode: d.service_mode,
           ordering_paused: d.ordering_paused,
           pin_required: d.pin_required,
           accent: d.accent.toUpperCase(),
-          vibe: d.vibe,
           cover_url: d.cover_url,
           welcome_note: d.welcome_note.trim(),
-          welcome_note_ar: d.welcome_note_ar.trim(),
           instagram: d.instagram,
           google_review_url: d.google_review_url?.trim() || null,
         })
@@ -303,19 +293,12 @@ export function SettingsForm({ sb, restaurant, mutate, email }: AdminProps & { r
           <div hidden={show("branding")} className="grid gap-6 sm:col-span-2">
             <LogoField name={d.name} src={d.logo_url} busy={logoBusy} error={logoErr} onPick={pickLogo} onRemove={() => set("logo_url", null)} />
             <ColorField value={d.accent} swatches={swatches} error={errs.accent} onChange={(v) => set("accent", v)} />
-            <VibeField value={d.vibe} name={d.name} onChange={(v) => set("vibe", v)} />
             <CoverField src={d.cover_url} busy={coverBusy} error={coverErr} onPick={pickCover} onRemove={() => set("cover_url", null)} />
             <div className="flex flex-col gap-1.5">
               <label htmlFor="st-note" className="text-sm font-medium">{t("welcomeNote")}</label>
               <Textarea id="st-note" maxLength={280} rows={2} value={d.welcome_note} aria-describedby="st-note-h" onChange={(e) => set("welcome_note", e.target.value)} />
               <p id="st-note-h" className="text-sm text-muted-foreground">{t("welcomeNoteHint")} {d.welcome_note.length}/280</p>
             </div>
-            {ar && (
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="st-note-ar" className="text-sm font-medium">{t("welcomeNoteAr")}</label>
-                <Textarea id="st-note-ar" dir="rtl" lang="ar" maxLength={280} rows={2} value={d.welcome_note_ar} onChange={(e) => set("welcome_note_ar", e.target.value)} />
-              </div>
-            )}
             <div className="flex flex-col gap-1.5">
               <label htmlFor="st-ig" className="text-sm font-medium">{t("instagramLabel")}</label>
               <Input
@@ -356,18 +339,6 @@ export function SettingsForm({ sb, restaurant, mutate, email }: AdminProps & { r
                 <Eye aria-hidden />
                 {t("showPreview")}
               </Button>
-            )}
-          </div>
-          <div hidden={show("language")} className="contents">
-            <div className="border-t sm:col-span-2">
-              <SwitchRow title={t("arabicMenu")} desc={t("arabicMenuDesc")} checked={ar} onChange={(v) => set("second_lang", v ? "ar" : null)} />
-            </div>
-            {ar && (
-              <>
-                <div className="h-4 sm:col-span-2" />
-                {text("name_ar", "nameAr", 60, true)}
-                {text("tagline_ar", "taglineAr", 150, true)}
-              </>
             )}
           </div>
           <div className="mt-4 sm:col-span-2">

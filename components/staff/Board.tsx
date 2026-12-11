@@ -9,7 +9,7 @@ import { OrderCard, ageTone } from "@/components/staff/OrderCard";
 import { StatusTag } from "@/components/app/status-badge";
 import { formatAge, tableLabel } from "@/lib/format";
 import { tr } from "@/lib/i18n";
-import { pick, type Lang, type Order, type ServiceRequest } from "@/lib/types";
+import type { Lang, Order, ServiceRequest } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -59,14 +59,14 @@ function deal(list: Order[], cols: number) {
 }
 
 /** Item totals across the line, biggest first, for batch cooking. */
-function totals(list: Order[], lang: Lang) {
+function totals(list: Order[]) {
   const m = new Map<string, { label: string; q: number; opts: Map<string, number> }>();
   for (const o of list)
     for (const l of o.order_lines) {
-      const e = m.get(l.name) ?? { label: pick(lang, l.name, l.name_ar), q: 0, opts: new Map() };
+      const e = m.get(l.name) ?? { label: l.name, q: 0, opts: new Map() };
       e.q += l.quantity;
       if (l.option_name) {
-        const k = pick(lang, l.option_name, l.option_name_ar);
+        const k = l.option_name;
         e.opts.set(k, (e.opts.get(k) ?? 0) + l.quantity);
       }
       m.set(l.name, e);
@@ -99,7 +99,7 @@ export function Board({ lang, now, loaded, failed, onRetry, orders, recent, requ
     return () => cancelAnimationFrame(id);
   }, [orders, cols, pane, showTotals]);
 
-  const toCook = totals(line, lang);
+  const toCook = totals(line);
   const hi = highlight && toCook.some(([k]) => k === highlight) ? highlight : null;
 
   return (
@@ -264,7 +264,7 @@ export function Board({ lang, now, loaded, failed, onRetry, orders, recent, requ
               <li key={o.id} className="flex gap-3 py-1.5">
                 <b className="w-12 font-display text-base font-semibold">{tableLabel(lang, o.table_number)}</b>
                 <span className="w-14 text-muted-foreground tabular-nums">#{o.number}</span>
-                <span className="flex-1 truncate">{o.order_lines.map((l) => `${l.quantity}× ${pick(lang, l.name, l.name_ar)}`).join(", ")}</span>
+                <span className="flex-1 truncate">{o.order_lines.map((l) => `${l.quantity}× ${l.name}`).join(", ")}</span>
                 <StatusTag status={o.status} lang={lang} />
               </li>
             ))}

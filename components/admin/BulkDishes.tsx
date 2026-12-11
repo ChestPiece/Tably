@@ -29,13 +29,13 @@ export function BulkDishes({ sb, mutate, rid, open, onClose, categories, startPo
   startPosition: number;
 }) {
   const { t } = useLang();
-  const { digits, secondLang } = useVenue();
+  const { digits } = useVenue();
   const first = categories[0]?.name ?? "";
   const [rows, setRows] = useState<Row[]>(() => Array.from({ length: START }, () => blank(first)));
   const [paste, setPaste] = useState("");
   const [tried, setTried] = useState(false);
   const [saving, setSaving] = useState(false);
-  const cols: Col[] = secondLang ? ["name", "name_ar", "price", "cost", "category"] : ["name", "price", "cost", "category"];
+  const cols: Col[] = ["name", "price", "cost", "category"];
 
   const reset = () => (setRows(Array.from({ length: START }, () => blank(first))), setPaste(""), setTried(false));
   const close = () => (reset(), onClose());
@@ -181,8 +181,6 @@ export function BulkDishes({ sb, mutate, rid, open, onClose, categories, startPo
                           aria-invalid={!!err}
                           title={err || undefined}
                           inputMode={c === "price" || c === "cost" ? "decimal" : undefined}
-                          dir={c === "name_ar" ? "rtl" : c === "price" || c === "cost" ? "ltr" : undefined}
-                          lang={c === "name_ar" ? "ar" : undefined}
                           list={c === "category" ? "bd-cats" : undefined}
                           maxLength={c === "price" || c === "cost" ? 12 : 80}
                           className={c === "price" || c === "cost" ? "tabular-nums" : undefined}

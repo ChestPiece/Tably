@@ -1,5 +1,5 @@
 // Menu psychology helpers (spec 2026-11-27, Phase 2): section order, cart pricing, one nudge.
-import { pick, type Lang, type MenuItem, type OrderLine } from "./types.ts";
+import { type Lang, type MenuItem, type OrderLine } from "./types.ts";
 
 /** menu_signals(): item ids ranked from real orders. Empty for a new venue. */
 export type Signals = { popular: string[]; quick: string[]; pairs: Record<string, string[]> };
@@ -22,7 +22,7 @@ export const isSimple = (i: MenuItem) => i.item_options.length === 0 && !((i.ite
 
 /** "Large, Cheese, Bacon": the option and add-ons an order line snapshotted. */
 export const lineExtras = (lang: Lang, l: Pick<OrderLine, "option_name" | "option_name_ar" | "addons">) =>
-  [l.option_name ? pick(lang, l.option_name, l.option_name_ar) : "", ...(l.addons ?? []).map((a) => pick(lang, a.name, a.name_ar))].filter(Boolean).join(", ");
+  [l.option_name ? l.option_name : "", ...(l.addons ?? []).map((a) => a.name)].filter(Boolean).join(", ");
 
 export const lineKey = (itemId: string, optionId: string | null, addonIds: string[]) =>
   `${itemId}:${optionId ?? "-"}:${[...addonIds].sort().join(",")}`;

@@ -6,8 +6,7 @@ import { useLang } from "@/lib/i18n";
 /** Orders per venue hour: today as bars (counts are whole numbers; a smooth curve faked orders between hours), same weekday last week as a dashed step line. */
 /** `fill`: from 1280px the chart takes its panel's height (Home bento) instead of a fixed ratio. */
 export function HourChart({ today, lastWeek, fill }: { today: number[]; lastWeek: number[]; fill?: boolean }) {
-  const { lang, t } = useLang();
-  const rtl = lang === "ar";
+  const { t } = useLang();
   const config = {
     today: { label: t("today"), color: "var(--primary)" },
     lastWeek: { label: t("lastWeek"), color: "var(--muted-foreground)" },
@@ -42,8 +41,8 @@ export function HourChart({ today, lastWeek, fill }: { today: number[]; lastWeek
         <ChartContainer config={config} className={fill ? "aspect-[640/240] w-full fit:aspect-auto fit:h-full" : "aspect-[640/240] w-full"}>
           <ComposedChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -20 }} accessibilityLayer>
             <CartesianGrid vertical={false} strokeDasharray="0" />
-            <XAxis dataKey="hour" reversed={rtl} tick={{ fill: "var(--muted-foreground)" }} tickLine={false} axisLine={false} tickMargin={8} tickFormatter={(h: number) => String(h).padStart(2, "0")} />
-            <YAxis orientation={rtl ? "right" : "left"} allowDecimals={false} tick={{ fill: "var(--muted-foreground)" }} tickLine={false} axisLine={false} width={44} />
+            <XAxis dataKey="hour" tick={{ fill: "var(--muted-foreground)" }} tickLine={false} axisLine={false} tickMargin={8} tickFormatter={(h: number) => String(h).padStart(2, "0")} />
+            <YAxis orientation="left" allowDecimals={false} tick={{ fill: "var(--muted-foreground)" }} tickLine={false} axisLine={false} width={44} />
             <ChartTooltip cursor={{ fill: "var(--muted)" }} content={<ChartTooltipContent labelFormatter={(_, p) => `${String(p?.[0]?.payload?.hour ?? "").padStart(2, "0")}:00`} />} />
             {!empty && <Bar dataKey="today" fill="var(--color-today)" radius={[4, 4, 0, 0]} maxBarSize={28} isAnimationActive={false} />}
             {hasLastWeek && <Line dataKey="lastWeek" type="step" stroke="var(--color-lastWeek)" strokeWidth={2} strokeDasharray="4 4" dot={false} isAnimationActive={false} />}

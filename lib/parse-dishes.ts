@@ -2,7 +2,7 @@ export type DishDraft = { name: string; price: string; cost: string; category: s
 
 const BULLET = /^(?:[-*•·]|\d+[.)])\s+/;
 // The price is the last number on the line, after a space, a separator or a currency sign.
-const PRICED = /^(.*?\S)(?:\s+|\s*[-–—:|=$£€₹]\s*)([0-9٠-٩][0-9٠-٩.,٫]*)$/;
+const PRICED = /^(.*?\S)(?:\s+|\s*[-–—:|=$£€₹]\s*)([0-9][0-9.,]*)$/;
 const TRAILING = /(?:\s*(?:[-–—:|=$£€₹]|\b[A-Z]{3}|\bRs\.?|\bDhs?\.?))+$/;
 
 /**
@@ -33,4 +33,4 @@ export function parseDishes(text: string): DishDraft[] {
 }
 
 // "1,200" -> "1200"; a decimal comma ("12,5") is left for parseMinor.
-const clean = (p: string) => p.replace(/,(?=\d{3}(?:\D|$))/g, "").replace(/[.,٫]$/, "");
+const clean = (p: string) => p.replace(/,(?=\d{3}(?:\D|$))/g, "").replace(/[.,]$/, "");

@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useLang } from "@/lib/i18n";
 import { useVenue } from "@/lib/venue";
-import { MENU_TAGS, pick, type ItemAddon, type MenuItem, type MenuTag } from "@/lib/types";
+import { MENU_TAGS, type ItemAddon, type MenuItem, type MenuTag } from "@/lib/types";
 
 const TAG_KEY = { chef: "tagChef", new: "tagNew", spicy: "tagSpicy", veg: "tagVeg", signature: "tagSignature" } as const;
 
@@ -40,10 +40,10 @@ export function TagsField({ value, onChange }: { value: MenuTag[]; onChange: (v:
 }
 
 export function PairingsField({ itemId, menu, value, onChange }: { itemId: string; menu: MenuItem[]; value: string[]; onChange: (v: string[]) => void }) {
-  const { lang, t } = useLang();
+  const { t } = useLang();
   const name = (id: string) => {
     const m = menu.find((i) => i.id === id);
-    return m ? pick(lang, m.name, m.name_ar) : "—";
+    return m ? m.name : "-";
   };
   const choices = menu.filter((i) => i.id !== itemId && !value.includes(i.id));
   return (
@@ -67,7 +67,7 @@ export function PairingsField({ itemId, menu, value, onChange }: { itemId: strin
             <SelectValue placeholder={t("pairsAdd")} />
           </SelectTrigger>
           <SelectContent>
-            {choices.map((i) => <SelectItem key={i.id} value={i.id}>{pick(lang, i.name, i.name_ar)}</SelectItem>)}
+            {choices.map((i) => <SelectItem key={i.id} value={i.id}>{i.name}</SelectItem>)}
           </SelectContent>
         </Select>
       )}

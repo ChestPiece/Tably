@@ -36,7 +36,7 @@ export function FeedbackPage({ sb, ...queue }: Omit<Parameters<typeof ReplyQueue
     };
   }, [sb, tz, lang]);
 
-  const when = new Intl.DateTimeFormat(lang === "ar" ? "ar-AE-u-nu-latn" : "en-AE", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: tz });
+  const when = new Intl.DateTimeFormat("en-AE", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: tz });
   const avg = rows?.length ? rows.reduce((n, r) => n + r.rating, 0) / rows.length : 0;
 
   return (

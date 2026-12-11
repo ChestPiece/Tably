@@ -3,7 +3,7 @@ import { UtensilsCrossed } from "lucide-react";
 import { EmptyState } from "@/components/app/empty-state";
 import { Switch } from "@/components/ui/switch";
 import { useLang } from "@/lib/i18n";
-import { pick, type Category, type MenuItem } from "@/lib/types";
+import type { Category, MenuItem } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -14,7 +14,7 @@ type Props = {
 };
 
 export function MenuToggles({ categories, menu, busy, onToggle }: Props) {
-  const { lang, t } = useLang();
+  const { t } = useLang();
   if (menu.length === 0) return <EmptyState icon={UtensilsCrossed} title={t("menuEmpty")} />;
   const known = new Set(categories.map((c) => c.id));
   const orphans = menu.filter((i) => !known.has(i.category_id));
@@ -28,11 +28,11 @@ export function MenuToggles({ categories, menu, busy, onToggle }: Props) {
       {groups.map(({ c, items }) => (
         <section key={c.id} aria-labelledby={`cat-${c.id}`} className="flex flex-col gap-2">
           <h2 id={`cat-${c.id}`} className="px-1 text-body font-semibold">
-            {pick(lang, c.name, c.name_ar)}
+            {c.name}
           </h2>
           <ul className="divide-y rounded-lg border bg-card">
             {items.map((i) => {
-              const name = pick(lang, i.name, i.name_ar);
+              const name = i.name;
               return (
                 <li key={i.id} className="flex min-h-14 items-center gap-3 px-4">
                   <span className={cn("min-w-0 flex-1", !i.available && "text-muted-foreground line-through")}>{name}</span>

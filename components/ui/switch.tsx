@@ -30,7 +30,7 @@ function Switch({
     >
       <SwitchPrimitive.Thumb
         data-slot="switch-thumb"
-        className="pointer-events-none block size-[18px] rounded-full bg-card shadow-sm transition-transform duration-base ease-sufra data-[state=checked]:translate-x-4 data-[state=checked]:bg-primary-foreground rtl:data-[state=checked]:-translate-x-4"
+        className="pointer-events-none block size-[18px] rounded-full bg-card shadow-sm transition-transform duration-base ease-sufra data-[state=checked]:translate-x-4 data-[state=checked]:bg-primary-foreground"
       />
     </SwitchPrimitive.Root>
   )

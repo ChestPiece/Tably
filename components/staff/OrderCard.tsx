@@ -3,7 +3,7 @@ import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatAge, tableLabel } from "@/lib/format";
 import { tr } from "@/lib/i18n";
-import { pick, type Lang, type Order } from "@/lib/types";
+import type { Lang, Order } from "@/lib/types";
 import { lineExtras } from "@/lib/menu";
 import { cn } from "@/lib/utils";
 
@@ -71,7 +71,7 @@ export function OrderCard({ order: o, now, lang, onAdvance, onCancel, busy, fres
           <li key={l.id} className={cn("grid grid-cols-[26px_minmax(0,1fr)] leading-[1.35]", highlight === l.name && "text-ochre-text")}>
             <b className="font-semibold tabular-nums">{l.quantity}</b>
             <span>
-              {pick(lang, l.name, l.name_ar)}
+              {l.name}
               {lineExtras(lang, l) && <small className="text-sm text-text-2"> · {lineExtras(lang, l)}</small>}
             </span>
           </li>

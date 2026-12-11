@@ -36,4 +36,3 @@ test("numbers inside the name stay in the name", () => {
   assert.deepEqual(parseDishes("7 Up 330ml - 60").map((r) => [r.name, r.price]), [["7 Up 330ml", "60"]]);
 });
 
-test("Arabic digits", () => assert.equal(parseDishes("شاي - ٨٠")[0].price, "٨٠"));

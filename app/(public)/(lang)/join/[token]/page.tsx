@@ -1,5 +1,5 @@
 "use client";
-import { Eye, EyeOff, Languages, Loader2 } from "lucide-react";
+import { Eye, EyeOff, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -21,7 +21,7 @@ type View = "boot" | "form" | "sent" | Result["status"];
 export default function Join() {
   const { token } = useParams<{ token: string }>();
   const router = useRouter();
-  const { lang, t, toggle } = useLang();
+  const { lang, t } = useLang();
   const [info, setInfo] = useState<Info | null>(null);
   const [view, setView] = useState<View>("boot");
   const [other, setOther] = useState(""); // the restaurant in an already_member result
@@ -107,10 +107,6 @@ export default function Join() {
 
   return (
     <main className="relative grid min-h-dvh place-items-center bg-background p-4 short:pt-16">
-      <Button type="button" variant="ghost" size="sm" onClick={toggle} className="absolute end-4 top-4">
-        <Languages aria-hidden />
-        <span lang={lang === "ar" ? "en" : "ar"}>{t("switchLang")}</span>
-      </Button>
       <Card className="w-full max-w-sm rounded-lg shadow-none">
         {view === "boot" ? (
           <CardContent className="grid min-h-60 place-items-center" role="status" aria-label={t("oneMoment")}>

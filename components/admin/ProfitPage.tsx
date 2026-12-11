@@ -8,7 +8,6 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useVenue } from "@/lib/venue";
 import { errorText, useLang, type Key } from "@/lib/i18n";
 import { dishMargins, salesCostSeries, type CostOrder } from "@/lib/stats";
-import { pick } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import type { AdminProps } from "./AdminApp";
 import { spanRange, useProfit, type Report } from "./use-profit";
@@ -84,7 +83,7 @@ export function ProfitPage({ sb, onMenu }: Pick<AdminProps, "sb"> & { onMenu: ()
             <div key={k} className="flex min-w-0 flex-col border-border px-5 py-4 not-first:border-s @max-3xl:nth-3:border-s-0 @max-3xl:nth-[n+3]:border-t max-sm:px-4">
               <dt className="order-2 mt-1.5 text-sm font-medium">{t(label)}</dt>
               <dd className={`order-1 truncate font-display text-[clamp(20px,4cqi,30px)] leading-none font-semibold tracking-tight tabular-nums ${k === "profit_fils" && v !== null && v < 0 ? "text-destructive" : ""}`}>
-                {v === null ? "—" : money(v)}
+                {v === null ? "-" : money(v)}
               </dd>
               <dd className="order-3 text-small text-muted-foreground">{note}</dd>
               {d !== null && (
@@ -114,11 +113,11 @@ const BOX = "flex min-h-0 flex-col rounded-2xl bg-card p-5 ring-1 ring-border ma
 
 /** Bars, not lines: each bucket is its own total. Order value is what guests ordered, so it can differ from paid sales. */
 function SalesCostChart({ orders, days }: { orders: CostOrder[] | null; days: number }) {
-  const { lang, t } = useLang();
+  const { t } = useLang();
   const { tz, digits, money } = useVenue();
   const config = { sales: { label: t("pOrderValue"), color: "var(--primary)" }, cost: { label: t("pFood"), color: "var(--ochre)" } } satisfies ChartConfig;
   const data = salesCostSeries(orders ?? [], tz, days);
-  const locale = lang === "ar" ? "ar-AE-u-nu-latn" : "en-AE";
+  const locale = "en-AE";
   const day = new Intl.DateTimeFormat(locale, days === 7 ? { weekday: "short", timeZone: "UTC" } : { day: "numeric", month: "short", timeZone: "UTC" });
   const label = (k: string) => {
     if (days === 1) return `${k.padStart(2, "0")}:00`;
@@ -144,8 +143,8 @@ function SalesCostChart({ orders, days }: { orders: CostOrder[] | null; days: nu
         <ChartContainer config={config} className="aspect-[640/240] w-full fit:aspect-auto fit:h-full">
           <BarChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -12 }} barGap={2} accessibilityLayer>
             <CartesianGrid vertical={false} />
-            <XAxis dataKey="key" reversed={lang === "ar"} tickLine={false} axisLine={false} tickMargin={8} minTickGap={12} tickFormatter={label} />
-            <YAxis orientation={lang === "ar" ? "right" : "left"} tickLine={false} axisLine={false} width={48} tickFormatter={(v: number) => compact.format(v / 10 ** digits)} />
+            <XAxis dataKey="key" tickLine={false} axisLine={false} tickMargin={8} minTickGap={12} tickFormatter={label} />
+            <YAxis orientation="left" tickLine={false} axisLine={false} width={48} tickFormatter={(v: number) => compact.format(v / 10 ** digits)} />
             {!empty && (
               <ChartTooltip
                 cursor={{ fill: "var(--muted)" }}
@@ -174,7 +173,7 @@ function SalesCostChart({ orders, days }: { orders: CostOrder[] | null; days: nu
 
 /** Margin = (order value - food cost) / order value. Unknown when any line of the dish had no cost. */
 function DishMargins({ orders }: { orders: CostOrder[] | null }) {
-  const { lang, t } = useLang();
+  const { t } = useLang();
   const { money } = useVenue();
   const rows = dishMargins(orders ?? []);
   const th = "sticky top-0 border-b bg-card pb-2 text-start text-sm font-medium whitespace-nowrap text-muted-foreground";
@@ -199,11 +198,11 @@ function DishMargins({ orders }: { orders: CostOrder[] | null }) {
                 const pct = d.missing || !d.sales ? null : Math.round(((d.sales - d.cost) / d.sales) * 100);
                 return (
                   <tr key={d.name} className="border-b last:border-b-0">
-                    <td className="max-w-0 truncate py-2">{pick(lang, d.name, d.name_ar)}</td>
+                    <td className="max-w-0 truncate py-2">{d.name}</td>
                     <td className="py-2 ps-3 text-end tabular-nums">{d.qty}</td>
                     <td className="py-2 ps-3 text-end whitespace-nowrap tabular-nums">{money(d.sales)}</td>
                     <td className={cn("py-2 ps-3 text-end whitespace-nowrap tabular-nums", pct === null ? "text-muted-foreground" : pct < 0 && "text-destructive")}>
-                      {pct === null ? <span title={t("pNoCost")}>—<span className="sr-only">{t("pNoCost")}</span></span> : `${pct}%`}
+                      {pct === null ? <span title={t("pNoCost")}>-<span className="sr-only">{t("pNoCost")}</span></span> : `${pct}%`}
                     </td>
                   </tr>
                 );

@@ -8,14 +8,12 @@ import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
 import { currencyDigits, formatMoney } from "@/lib/format";
 import { errorText, useLang, type Key } from "@/lib/i18n";
 import { staffClient } from "@/lib/supabase/browser";
-import { SUFRA_BRAND } from "@/lib/brand";
-import type { Vibe } from "@/lib/types";
+import { DEFAULT_BRAND } from "@/lib/brand";
 import { isCurrency, timeZones } from "@/lib/venue";
-import { BrandPreview, ColorField, HEX, VibeField, logoColors } from "./BrandFields";
+import { BrandPreview, ColorField, HEX, logoColors } from "./BrandFields";
 import { LogoField, logoProblem, uploadLogo } from "./LogoField";
 
 // Best guess from the browser's region; the owner can change it before saving.
@@ -25,7 +23,6 @@ const REGION_CURRENCY: Record<string, string> = {
   SG: "SGD", MY: "MYR", ZA: "ZAR", NG: "NGN", KE: "KES", CH: "CHF", SE: "SEK", NO: "NOK", DK: "DKK", PL: "PLN",
   DE: "EUR", FR: "EUR", ES: "EUR", IT: "EUR", NL: "EUR", BE: "EUR", IE: "EUR", PT: "EUR", AT: "EUR", FI: "EUR", GR: "EUR",
 };
-const ARABIC_REGIONS = new Set(["AE", "SA", "KW", "QA", "BH", "OM", "EG", "JO", "LB", "MA", "IQ", "DZ", "TN", "LY", "YE", "SY", "PS", "SD"]);
 const COMMON = ["USD", "EUR", "GBP", "AED", "SAR", "KWD", "QAR", "BHD", "OMR", "EGP", "PKR", "INR", "TRY", "JPY", "CAD", "AUD"];
 
 function guess() {
@@ -34,7 +31,6 @@ function guess() {
   return {
     currency: REGION_CURRENCY[region] ?? "USD",
     tz: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
-    arabic: ARABIC_REGIONS.has(region) || loc.language === "ar",
   };
 }
 
@@ -46,11 +42,9 @@ export function SetupWizard({ email }: { email: string }) {
   const [name, setName] = useState("");
   const [currency, setCurrency] = useState(g.currency);
   const [tz, setTz] = useState(zones.includes(g.tz) ? g.tz : "UTC");
-  const [arabic, setArabic] = useState(g.arabic);
   const [tables, setTables] = useState("5");
   const [errs, setErrs] = useState<{ name?: Key; currency?: Key; tables?: Key; accent?: Key }>({});
-  const [accent, setAccent] = useState(SUFRA_BRAND);
-  const [vibe, setVibe] = useState<Vibe>("sufra");
+  const [accent, setAccent] = useState(DEFAULT_BRAND);
   const [swatches, setSwatches] = useState<string[]>([]);
   const [formErr, setFormErr] = useState("");
   const [busy, setBusy] = useState(false);
@@ -76,11 +70,11 @@ export function SetupWizard({ email }: { email: string }) {
     if (e.name || e.currency || e.tables || e.accent) return void document.querySelector<HTMLElement>("#setup-form [aria-invalid=true]")?.focus();
     setBusy(true);
     const sb = staffClient();
-    const { data: rid, error } = await sb.rpc("create_restaurant", { p_name: name.trim(), p_currency: currency, p_timezone: tz, p_second_lang: arabic ? "ar" : null, p_tables: n });
+    const { data: rid, error } = await sb.rpc("create_restaurant", { p_name: name.trim(), p_currency: currency, p_timezone: tz, p_second_lang: null, p_tables: n });
     // A failed logo upload never blocks setup: it can be added again in Settings.
     if (!error) {
       const r = logo ? await uploadLogo(sb, rid as string, logo, lang) : null;
-      await sb.from("restaurants").update({ accent: accent.toUpperCase(), vibe, ...(r?.url ? { logo_url: r.url } : {}) }).eq("id", rid as string);
+      await sb.from("restaurants").update({ accent: accent.toUpperCase(), ...(r?.url ? { logo_url: r.url } : {}) }).eq("id", rid as string);
     }
     if (!error || error.message === "ALREADY_OWNER") {
       router.replace("/admin");
@@ -141,7 +135,6 @@ export function SetupWizard({ email }: { email: string }) {
                 }}
               />
               <ColorField value={accent} swatches={swatches} error={errs.accent && t(errs.accent)} onChange={setAccent} />
-              <VibeField value={vibe} name={name} onChange={setVibe} />
               <div className="grid gap-4 sm:grid-cols-[8rem_minmax(0,1fr)]">
                 <Field data-invalid={!!errs.currency}>
                   <FieldLabel htmlFor="su-currency">{t("currencyLabel")}</FieldLabel>
@@ -182,13 +175,6 @@ export function SetupWizard({ email }: { email: string }) {
                 <Input id="su-tables" size="lg" type="number" inputMode="numeric" min={1} max={50} className="w-28" value={tables} aria-invalid={!!errs.tables} aria-describedby="su-tables-hint" onChange={(e) => setTables(e.target.value)} />
                 <FieldDescription id="su-tables-hint" className={errs.tables ? "text-destructive" : undefined}>{t(errs.tables ?? "tablesHint")}</FieldDescription>
               </Field>
-              <label className="flex cursor-pointer items-center justify-between gap-5 border-y py-4">
-                <span className="flex flex-col gap-0.5">
-                  <span className="font-medium">{t("arabicMenu")}</span>
-                  <span className="text-sm text-muted-foreground">{t("arabicMenuDesc")}</span>
-                </span>
-                <Switch checked={arabic} onCheckedChange={setArabic} />
-              </label>
               {formErr && <FieldError role="alert">{formErr}</FieldError>}
             </FieldGroup>
             <Button type="submit" size="lg" disabled={busy}>
@@ -210,7 +196,7 @@ export function SetupWizard({ email }: { email: string }) {
           restaurant={{
             id: "", slug: "", name: name || "Tably", name_ar: "", tagline: "", tagline_ar: "", currency, timezone: tz,
             second_lang: null, accent, service_mode: "table", ordering_paused: false, pin_required: false,
-            logo_url: preview, cover_url: null, vibe, welcome_note: "", welcome_note_ar: "", instagram: "", google_review_url: null,
+            logo_url: preview, cover_url: null, vibe: "sufra", welcome_note: "", welcome_note_ar: "", instagram: "", google_review_url: null,
           }}
         />
       </div>

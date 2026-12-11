@@ -3,7 +3,7 @@ import dynamic from "next/dynamic";
 import { PANEL } from "@/components/admin/OwnerHome";
 import { useLang, type Key } from "@/lib/i18n";
 import { dayStats, ordersByHour, topDishes } from "@/lib/stats";
-import { pick, type Order } from "@/lib/types";
+import type { Order } from "@/lib/types";
 import { useVenue } from "@/lib/venue";
 
 const HourChart = dynamic(() => import("@/components/admin/HourChart").then((m) => m.HourChart), { ssr: false, loading: () => <div className="h-full min-h-40" /> });
@@ -13,7 +13,7 @@ const NO_WEEK = new Array<number>(24).fill(0);
 
 /** Shift summary for staff: today's counts by stage, kitchen time, busiest hours, most ordered. No money (owner only). */
 export function StaffToday({ orders }: { orders: Order[] }) {
-  const { lang, t } = useLang();
+  const { t } = useLang();
   const { tz } = useVenue();
   const s = dayStats(orders, []);
   const n = (...st: Order["status"][]) => orders.filter((o) => st.includes(o.status)).length;
@@ -23,7 +23,7 @@ export function StaffToday({ orders }: { orders: Order[] }) {
     ["st_served", String(n("served"))],
     ["liveOrders", String(n("received", "preparing", "ready"))],
     ["st_cancelled", String(n("cancelled"))],
-    ["kKitchen", s.kitchenMedianMin === null ? "—" : `${s.kitchenMedianMin} ${t("minShort")}`],
+    ["kKitchen", s.kitchenMedianMin === null ? "-" : `${s.kitchenMedianMin} ${t("minShort")}`],
   ];
   return (
     <div className="@container mx-auto flex w-full max-w-[1200px] flex-col gap-4 p-5 max-sm:p-3">
@@ -53,7 +53,7 @@ export function StaffToday({ orders }: { orders: Order[] }) {
               <ol className="divide-y text-sm">
                 {top.map((d) => (
                   <li key={d.name} className="flex gap-3 py-2">
-                    <span className="min-w-0 flex-1 truncate">{pick(lang, d.name, d.name_ar)}</span>
+                    <span className="min-w-0 flex-1 truncate">{d.name}</span>
                     <b className="font-medium tabular-nums">{d.qty}</b>
                   </li>
                 ))}

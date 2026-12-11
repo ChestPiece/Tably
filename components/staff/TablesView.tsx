@@ -28,9 +28,9 @@ export function TablesView({ visits, orders, now, busy, onPay, onClose, rewards,
   const { lang, t } = useLang();
   const venue = useVenue();
   const guests = (n: number) =>
-    plural(lang, n, { one: lang === "ar" ? "ضيف" : "# guest", two: "ضيفان", few: "# ضيوف", many: "# ضيفاً", other: lang === "ar" ? "# ضيف" : "# guests" });
+    plural(lang, n, { one: "# guest", other: "# guests" });
   const ords = (n: number) =>
-    plural(lang, n, { one: lang === "ar" ? "طلب" : "# order", two: "طلبان", few: "# طلبات", many: "# طلباً", other: lang === "ar" ? "# طلب" : "# orders" });
+    plural(lang, n, { one: "# order", other: "# orders" });
 
   if (visits.length === 0) return <EmptyState icon={Users} title={t("tablesEmptyTitle")} body={t("tablesEmptyBody")} />;
 

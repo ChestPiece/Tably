@@ -57,7 +57,6 @@ function submitOnModEnter(e: KeyboardEvent<HTMLElement>) {
 
 // Drawer below 768px wide or 600px tall (landscape phones); Dialog/Sheet above. Radix wires title/description via aria-labelledby/describedby.
 export function ResponsiveSheet({ open, onOpenChange, title, description, children, footer, full, grid, media, displayTitle, rail }: Props) {
-  const { lang } = useLang();
   const wide = useMediaQuery("(min-width: 768px) and (min-height: 600px)");
   const xl = useMediaQuery("(min-width: 1280px)");
   const slot = useContext(RailCtx).el;
@@ -89,7 +88,7 @@ export function ResponsiveSheet({ open, onOpenChange, title, description, childr
     return (
       <Sheet open={open} onOpenChange={onOpenChange}>
         <SheetContent
-          side={lang === "ar" ? "left" : "right"}
+          side={"right"}
           onKeyDown={submitOnModEnter}
           className={cn("gap-0 bg-card p-0 data-[state=open]:duration-base sm:max-w-[720px]", grid && "sm:max-w-[min(1040px,calc(100vw-4rem))]")}
         >

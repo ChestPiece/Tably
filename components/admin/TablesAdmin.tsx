@@ -108,10 +108,10 @@ export function TablesAdmin({ sb, mutate, run, restaurant, tables, visits, order
 
 /** Who is at the table now: since when, how many, what they ordered and the running total. */
 function LiveVisit({ visit, orders }: { visit: Visit | null; orders: Order[] }) {
-  const { lang, t } = useLang();
+  const { t } = useLang();
   const { money, tz } = useVenue();
   if (!visit) return <p className="w-full rounded-lg border border-dashed py-4 text-center text-sm text-muted-foreground">{t("noVisit")}</p>;
-  const clock = new Intl.DateTimeFormat(lang === "ar" ? "ar-AE-u-nu-latn" : "en-AE", { hour: "numeric", minute: "2-digit", timeZone: tz });
+  const clock = new Intl.DateTimeFormat("en-AE", { hour: "numeric", minute: "2-digit", timeZone: tz });
   const mine = orders.filter((o) => o.visit_id === visit.id);
   const total = mine.filter((o) => o.status !== "cancelled").reduce((s, o) => s + o.total_fils, 0);
   const state = visit.paid_at ? t("paid") : visit.bill_requested_at ? t("billAsked") : t("seated");

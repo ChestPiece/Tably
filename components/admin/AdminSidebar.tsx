@@ -1,5 +1,5 @@
 "use client";
-import { ChefHat, House, Languages, ListOrdered, LogOut, MessageSquareText, MonitorPlay, Moon, QrCode, Settings, Sun, TrendingUp, UsersRound, UtensilsCrossed, type LucideIcon } from "lucide-react";
+import { ChefHat, House, ListOrdered, LogOut, MessageSquareText, MonitorPlay, Moon, QrCode, Settings, Sun, TrendingUp, UsersRound, UtensilsCrossed, type LucideIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { useTheme } from "next-themes";
@@ -27,9 +27,9 @@ export const OWNER_PAGES: { id: OwnerPage; label: Key; icon: LucideIcon; group: 
 
 export type OwnerAction = { id: string; label: string; icon: ReactNode; href?: string; lang?: string; onClick?: () => void };
 
-/** Kitchen link, theme, language, sign out: shared by the sidebar footer and the phone "More" sheet. */
+/** Kitchen link, theme, sign out: shared by the sidebar footer and the phone "More" sheet. */
 export function useOwnerActions(): OwnerAction[] {
-  const { lang, t, toggle } = useLang();
+  const { t } = useLang();
   const { resolvedTheme, setTheme } = useTheme();
   const router = useRouter();
   return [
@@ -45,11 +45,10 @@ export function useOwnerActions(): OwnerAction[] {
       ),
       onClick: () => setTheme(resolvedTheme === "dark" ? "light" : "dark"),
     },
-    { id: "lang", label: t("switchLang"), icon: <Languages aria-hidden />, lang: lang === "ar" ? "en" : "ar", onClick: toggle },
     {
       id: "signout",
       label: t("signOut"),
-      icon: <LogOut aria-hidden className="rtl:-scale-x-100" />,
+      icon: <LogOut aria-hidden />,
       onClick: async () => {
         await staffClient().auth.signOut();
         router.replace("/login");

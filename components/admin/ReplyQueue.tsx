@@ -17,7 +17,7 @@ import { parseMinor, tableLabel } from "@/lib/format";
 import { errorText, useLang, type Key } from "@/lib/i18n";
 import { offerLabel, offerMessage, thankMessage, waLink } from "@/lib/offers";
 import { dayRange } from "@/lib/stats";
-import { pick, type MenuItem, type OfferKind } from "@/lib/types";
+import type { MenuItem, OfferKind } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useVenue } from "@/lib/venue";
 import type { AdminProps } from "./AdminApp";
@@ -47,7 +47,7 @@ export function ReplyQueue({ sb, rid, venue, menu, selected, onSelect }: Props) 
     };
   }, [sb, lang]);
 
-  const when = new Intl.DateTimeFormat(lang === "ar" ? "ar-AE-u-nu-latn" : "en-AE", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: tz });
+  const when = new Intl.DateTimeFormat("en-AE", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: tz });
   const open = rows?.find((r) => r.feedback_id === selected) ?? null;
   const done = (id: string) => {
     setRows((rs) => rs?.filter((r) => r.feedback_id !== id) ?? null);
@@ -137,7 +137,7 @@ function ReplyForm({ sb, rid, venue, menu, row, onDone }: { sb: Props["sb"]; rid
     label: kind === "free_item" ? label.trim() : "",
   };
   const name = offerLabel(offer, money, lang).slice(0, 60);
-  const untilText = until ? new Intl.DateTimeFormat(lang === "ar" ? "ar-AE-u-nu-latn" : "en-AE", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(until + "T12:00:00Z")) : "";
+  const untilText = until ? new Intl.DateTimeFormat("en-AE", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(until + "T12:00:00Z")) : "";
   const message = text ?? offerMessage({ lang, guestName: row.guest_name, venue, label: name, expires: untilText, note });
 
   const blur = (k: string) => () => setTouched((s) => ({ ...s, [k]: true }));
@@ -242,7 +242,7 @@ function ReplyForm({ sb, rid, venue, menu, row, onDone }: { sb: Props["sb"]; rid
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="none">{t("rqItemNone")}</SelectItem>
-                {menu.map((i) => <SelectItem key={i.id} value={i.id}>{pick(lang, i.name, i.name_ar)}</SelectItem>)}
+                {menu.map((i) => <SelectItem key={i.id} value={i.id}>{i.name}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
