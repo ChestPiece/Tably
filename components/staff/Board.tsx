@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowDown, Inbox, Loader2, WifiOff } from "lucide-react";
 import { EmptyState } from "@/components/app/empty-state";
 import { Button } from "@/components/ui/button";
@@ -30,34 +30,6 @@ type Props = {
   rewardList?: (visitId: string) => ReactNode;
 };
 
-const COL_MIN = 248; // px, one ticket column; narrower clips the action row and the guest line
-const GAP = 12;
-
-/** Number of ticket columns that fit the line's width. */
-function useColumns(el: HTMLDivElement | null) {
-  const [n, setN] = useState(1);
-  useLayoutEffect(() => {
-    if (!el) return;
-    const ro = new ResizeObserver(([e]) => setN(Math.max(1, Math.floor((e.contentRect.width + GAP) / (COL_MIN + GAP)))));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [el]);
-  return n;
-}
-
-// Deal tickets oldest-first into the shortest column, so the top row is always the oldest work and
-// short tickets don't leave holes under long ones.
-// ponytail: height is estimated from line count, not measured; good enough to stop gaps, measure if columns drift.
-function deal(list: Order[], cols: number) {
-  const out = Array.from({ length: cols }, () => ({ h: 0, items: [] as Order[] }));
-  for (const o of list) {
-    const c = out.reduce((a, b) => (b.h < a.h ? b : a));
-    c.h += 4 + o.order_lines.length + (o.note ? 1.5 : 0);
-    c.items.push(o);
-  }
-  return out.map((c) => c.items);
-}
-
 /** Item totals across the line, biggest first, for batch cooking. */
 function totals(list: Order[]) {
   const m = new Map<string, { label: string; q: number; opts: Map<string, number> }>();
@@ -79,12 +51,11 @@ export function Board({ lang, now, loaded, failed, onRetry, orders, recent, requ
   const pass = orders.filter((o) => o.status === "ready").sort((a, b) => (a.ready_at ?? "").localeCompare(b.ready_at ?? ""));
   const late = line.filter((o) => ageTone(now - new Date(o.created_at).getTime()) === "late").length;
 
-  const [pane, setPane] = useState<"line" | "pass">("line");
+  const cols = { new: line.filter((o) => o.status === "received"), cooking: line.filter((o) => o.status === "preparing") };
+  const [pane, setPane] = useState<"new" | "cooking" | "ready">("new");
   const [showTotals, setShowTotals] = useState(false);
   const [highlight, setHighlight] = useState<string | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
-  const [grid, setGrid] = useState<HTMLDivElement | null>(null);
-  const cols = useColumns(grid);
   const [below, setBelow] = useState(0);
 
   // "N more below": tickets whose top edge is under the fold of the line.
@@ -97,7 +68,7 @@ export function Board({ lang, now, loaded, failed, onRetry, orders, recent, requ
   useEffect(() => {
     const id = requestAnimationFrame(countBelow);
     return () => cancelAnimationFrame(id);
-  }, [orders, cols, pane, showTotals]);
+  }, [orders, pane, showTotals]);
 
   const toCook = totals(line);
   const hi = highlight && toCook.some(([k]) => k === highlight) ? highlight : null;
@@ -108,7 +79,7 @@ export function Board({ lang, now, loaded, failed, onRetry, orders, recent, requ
 
       {/* Phone / narrow: one pane at a time. */}
       <div role="tablist" aria-label={tr(lang, "jumpTo")} className="flex shrink-0 gap-1 border-b p-2 @min-[800px]:hidden">
-        {(["line", "pass"] as const).map((p) => (
+        {(["new", "cooking", "ready"] as const).map((p) => (
           <button
             key={p}
             role="tab"
@@ -116,7 +87,8 @@ export function Board({ lang, now, loaded, failed, onRetry, orders, recent, requ
             onClick={() => setPane(p)}
             className="h-12 flex-1 rounded-md font-semibold text-muted-foreground aria-selected:bg-muted aria-selected:text-foreground"
           >
-            {tr(lang, p === "line" ? "lineTitle" : "atPass")} <span className="tabular-nums">{p === "line" ? line.length : pass.length}</span>
+            {tr(lang, p === "new" ? "colNew" : p === "cooking" ? "colCooking" : "colReady")}{" "}
+            <span className="font-mono">{p === "ready" ? pass.length : cols[p].length}</span>
           </button>
         ))}
       </div>
@@ -124,7 +96,7 @@ export function Board({ lang, now, loaded, failed, onRetry, orders, recent, requ
       {!loaded ? (
         <div aria-hidden className="grid flex-1 grid-cols-[repeat(auto-fill,minmax(248px,1fr))] content-start gap-3 p-4">
           {[0, 1, 2, 3].map((i) => (
-            <Skeleton key={i} className="h-44 rounded-lg" />
+            <Skeleton key={i} className="h-44 rounded-[28px]" />
           ))}
         </div>
       ) : failed && orders.length === 0 ? (
@@ -157,7 +129,7 @@ export function Board({ lang, now, loaded, failed, onRetry, orders, recent, requ
                   onClick={() => setHighlight(hi === k ? null : k)}
                   className="grid w-full grid-cols-[40px_minmax(0,1fr)] items-baseline gap-1.5 rounded-md px-2 py-2.5 text-start aria-pressed:bg-muted"
                 >
-                  <b className="font-display text-2xl leading-none font-semibold tabular-nums">{e.q}</b>
+                  <b className="font-mono text-2xl leading-none font-semibold">{e.q}</b>
                   <span>
                     {e.label}
                     {[...e.opts].map(([o, q]) => (
@@ -171,37 +143,40 @@ export function Board({ lang, now, loaded, failed, onRetry, orders, recent, requ
             </aside>
           )}
 
-          <section aria-label={tr(lang, "lineTitle")} className={cn("relative min-h-0 flex-col", pane === "line" ? "flex" : "hidden @min-[800px]:flex")}>
+          <section aria-label={tr(lang, "lineTitle")} className={cn("relative min-h-0 flex-col", pane !== "ready" ? "flex" : "hidden @min-[800px]:flex")}>
             <div ref={scroller} onScroll={countBelow} className="relative min-h-0 flex-1 overflow-y-auto">
-              <div className="sticky top-0 z-10 flex items-center gap-3 bg-background px-4 pt-3 pb-2">
-                <h2 className="text-body font-semibold">{tr(lang, "lineTitle")}</h2>
-                <span className="text-sm text-muted-foreground tabular-nums">
-                  {line.length} · {tr(lang, "oldestFirst")}
-                </span>
-                {late > 0 && <span className="text-sm font-medium text-destructive tabular-nums">{tr(lang, "overLate").replace("{n}", String(late))}</span>}
-                {line.length > 0 && (
-                  <Button
-                    variant={showTotals ? "default" : "secondary"}
-                    aria-pressed={showTotals}
-                    className="ms-auto @max-[1040px]:hidden"
-                    onClick={() => (setShowTotals((v) => !v), setHighlight(null))}
-                  >
-                    {tr(lang, "toCook")}
-                  </Button>
-                )}
-              </div>
-              <div ref={setGrid} className="flex items-start gap-3 px-4 pb-24">
-                {line.length === 0 ? (
-                  <p className="w-full rounded-lg border border-dashed py-10 text-center text-sm text-text-2">{tr(lang, "emptyPrep")}</p>
-                ) : (
-                  deal(line, cols).map((list, i) => (
-                    <div key={i} className="flex min-w-0 flex-1 flex-col gap-3">
-                      {list.map((o) => (
+              {(late > 0 || line.length > 0) && (
+                <div className="flex items-center gap-3 px-4 pt-3">
+                  {late > 0 && <span className="text-sm font-medium text-destructive tabular-nums">{tr(lang, "overLate").replace("{n}", String(late))}</span>}
+                  {line.length > 0 && (
+                    <Button
+                      variant={showTotals ? "default" : "secondary"}
+                      aria-pressed={showTotals}
+                      className="ms-auto @max-[1040px]:hidden"
+                      onClick={() => (setShowTotals((v) => !v), setHighlight(null))}
+                    >
+                      {tr(lang, "toCook")}
+                    </Button>
+                  )}
+                </div>
+              )}
+              <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-3 px-4 pb-24 @min-[800px]:grid-cols-2">
+                {(["new", "cooking"] as const).map((k) => (
+                  <div key={k} className={cn("min-w-0 flex-col gap-3", pane === k ? "flex" : "hidden @min-[800px]:flex")}>
+                    <h2 className="sticky top-0 z-10 flex items-baseline gap-2 bg-background pt-3 pb-1 text-body font-semibold">
+                      {tr(lang, k === "new" ? "colNew" : "colCooking")}
+                      <span className="font-mono text-sm font-medium text-muted-foreground">{cols[k].length}</span>
+                      <span className="text-sm font-normal text-muted-foreground">{tr(lang, "oldestFirst")}</span>
+                    </h2>
+                    {cols[k].length === 0 ? (
+                      <p className="rounded-[28px] border border-dashed py-10 text-center text-sm text-text-2">{tr(lang, k === "new" ? "emptyNew" : "emptyPrep")}</p>
+                    ) : (
+                      cols[k].map((o) => (
                         <OrderCard key={o.id} order={o} now={now} lang={lang} busy={!!busy?.has(o.id)} fresh={fresh.has(o.id)} highlight={hi} reward={hasReward?.(o.visit_id)} onAdvance={onAdvance} onCancel={onCancel} />
-                      ))}
-                    </div>
-                  ))
-                )}
+                      ))
+                    )}
+                  </div>
+                ))}
               </div>
             </div>
             {below > 0 && (
@@ -215,12 +190,12 @@ export function Board({ lang, now, loaded, failed, onRetry, orders, recent, requ
             )}
           </section>
 
-          <section aria-label={tr(lang, "atPass")} className={cn("min-h-0 flex-col border-s @max-[800px]:border-s-0", pane === "pass" ? "flex" : "hidden @min-[800px]:flex")}>
+          <section aria-label={tr(lang, "colReady")} className={cn("min-h-0 flex-col border-s @max-[800px]:border-s-0", pane === "ready" ? "flex" : "hidden @min-[800px]:flex")}>
             <h2 className="flex items-baseline gap-2 px-4 pt-3 pb-2 text-body font-semibold">
-              {tr(lang, "atPass")} <span className="text-sm font-medium text-muted-foreground tabular-nums">{pass.length}</span>
+              {tr(lang, "colReady")} <span className="font-mono text-sm font-medium text-muted-foreground">{pass.length}</span>
             </h2>
             {pass.length === 0 ? (
-              <p className="mx-2.5 rounded-lg border border-dashed px-4 py-10 text-center text-sm text-text-2">{tr(lang, "emptyReady")}</p>
+              <p className="mx-2.5 rounded-[28px] border border-dashed px-4 py-10 text-center text-sm text-text-2">{tr(lang, "emptyReady")}</p>
             ) : (
               <ul className="grid min-h-0 content-start gap-1.5 overflow-y-auto px-2.5 pb-6">
                 {pass.map((o) => {
@@ -229,16 +204,16 @@ export function Board({ lang, now, loaded, failed, onRetry, orders, recent, requ
                   return (
                     <li
                       key={o.id}
-                      className={cn("grid grid-cols-[52px_minmax(0,1fr)_auto] items-center gap-2 rounded-lg bg-card py-1.5 ps-3 pe-1.5 animate-in fade-in", waiting && "ring-[1.5px] ring-ochre ring-inset")}
+                      className={cn("grid grid-cols-[52px_minmax(0,1fr)_auto] items-center gap-2 rounded-2xl bg-card py-1.5 ps-3 pe-1.5 animate-in fade-in", waiting && "ring-[1.5px] ring-ochre ring-inset")}
                     >
-                      <b className="font-display text-[26px] leading-none font-semibold">
+                      <b className="font-mono text-[24px] leading-none font-semibold">
                         <span className="sr-only">{tr(lang, "table")} </span>
                         {tableLabel(lang, o.table_number)}
                       </b>
                       <span className="min-w-0 text-sm">
-                        <span className="block truncate text-muted-foreground tabular-nums">#{o.number}</span>
-                        <span className={cn("block font-semibold text-text-2 tabular-nums", waiting && "text-ochre-text")}>
-                          <bdi dir="ltr">{formatAge(ms, lang)}</bdi>
+                        <span className="block truncate font-mono text-muted-foreground">#{o.number}</span>
+                        <span className={cn("block font-mono font-semibold text-text-2", waiting && "text-ochre-text")}>
+                          {formatAge(ms, lang)}
                         </span>
                       </span>
                       <Button variant="secondary" disabled={!!busy?.has(o.id)} onClick={() => onAdvance(o)} aria-label={`${tr(lang, "actServed")}: ${tableLabel(lang, o.table_number)} #${o.number}`}>
@@ -262,8 +237,8 @@ export function Board({ lang, now, loaded, failed, onRetry, orders, recent, requ
           <ul className="mt-2 max-h-40 divide-y overflow-y-auto">
             {recent.map((o) => (
               <li key={o.id} className="flex gap-3 py-1.5">
-                <b className="w-12 font-display text-base font-semibold">{tableLabel(lang, o.table_number)}</b>
-                <span className="w-14 text-muted-foreground tabular-nums">#{o.number}</span>
+                <b className="w-12 font-mono text-base font-semibold">{tableLabel(lang, o.table_number)}</b>
+                <span className="w-14 font-mono text-muted-foreground">#{o.number}</span>
                 <span className="flex-1 truncate">{o.order_lines.map((l) => `${l.quantity}× ${l.name}`).join(", ")}</span>
                 <StatusTag status={o.status} lang={lang} />
               </li>

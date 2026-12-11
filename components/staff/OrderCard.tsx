@@ -24,7 +24,7 @@ type Props = {
 /** Age thresholds for tickets on the line (minutes since the order came in). */
 export const ageTone = (ms: number) => (ms >= 15 * 60e3 ? "late" : ms >= 10 * 60e3 ? "warn" : "");
 
-// A ticket on the kitchen line. New = outlined, cooking = filled; the button names the next step.
+// A ticket on the kitchen line. New = orange top edge, cooking = plain card; the button names the next step.
 export function OrderCard({ order: o, now, lang, onAdvance, onCancel, busy, fresh, highlight, reward }: Props) {
   const isNew = o.status === "received";
   const ms = Math.max(0, now - new Date(o.created_at).getTime());
@@ -34,19 +34,19 @@ export function OrderCard({ order: o, now, lang, onAdvance, onCancel, busy, fres
   return (
     <article
       className={cn(
-        "flex flex-col gap-2 rounded-lg border p-3 text-card-foreground transition-[background-color,opacity] duration-slow ease-sufra animate-in fade-in",
-        isNew ? "border-border bg-transparent" : "border-transparent bg-card",
+        "flex flex-col gap-2 rounded-2xl border bg-card p-3 text-card-foreground transition-[background-color,opacity] duration-slow ease-sufra animate-in fade-in",
+        isNew && "border-t-4 border-t-order",
         fresh && "bg-muted",
         dim && "opacity-35",
       )}
     >
       <header className="flex items-baseline gap-2.5">
-        <h3 className="font-display text-title-2 leading-[0.9] font-semibold">
+        <h3 className="font-mono text-title-2 leading-[0.9] font-semibold">
           <span className="sr-only">{tr(lang, "table")} </span>
           {tableLabel(lang, o.table_number)}
         </h3>
         <p className="min-w-0 flex-1 truncate text-sm text-muted-foreground">
-          <span className="tabular-nums">#{o.number}</span> · <bdi>{guest}</bdi>
+          <span className="font-mono">#{o.number}</span> · {guest}
           {o.is_first_of_visit && ` · ${tr(lang, "newTable")}`}
         </p>
         {reward && <span className="shrink-0 rounded-sm border border-ochre px-1.5 text-sm font-medium whitespace-nowrap text-ochre-text">{tr(lang, "rewardBadge")}</span>}
@@ -57,12 +57,12 @@ export function OrderCard({ order: o, now, lang, onAdvance, onCancel, busy, fres
         ) : null}
         <p
           className={cn(
-            "shrink-0 rounded-sm text-body font-semibold whitespace-nowrap text-text-2 tabular-nums",
+            "shrink-0 rounded-sm font-mono text-body font-semibold whitespace-nowrap text-text-2",
             tone === "warn" && "text-ochre-text",
             tone === "late" && "bg-danger-bg px-2 text-destructive",
           )}
         >
-          <bdi dir="ltr">{formatAge(ms, lang)}</bdi>
+          {formatAge(ms, lang)}
           {tone === "late" && <span className="sr-only"> · {tr(lang, "late")}</span>}
         </p>
       </header>

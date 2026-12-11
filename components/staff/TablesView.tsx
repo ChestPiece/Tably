@@ -70,7 +70,7 @@ export function TablesView({ visits, orders, now, busy, onPay, onClose, rewards,
           return (
             <li key={v.id} className="flex flex-col gap-2 rounded-lg border bg-card p-5">
               <div className="flex items-baseline justify-between gap-2">
-                <h2 className="font-display text-display leading-[0.9] font-semibold">
+                <h2 className="font-mono text-display leading-[0.9] font-semibold">
                   <span className="sr-only">{t("table")} </span>
                   {tableLabel(lang, v.table_number)}
                 </h2>
@@ -80,9 +80,9 @@ export function TablesView({ visits, orders, now, busy, onPay, onClose, rewards,
                 </span>
               </div>
               <p className="text-sm text-text-2">
-                {guests(v.guest_count)} · {ords(vo.length)} · <bdi dir="ltr">{formatAge(now - new Date(v.opened_at).getTime(), lang)}</bdi>
+                {guests(v.guest_count)} · {ords(vo.length)} · <span className="font-mono">{formatAge(now - new Date(v.opened_at).getTime(), lang)}</span>
               </p>
-              <p className="mt-2 text-[26px] leading-[1.2] font-medium tabular-nums">{money}</p>
+              <p className="mt-2 text-[26px] leading-[1.2] font-medium font-mono">{money}</p>
               {kitchen && <p className="text-sm text-status-cooking">{t("reasonKitchen")}</p>}
               {!kitchen && unpaid && <p className="text-sm text-text-2">{t("reasonUnpaid")}</p>}
               {unpaid && vr.length > 0 && (
