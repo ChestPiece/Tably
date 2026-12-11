@@ -1,30 +1,41 @@
 import type { Metadata } from "next";
-import { Figtree, Fraunces } from "next/font/google";
-import { LandingDemos } from "@/components/landing/LandingDemos";
+import { Brands } from "@/components/landing/Brands";
+import { Facts } from "@/components/landing/Facts";
+import { Faq } from "@/components/landing/Faq";
+import { Footer } from "@/components/landing/Footer";
+import { Hero } from "@/components/landing/Hero";
+import { Journey } from "@/components/landing/Journey";
 import { LandingMotion } from "@/components/landing/LandingMotion";
-import { LANDING_HTML } from "@/components/landing/markup";
+import { Nav } from "@/components/landing/Nav";
+import { Owner } from "@/components/landing/Owner";
+import { Start } from "@/components/landing/Start";
 import "@/components/landing/landing.css";
 
-const serif = Fraunces({ subsets: ["latin"], axes: ["opsz", "SOFT", "WONK"], variable: "--lf-serif" });
-const sans = Figtree({ subsets: ["latin"], variable: "--lf-sans" });
+const description = "Guests scan the code on their table and order from their phone. The order lands in your kitchen straight away. Free during the beta.";
 
 export const metadata: Metadata = {
-  title: { absolute: "Tably · QR menus and table ordering for restaurants" },
-  description: "Guests scan the code on the table, order from their own phone, and your kitchen sees it at once. Free during the beta.",
-  openGraph: {
-    title: "Tably · QR menus and table ordering",
-    description: "Scan the code. Order from your phone. Food comes to your table.",
-    type: "website",
-  },
+  title: { absolute: "Tably: table to kitchen in one scan" },
+  description,
+  openGraph: { title: "Table to kitchen in one scan.", description, type: "website", siteName: "Tably" },
+  twitter: { card: "summary_large_image", title: "Table to kitchen in one scan.", description },
 };
 
-// Public landing page. Static markup (components/landing/markup.ts) + GSAP/Lenis motion.
+// Public landing ("Follow the order"). Sections live in components/landing; motion is CSS + one observer.
 export default function Home() {
   return (
-    <>
-      <div className={`tl ${serif.variable} ${sans.variable}`} data-wait="" dangerouslySetInnerHTML={{ __html: LANDING_HTML }} />
+    <div className="tl" style={{ containerType: "inline-size", background: "#F4F4F2", color: "#151515", fontFamily: "var(--font-sans)", fontSize: "16px", lineHeight: 1.55, minWidth: 0, overflow: "hidden" }}>
+      <Nav />
+      <main>
+        <Hero />
+        <Facts />
+        <Journey />
+        <Owner />
+        <Brands />
+        <Start />
+        <Faq />
+      </main>
+      <Footer />
       <LandingMotion />
-      <LandingDemos />
-    </>
+    </div>
   );
 }
