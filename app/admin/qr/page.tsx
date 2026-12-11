@@ -18,12 +18,12 @@ export default async function QrSheet() {
   if (!staff || staff.role !== "owner") redirect("/login");
   const sb = await serverClient();
   const [{ data: r }, { data: tables }] = await Promise.all([
-    sb.from("restaurants").select("name, name_ar, pin_required, accent, logo_url").eq("id", staff.restaurantId).single(),
+    sb.from("restaurants").select("name, pin_required, accent, logo_url").eq("id", staff.restaurantId).single(),
     sb.from("tables").select("number, qr_slug, pin").eq("restaurant_id", staff.restaurantId).order("number"),
   ]);
   const h = await headers();
   const origin = process.env.NEXT_PUBLIC_SITE_URL ?? `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}`;
-  const brand = brandTokens(r?.accent ?? "", "sufra");
+  const brand = brandTokens(r?.accent ?? "");
   const cards = await Promise.all(
     (tables ?? []).map(async (t) => ({
       ...t,
@@ -36,8 +36,8 @@ export default async function QrSheet() {
   return (
     <main
       className="mx-auto max-w-[340mm] p-4 sm:p-6 print:max-w-none print:p-0"
-      // Printed cards are guest-facing: keep the editorial type, not the owner UI's Inter.
-      style={{ "--font-display": "var(--nf-display), ui-serif, Georgia, serif", "--font-sans": "var(--nf-sans), system-ui, sans-serif", "--brand": brand["--brand"], "--on-brand": brand["--on-brand"] } as React.CSSProperties}
+      // Card text uses the venue colour, darkened where it would be too light to read.
+      style={{ "--brand": brand["--brand-text"] } as React.CSSProperties}
     >
       <style>{`@media print { @page { size: A4 landscape; margin: 5mm; } html, body { background: #fff !important; } }`}</style>
       <QrToolbar origin={origin} />
@@ -49,28 +49,20 @@ export default async function QrSheet() {
             className="relative flex h-[150mm] w-[100mm] shrink-0 break-inside-avoid flex-col items-center rounded-[50mm_50mm_2mm_2mm] px-[9mm] pt-[18mm] pb-[7mm] text-center text-brand shadow-float print:shadow-none print:[print-color-adjust:exact]"
           >
             <span aria-hidden className="pointer-events-none absolute inset-[3mm] rounded-[47mm_47mm_1mm_1mm] border-[0.3mm] border-brand/25" />
-            <span className="font-display text-[22mm] leading-none font-bold tabular-nums">{c.number}</span>
-            <span lang="ar" dir="rtl" className="mt-[1mm] font-display text-[6mm] leading-[1.3] font-semibold">
-              طاولة {c.number}
-            </span>
+            <span className="font-mono text-[22mm] leading-none font-semibold tabular-nums">{c.number}</span>
+            <span className="mt-[1mm] text-[6mm] leading-[1.3] font-bold">Table {c.number}</span>
             <span className="mt-[5mm] mb-[4mm] block size-[32mm] p-[1.5mm] [&_svg]:block [&_svg]:size-full" role="img" aria-label={`QR · Table ${c.number}`} dangerouslySetInnerHTML={{ __html: c.svg }} />
             <span className="text-[3.4mm] leading-[1.35]">Scan to see the menu and order</span>
-            <span lang="ar" dir="rtl" className="text-[3.6mm] leading-[1.5]">امسح لتصفح القائمة والطلب</span>
             {r?.pin_required && c.pin && (
               <span className="mt-[2mm] text-[3mm] tabular-nums">
-                Table code {c.pin} · <span lang="ar" dir="rtl">رمز الطاولة {c.pin}</span>
+                Table code <span className="font-mono">{c.pin}</span>
               </span>
             )}
             {r?.logo_url && <VenueMark name={r.name} logo={r.logo_url} className="mt-auto mb-[2mm] size-[14mm]" />}
-            <span className={`${r?.logo_url ? "" : "mt-auto "}font-display text-[5mm] leading-[1.2] font-semibold`}>{r?.name}</span>
-            {r?.name_ar && (
-              <span lang="ar" dir="rtl" className="font-display text-[4.6mm] leading-[1.4] font-semibold">
-                {r.name_ar}
-              </span>
-            )}
-            <span dir="ltr" className="mt-[4mm] flex items-center gap-[1.5mm] text-[2.6mm]">
+            <span className={`${r?.logo_url ? "" : "mt-auto "}text-[5mm] leading-[1.2] font-extrabold tracking-[-0.02em]`}>{r?.name}</span>
+            <span className="mt-[4mm] flex items-center gap-[1.5mm] text-[2.6mm] font-extrabold tracking-[-0.045em]">
               <BrandMark className="size-[4mm]" />
-              Tably
+              tably
             </span>
           </div>
         ))}

@@ -6,53 +6,53 @@
 @custom-variant fit (@media (min-width: 1280px) and (min-height: 760px));
 @custom-variant short (@media (max-height: 520px));
 
-/* Hallmark · genre: editorial · tone: warm · macrostructure: Long Document (guest) / Workbench (staff, owner)
- * design-system: design.md · designed-as-app · paper oklch(96.4% 0.011 85) · accent ochre oklch(66% 0.12 81)
- */
 /*
-  Sufra v2 tokens, warmed by the Hallmark redesign (design.md).
-  Ochre goes into --ochre / --ochre-text, never --accent (shadcn hover fill).
-  Contrast measured, see design.md § Contrast.
+  Tably brand tokens ("Follow the order", design.md). One accent: order orange, kept in --ochre / --ochre-text
+  (legacy names, used for shapes and highlights), never in --accent (shadcn hover fill). Text on orange is ink.
+  Shadows are warm grey, never black.
 */
 /* .light re-applies these inside a dark page (owner brand preview of the always-light guest app). */
 :root, .light {
   color-scheme: light;
-  --radius: 12px;
-  --background: oklch(96.4% 0.011 85);
-  --foreground: oklch(22.2% 0.032 273);
-  --card: oklch(98.9% 0.006 85);
+  --radius: 10px;
+  --background: #F4F4F2;
+  --foreground: #151515;
+  --card: #FDFDFC;
   --card-foreground: var(--foreground);
   --popover: var(--card);
   --popover-foreground: var(--foreground);
-  --primary: oklch(30.3% 0.087 270);
-  --primary-foreground: oklch(96.4% 0.011 85);
-  --secondary: oklch(93.2% 0.012 80);
+  --primary: #151515;
+  --primary-foreground: #F4F4F2;
+  --secondary: #EAE9E4;
   --secondary-foreground: var(--foreground);
   --muted: var(--secondary);
-  --muted-foreground: oklch(50.5% 0.025 65);
+  --muted-foreground: #6A6A64;
   --accent: var(--secondary);
   --accent-foreground: var(--foreground);
-  --text-2: oklch(44.5% 0.025 65);
-  --border: oklch(88.5% 0.014 80);
-  --input: oklch(50.5% 0.025 65);
-  --ring: oklch(30.3% 0.087 270);
-  --destructive: oklch(49.4% 0.143 31);
-  --danger-bg: oklch(92.5% 0.024 34);
-  --ochre: oklch(66% 0.120 81);
-  --ochre-text: oklch(49.4% 0.094 81);
-  --brand: oklch(30.3% 0.087 270);
-  --on-brand: oklch(96.4% 0.011 85);
-  --brand-field: oklch(36% 0.08 270);
-  --brand-rule: oklch(48% 0.07 270);
-  --status-new: oklch(42.5% 0.110 264);
-  --status-cooking: oklch(50.8% 0.104 72);
-  --status-ready: oklch(47.3% 0.089 154);
+  --text-2: #45453F;
+  --border: #E2E1DC;
+  --input: #8A8A84;
+  --ring: #151515;
+  --destructive: #B42318;
+  --danger-bg: #FBE7E1;
+  --ochre: #F2542D;
+  --ochre-text: #C23A17;
+  --order: #F2542D;
+  --order-text: #C23A17;
+  --brand: #151515;
+  --on-brand: #FDFDFC;
+  --brand-field: #232322;
+  --brand-rule: #45453F;
+  --brand-text: #151515;
+  --status-new: #C23A17;
+  --status-cooking: #45453F;
+  --status-ready: #1E6B45;
   --status-served: var(--text-2);
   --status-cancelled: var(--muted-foreground);
-  --scrim: oklch(18% 0.03 273 / 0.45);
-  --photo-scrim: oklch(15% 0.02 273 / 0.62);
-  --on-photo: oklch(99% 0.003 270);
-  --elev-float: 0 1px 2px oklch(22% 0.03 273 / 0.06), 0 16px 40px -16px oklch(22% 0.03 273 / 0.22);
+  --scrim: rgb(21 21 21 / 0.45);
+  --photo-scrim: rgb(21 21 21 / 0.62);
+  --on-photo: #FDFDFC;
+  --elev-float: 0 1px 2px rgb(30 30 25 / 0.06), 0 16px 40px -16px rgb(30 30 25 / 0.22);
   --sidebar: var(--background);
   --sidebar-foreground: var(--foreground);
   --sidebar-primary: var(--primary);
@@ -69,28 +69,29 @@
 
 .dark {
   color-scheme: dark;
-  --background: oklch(18.7% 0.029 274);
-  --foreground: oklch(94.7% 0.008 279);
-  --card: oklch(22.3% 0.034 273);
-  --primary: oklch(90.6% 0.023 278);
-  --primary-foreground: oklch(21.9% 0.047 275);
-  --secondary: oklch(26.1% 0.037 272);
-  --muted-foreground: oklch(64.6% 0.032 275);
-  --text-2: oklch(76.6% 0.025 275);
-  --border: oklch(31.5% 0.044 273);
-  --input: oklch(64.6% 0.032 275);
-  --ring: oklch(74.8% 0.119 83);
-  --destructive: oklch(75.0% 0.120 30);
-  --danger-bg: oklch(28.4% 0.044 29);
-  --ochre: oklch(74.8% 0.119 83);
-  --ochre-text: oklch(74.8% 0.119 83);
-  --on-brand: oklch(94.7% 0.008 279);
-  --status-new: oklch(77.0% 0.083 268);
-  --status-cooking: oklch(79.9% 0.111 79);
-  --status-ready: oklch(77.4% 0.091 155);
-  --scrim: oklch(8% 0.02 273 / 0.6);
-  --photo-scrim: oklch(10% 0.02 273 / 0.62);
-  --elev-float: 0 0 0 1px oklch(31.5% 0.044 273), 0 24px 48px -24px oklch(5% 0.02 273 / 0.7);
+  --background: #151515;
+  --foreground: #F4F4F2;
+  --card: #232322;
+  --primary: #F4F4F2;
+  --primary-foreground: #151515;
+  --secondary: #2D2D2B;
+  --muted-foreground: #A8A8A2;
+  --text-2: #C9C9C3;
+  --border: #3A3A38;
+  --input: #8A8A84;
+  --ring: #F2542D;
+  --destructive: #FF8A70;
+  --danger-bg: #3A1F18;
+  --ochre: #F2542D;
+  --ochre-text: #F2542D;
+  --order-text: #F2542D;
+  --on-brand: #F4F4F2;
+  --status-new: #F2542D;
+  --status-cooking: #C9C9C3;
+  --status-ready: #6FCF97;
+  --scrim: rgb(0 0 0 / 0.6);
+  --photo-scrim: rgb(10 10 10 / 0.62);
+  --elev-float: 0 0 0 1px #3A3A38, 0 24px 48px -24px rgb(0 0 0 / 0.7);
   /* derived tokens must be re-declared here: var() resolves at :root, so a nested .dark wrapper would otherwise inherit the light values */
   --card-foreground: var(--foreground);
   --popover: var(--card);
@@ -130,10 +131,13 @@
   --color-text-2: var(--text-2);
   --color-ochre: var(--ochre);
   --color-ochre-text: var(--ochre-text);
+  --color-order: var(--order);
+  --color-order-text: var(--order-text);
   --color-brand: var(--brand);
   --color-on-brand: var(--on-brand);
   --color-brand-field: var(--brand-field);
   --color-brand-rule: var(--brand-rule);
+  --color-brand-text: var(--brand-text);
   --color-status-new: var(--status-new);
   --color-status-cooking: var(--status-cooking);
   --color-status-ready: var(--status-ready);
@@ -155,10 +159,11 @@
 
 @theme {
   --radius-sm: 8px;
-  --radius-md: 12px;
+  --radius-md: 10px;
   --radius-lg: 16px;
-  --radius-xl: 24px;
-  --radius-arch: 999px 999px 8px 8px;
+  --radius-xl: 28px;
+  --radius-2xl: 32px;
+  --radius-3xl: 36px;
 
   --text-display-xl: 56px;
   --text-display: 40px;
@@ -171,11 +176,12 @@
   --text-micro: 12px;
 
   --ease-sufra: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
 
-  /* Fonts stay non-inline so :lang(ar) can swap the stack (see @layer base). */
-  --font-display: var(--nf-display), ui-serif, Georgia, serif;
+  /* Schibsted Grotesk for everything people read; Geist Mono only for times, table numbers and prices. */
+  --font-display: var(--nf-sans), system-ui, sans-serif;
   --font-sans: var(--nf-sans), system-ui, sans-serif;
-  --font-arabic: var(--nf-arabic), system-ui, sans-serif;
+  --font-mono: var(--nf-mono), ui-monospace, monospace;
 
 }
 
@@ -198,43 +204,12 @@
 @utility scroll-cue {
   scrollbar-width: none;
   mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
-  &:where(:dir(rtl), [dir="rtl"] *) { mask-image: linear-gradient(to left, #000 calc(100% - 2rem), transparent); }
 }
 
 @layer base {
   *, ::before, ::after { border-color: var(--border); }
   /* A long dish or guest name with no spaces breaks instead of pushing the layout wider. */
   body { overflow-wrap: break-word; }
-  /* Arabic picks its stacks by language, not by glyph fallback: next/font's "<Latin font> Fallback"
-     face is local Arial over the full Unicode range and would otherwise render Arabic in Arial.
-     :where() keeps specificity 0 so font-display / font-sans utilities still apply (with these stacks). */
-  /* One Nastaliq face (Gulzar) for every Arabic role. --nf-latin (Plex, no Arial fallback face) comes
-     first so digits, prices and Latin words stay in Plex; Arabic letters fall through to Gulzar.
-     Gulzar has one weight: no faux bold, hierarchy comes from size and colour.
-     Nastaliq reads small and sits on a sloped baseline, so Arabic gets a bigger type scale and
-     ~2x leading (absolute values, so re-matching on every descendant never compounds). */
-  :where(:lang(ar)) {
-    --font-sans: var(--nf-latin), var(--nf-arabic), serif;
-    --font-display: var(--nf-latin), var(--nf-arabic), serif;
-    font-family: var(--font-sans);
-    font-synthesis-weight: none;
-    --text-xs: 0.875rem;   --text-xs--line-height: 2;
-    --text-sm: 1rem;       --text-sm--line-height: 2;
-    --text-base: 1.125rem; --text-base--line-height: 2;
-    --text-lg: 1.25rem;    --text-lg--line-height: 1.9;
-    --text-xl: 1.375rem;   --text-xl--line-height: 1.8;
-    --text-2xl: 1.625rem;  --text-2xl--line-height: 1.7;
-    --text-3xl: 2rem;      --text-3xl--line-height: 1.6;
-    --text-micro: 14px;
-    --text-small: 15px;
-    --text-body: 17px;
-    --text-body-l: 19px;
-    --text-title-3: 22px;
-    --text-title-2: 30px;
-    --text-title-1: 34px;
-    --text-display: 42px;
-    --text-display-xl: 58px;
-  }
 }
 
 html, body { overflow-x: clip; }
@@ -246,11 +221,6 @@ body {
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
-
-/* Arabic (Nastaliq): no tracking, ~2x leading, never below 14px. */
-:lang(ar), html[dir="rtl"] body { letter-spacing: 0; line-height: 2; }
-/* Unlayered so it beats tight leading utilities: Nastaliq marks clip or collide below ~1.7. */
-:lang(ar) :is(.leading-none, .leading-tight, .leading-snug, .leading-normal, [class*="leading-[0"], [class*="leading-[1"]) { line-height: 1.7; }
 
 /* In base so truncate / whitespace-nowrap utilities can still override text-wrap-mode. */
 @layer base { h1, h2, h3, p { text-wrap: pretty; } }

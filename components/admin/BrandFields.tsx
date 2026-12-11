@@ -5,10 +5,10 @@ import { useId } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Welcome } from "@/components/guest/Welcome";
-import { brandTokens, VIBES } from "@/lib/brand";
+import { brandTokens } from "@/lib/brand";
 import { useLang } from "@/lib/i18n";
 import { dominantColors } from "@/lib/palette";
-import type { Restaurant, Vibe } from "@/lib/types";
+import type { Restaurant } from "@/lib/types";
 
 export const HEX = /^#[0-9a-fA-F]{6}$/;
 export const HANDLE = /^[A-Za-z0-9._]{0,30}$/;
@@ -76,28 +76,6 @@ export function ColorField({ value, swatches, error, onChange }: { value: string
   );
 }
 
-// Four looks; each card sets its own name in that vibe's display face.
-export function VibeField({ value, name, onChange }: { value: Vibe; name: string; onChange: (v: Vibe) => void }) {
-  const { t } = useLang();
-  return (
-    <fieldset className="flex flex-col gap-1.5">
-      <legend className="mb-1.5 text-sm font-medium">{t("vibeLabel")}</legend>
-      <div className="grid grid-cols-2 gap-2">
-        {(Object.keys(VIBES) as Vibe[]).map((v) => (
-          <label
-            key={v}
-            className="flex min-h-20 cursor-pointer flex-col justify-between gap-2 rounded-md border p-3 has-checked:border-foreground has-checked:ring-1 has-checked:ring-foreground has-focus-visible:ring-2 has-focus-visible:ring-ring"
-          >
-            <input type="radio" name="vibe" value={v} checked={value === v} onChange={() => onChange(v)} className="sr-only" />
-            <span className="truncate text-xl leading-tight font-semibold" style={{ fontFamily: `${VIBES[v].display}, serif` }}>{name || "Tably"}</span>
-            <span className="text-xs text-muted-foreground">{VIBES[v].label}</span>
-          </label>
-        ))}
-      </div>
-    </fieldset>
-  );
-}
-
 // Wide photo guests see behind the welcome card.
 export function CoverField({ src, busy, error, onPick, onRemove }: { src: string | null; busy?: boolean; error?: string; onPick: (f: File) => void; onRemove: () => void }) {
   const { t } = useLang();
@@ -144,7 +122,7 @@ export function CoverField({ src, busy, error, onPick, onRemove }: { src: string
 
 // The real guest welcome screen with the unsaved draft, in a phone frame. `light` re-applies guest tokens in dark admin.
 export function BrandPreview({ restaurant }: { restaurant: Restaurant }) {
-  const tokens = brandTokens(restaurant.accent, restaurant.vibe) as React.CSSProperties;
+  const tokens = brandTokens(restaurant.accent) as React.CSSProperties;
   return (
     <div aria-hidden inert className="light pointer-events-none mx-auto h-[620px] w-[300px] overflow-hidden rounded-[36px] bg-background text-foreground ring-1 ring-border">
       <div className="h-[775px] w-[375px] origin-top-left scale-[0.8]" style={tokens}>

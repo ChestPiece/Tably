@@ -1,32 +1,25 @@
 "use client";
 import Image from "next/image";
-import { useLang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
-/** Tably mark (public/icon.svg): table seen from above, plate and dish. Frame is currentColor, never mirrored. */
-export function BrandMark({ className }: { className?: string }) {
+/** Tably mark: a QR corner square holding the orange plate. Frame is currentColor (ink on light, on-ink on dark).
+ *  `orange` = for use on an orange ground: frame and plate both ink. */
+export function BrandMark({ className, variant }: { className?: string; variant?: "orange" }) {
   return (
-    <svg viewBox="0 0 32 32" aria-hidden="true" className={cn("size-6 shrink-0", className)}>
-      <rect x="1" y="1" width="30" height="30" rx="9.5" fill="currentColor" />
-      <rect x="6.5" y="6.5" width="19" height="19" rx="5.5" className="fill-background" />
-      <circle cx="16" cy="16" r="5.5" fill="#E08A3C" />
+    <svg viewBox="0 0 40 40" aria-hidden="true" className={cn("size-6 shrink-0", className)}>
+      <rect x="3" y="3" width="34" height="34" rx="10" fill="none" stroke={variant === "orange" ? "#151515" : "currentColor"} strokeWidth="5" />
+      <circle cx="20" cy="20" r="7.5" fill={variant === "orange" ? "#151515" : "#F2542D"} />
     </svg>
   );
 }
 
-/** Mark + "Tably" | "تابلي". Visual order is fixed (dir=ltr); AR UI passes/derives ar-first. `nameAr` is ignored (kept so old callers compile). */
-export function BrandLockup({ size = "md", order, className }: { size?: "sm" | "md"; order?: "en-first" | "ar-first"; nameAr?: string; className?: string }) {
-  const { lang } = useLang();
+/** Mark + lowercase "tably" wordmark (800, -0.045em). */
+export function BrandLockup({ size = "md", className }: { size?: "sm" | "md"; className?: string }) {
   const sm = size === "sm";
-  const arFirst = (order ?? (lang === "ar" ? "ar-first" : "en-first")) === "ar-first";
-  const en = <span key="en" lang="en" className="font-display">Tably</span>;
-  const ar = <span key="ar" lang="ar" className="font-display leading-none">تابلي</span>;
   return (
-    <span dir="ltr" className={cn("inline-flex items-center gap-2 font-display font-bold leading-none whitespace-nowrap text-primary", sm ? "text-lg" : "text-2xl", className)}>
-      <BrandMark className={sm ? "size-6" : "size-8"} />
-      {arFirst ? ar : en}
-      <span aria-hidden className="h-[1em] w-px bg-border" />
-      {arFirst ? en : ar}
+    <span className={cn("inline-flex items-center gap-2.5 leading-none font-extrabold tracking-[-0.045em] whitespace-nowrap text-foreground", sm ? "text-xl" : "text-[27px]", className)}>
+      <BrandMark className={sm ? "size-6" : "size-[30px]"} />
+      tably
     </span>
   );
 }

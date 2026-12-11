@@ -1,17 +1,11 @@
-// Venue brand: turns the owner's colour + vibe into CSS custom properties for guest pages and QR cards.
-// The guard keeps any colour readable: brand on cream >= 3:1, text on brand >= 4.5:1 (spec 2026-11-27).
-import type { Vibe } from "./types";
+// Venue brand: turns the owner's colour into CSS custom properties for guest pages and QR cards.
+// Fills use the colour as set. Text on it is white when that passes 4.5:1, else ink.
+// Where the colour itself is text on the light ground, --brand-text is a darkened copy that passes 4.5:1.
 
-export const SUFRA_BRAND = "#1E2A5A";
-const CREAM = "#F6F3EB";
-const INK = "#1F2547";
-
-export const VIBES: Record<Vibe, { label: string; radius: string; display: string }> = {
-  sufra: { label: "Sufra — warm editorial", radius: "12px", display: "var(--nf-display)" },
-  bold: { label: "Bold — loud and hungry", radius: "6px", display: "var(--nf-bold)" },
-  clean: { label: "Clean — light and calm", radius: "16px", display: "var(--nf-clean)" },
-  classic: { label: "Classic — fine dining", radius: "4px", display: "var(--nf-classic)" },
-};
+export const DEFAULT_BRAND = "#151515";
+const WHITE = "#FFFFFF";
+const INK = "#151515";
+const GROUND = "#F4F4F2";
 
 type Rgb = [number, number, number];
 const HEX = /^#[0-9a-fA-F]{6}$/;
@@ -55,32 +49,30 @@ function fromLab([L, a, b]: Rgb): string {
   ]);
 }
 
-const readable = (hex: string) => contrast(hex, CREAM) >= 3 && Math.max(contrast(CREAM, hex), contrast(INK, hex)) >= 4.5;
-
-export function brandTokens(hex: string, vibe: Vibe): Record<`--${string}`, string> {
-  if (!HEX.test(hex)) hex = SUFRA_BRAND;
-  const v = VIBES[vibe] ?? VIBES.sufra;
+const darken = (hex: string, ok: (h: string) => boolean) => {
   const [L0, a, b] = toLab(hex);
-  let brand = hex.toLowerCase();
-  // Darken in 0.01 steps until both ratios pass; black always passes, so this ends.
-  for (let L = L0; !readable(brand); L -= 0.01) brand = fromLab([Math.max(0, L), a, b]);
-  const onBrand = contrast(CREAM, brand) >= 4.5 ? CREAM : INK;
-  // Field and rule step away from the brand toward its text colour (Sufra: 30.3 -> 36 -> 48).
-  const [L] = toLab(brand);
-  const dir = onBrand === CREAM ? 1 : -1;
+  let out = hex.toLowerCase();
+  // 0.01 steps toward black; black passes every check here, so this ends.
+  for (let L = L0; !ok(out); L -= 0.01) out = fromLab([Math.max(0, L), a, b]);
+  return out;
+};
+
+export function brandTokens(hex: string): Record<`--${string}`, string> {
+  if (!HEX.test(hex)) hex = DEFAULT_BRAND;
+  // Rare mid tones fail with both white and ink: darken the fill just enough for white text.
+  const brand = darken(hex, (h) => Math.max(contrast(WHITE, h), contrast(INK, h)) >= 4.5);
+  const onBrand = contrast(WHITE, brand) >= 4.5 ? WHITE : INK;
+  const text = darken(brand, (h) => contrast(h, GROUND) >= 4.5);
+  const [L, a, b] = toLab(brand);
+  const dir = onBrand === WHITE ? 1 : -1;
   return {
     "--brand": brand,
     "--primary": brand,
-    "--ring": brand,
     "--on-brand": onBrand,
     "--primary-foreground": onBrand,
+    "--brand-text": text,
+    "--ring": text,
     "--brand-field": fromLab([L + dir * 0.06, a * 0.9, b * 0.9]),
     "--brand-rule": fromLab([L + dir * 0.18, a * 0.8, b * 0.8]),
-    "--radius": v.radius,
-    // Sufra's sources are the next/font vars themselves; re-declaring them would be a var() cycle.
-    ...(vibe === "sufra" ? {} : { "--nf-display": v.display }),
-    // Safe on <html>: every descendant re-matches :where(:lang(ar)) and rebuilds these from --nf-arabic.
-    "--font-display": `${v.display}, ui-serif, Georgia, serif`,
-    "--font-sans": "var(--nf-sans), system-ui, sans-serif",
   };
 }
