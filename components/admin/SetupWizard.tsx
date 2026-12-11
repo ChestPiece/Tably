@@ -91,7 +91,7 @@ export function SetupWizard({ email }: { email: string }) {
 
   return (
     <main className="flex min-h-dvh items-center justify-center gap-10 bg-background p-4">
-      <Card className="w-full max-w-md rounded-lg shadow-none">
+      <Card className="w-full max-w-md shadow-none">
         <CardHeader className="gap-4">
           <BrandLockup />
           <div className="flex flex-col gap-1.5">

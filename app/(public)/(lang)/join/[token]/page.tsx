@@ -107,7 +107,7 @@ export default function Join() {
 
   return (
     <main className="relative grid min-h-dvh place-items-center bg-background p-4 short:pt-16">
-      <Card className="w-full max-w-sm rounded-lg shadow-none">
+      <Card className="w-full max-w-sm shadow-none">
         {view === "boot" ? (
           <CardContent className="grid min-h-60 place-items-center" role="status" aria-label={t("oneMoment")}>
             <Loader2 aria-hidden className="size-6 animate-spin text-muted-foreground" />

@@ -112,7 +112,7 @@ export default function Login() {
 
   return (
     <main className="relative grid min-h-dvh place-items-center bg-background p-4 short:pt-16">
-      <Card className="w-full max-w-sm rounded-lg shadow-none">
+      <Card className="w-full max-w-sm shadow-none">
         <CardHeader className="gap-4">
           <BrandLockup />
           <div className="flex flex-col gap-1.5">

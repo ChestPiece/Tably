@@ -10,7 +10,7 @@ export function InvitedCard({ token, restaurant }: { token: string; restaurant: 
   const { t } = useLang();
   return (
     <main className="grid min-h-dvh place-items-center bg-background p-4">
-      <Card className="w-full max-w-sm rounded-lg shadow-none">
+      <Card className="w-full max-w-sm shadow-none">
         <CardHeader className="gap-4">
           <BrandLockup size="sm" />
           <div className="flex flex-col gap-1.5">
