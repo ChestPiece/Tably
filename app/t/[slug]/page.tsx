@@ -1,8 +1,7 @@
-import { createClient } from "@supabase/supabase-js";
 import { notFound } from "next/navigation";
 import { GuestApp } from "@/components/guest/GuestApp";
 import { VenueProvider } from "@/lib/venue";
-import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase/env";
+import { guestDb, tableInfo } from "./table";
 import { MENU_SELECT, type Category, type MenuItem, type Restaurant } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -10,8 +9,8 @@ export const dynamic = "force-dynamic";
 // Public guest entry: /t/<random table slug>. Menu data is public; visit data loads client-side.
 export default async function TablePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } });
-  const { data: info } = await sb.rpc("table_info", { p_slug: slug });
+  const sb = guestDb();
+  const info = await tableInfo(slug);
   if (!info) notFound();
   const rid = info.restaurant_id as string;
   const [{ data: restaurant }, { data: categories }, { data: menu }] = await Promise.all([
