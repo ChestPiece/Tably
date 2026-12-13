@@ -10,7 +10,7 @@ import { MENU_SELECT, ORDER_SELECT, type Category, type MenuItem, type Order, ty
 import { Board } from "@/components/staff/Board";
 import { CancelOrderDialog } from "@/components/staff/CancelOrderDialog";
 import { MenuToggles } from "@/components/staff/MenuToggles";
-import { STAFF_TABS, StaffSidebar, StaffTopBar, type StaffTab } from "@/components/staff/StaffHeader";
+import { STAFF_TABS, StaffBottomNav, StaffSidebar, StaffTopBar, type StaffTab } from "@/components/staff/StaffHeader";
 import { StaffToday } from "@/components/staff/StaffToday";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { dayRange } from "@/lib/stats";
@@ -285,7 +285,7 @@ export function StaffBoard({ restaurant: initial, role, embedded, sidebarOpen = 
   const titles: Record<StaffTab, string> = { board: tr(lang, "tabBoard"), today: tr(lang, "today"), tables: tr(lang, "tabTables"), menu: tr(lang, "tabMenu") };
 
   const body = (
-    <div className={cn("flex flex-col bg-background text-foreground", embedded ? "h-full" : "h-dvh")}>
+    <div className={cn("flex flex-col bg-background text-foreground", embedded ? "h-full" : "h-dvh max-lg:pb-[calc(3.5rem+env(safe-area-inset-bottom))]")}>
       {!embedded && <StaffTopBar title={titles[tab]} online={online} shift={shift} onToggleShift={toggleShift} />}
       <p aria-live="polite" className="sr-only">
         {announce}
@@ -401,6 +401,7 @@ export function StaffBoard({ restaurant: initial, role, embedded, sidebarOpen = 
         me={me}
       />
       <SidebarInset className="min-w-0">{body}</SidebarInset>
+      <StaffBottomNav tab={tab} onTab={setTab} counts={{ board: live.length, tables: visits.length, soldOut }} role={role} />
     </SidebarProvider>
   );
 }
