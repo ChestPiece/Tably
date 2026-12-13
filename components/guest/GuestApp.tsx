@@ -176,7 +176,14 @@ export function GuestApp(props: {
         if (data) setOrders((l) => applyChange(l, { eventType: "INSERT", new: data as Order, old: {} }));
       })
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "orders", filter: `visit_id=eq.${id}` }, (p) =>
-        setOrders((l) => applyChange(l, p as unknown as Change<Order>)),
+        setOrders((l) => {
+          // Staff removed an item: the total moved and lines are not in the payload, so fetch this order.
+          const prev = l.find((o) => o.id === p.new.id);
+          if (prev && prev.total_fils !== p.new.total_fils)
+            void sb.from("orders").select(ORDER_SELECT).eq("id", p.new.id).order("position", { referencedTable: "order_lines" }).maybeSingle()
+              .then(({ data }) => data && setOrders((x) => applyChange(x, { eventType: "UPDATE", new: data as Order, old: {} })));
+          return applyChange(l, p as unknown as Change<Order>);
+        }),
       )
       .on("postgres_changes", { event: "*", schema: "public", table: "service_requests", filter: `visit_id=eq.${id}` }, (p) =>
         setRequests((l) => applyChange(l, p as unknown as Change<ServiceRequest>)),
@@ -504,6 +511,13 @@ export function GuestApp(props: {
             const { error: e } = await sb.rpc("leave_feedback", { p_visit: visitId.current, p_rating: rating, p_note: note });
             if (e) toast.error(t("rateFailed"));
             return !e;
+          }}
+          onRemoveLine={async (lineId) => {
+            setAsking(true);
+            const { error: e } = await sb.rpc("remove_line", { p_line: lineId, p_qty: 1, p_visit: visitId.current });
+            setAsking(false);
+            if (e) toast.error(errorText(lang, e));
+            if (visitId.current) loadVisit(visitId.current);
           }}
         />
       )}

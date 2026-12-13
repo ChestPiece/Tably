@@ -6,7 +6,7 @@ import type { MenuItem } from "./types.ts";
 const item = (id: string, over: Partial<MenuItem> = {}): MenuItem => ({
   id, restaurant_id: "r", category_id: "c", name: id, name_ar: "", description: "", description_ar: "",
   price_fils: 1000, image_url: null, available: true, badge: null, badge_ar: null, position: 0,
-  tags: [], featured: false, addon_max: 0, item_options: [], item_addons: [], ...over,
+  tags: [], featured: false, addon_max: 0, returnable: false, item_options: [], item_addons: [], ...over,
 });
 const cheese = { id: "x", item_id: "a", restaurant_id: "r", name: "Cheese", name_ar: "", price_fils: 300, position: 0 };
 

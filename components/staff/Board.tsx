@@ -7,7 +7,7 @@ import { list } from "@/lib/motion";
 import { EmptyState } from "@/components/app/empty-state";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { CallsTray, type CallAction } from "@/components/staff/CallsTray";
+import { CallsTray, ConfirmTray, type CallAction } from "@/components/staff/CallsTray";
 import { OrderCard, ageTone } from "@/components/staff/OrderCard";
 import { StatusTag } from "@/components/app/status-badge";
 import { formatAge, tableLabel } from "@/lib/format";
@@ -28,7 +28,9 @@ type Props = {
   busy: ReadonlySet<string>;
   onAdvance: (o: Order) => void;
   onCancel: (o: Order) => void;
+  onRemove: (o: Order) => void;
   onCall: CallAction;
+  onConfirm: (guestId: string, ok: boolean) => void;
   hasReward?: (visitId: string) => boolean;
   rewardList?: (visitId: string) => ReactNode;
 };
@@ -39,19 +41,21 @@ function totals(list: Order[]) {
   for (const o of list)
     for (const l of o.order_lines) {
       const e = m.get(l.name) ?? { label: l.name, q: 0, opts: new Map() };
-      e.q += l.quantity;
+      e.q += l.billed_qty;
       if (l.option_name) {
         const k = l.option_name;
-        e.opts.set(k, (e.opts.get(k) ?? 0) + l.quantity);
+        e.opts.set(k, (e.opts.get(k) ?? 0) + l.billed_qty);
       }
       m.set(l.name, e);
     }
   return [...m].sort((a, b) => b[1].q - a[1].q);
 }
 
-export function Board({ lang, now, loaded, failed, onRetry, orders, recent, requests, fresh, busy, onAdvance, onCancel, onCall, hasReward, rewardList }: Props) {
-  const line = orders.filter((o) => o.status === "received" || o.status === "preparing");
-  const pass = orders.filter((o) => o.status === "ready").sort((a, b) => (a.ready_at ?? "").localeCompare(b.ready_at ?? ""));
+export function Board({ lang, now, loaded, failed, onRetry, orders, recent, requests, fresh, busy, onAdvance, onCancel, onRemove, onCall, onConfirm, hasReward, rewardList }: Props) {
+  // Unconfirmed orders wait in the tray; the kitchen never sees them.
+  const waiting = orders.filter((o) => !o.confirmed_at && o.status !== "cancelled");
+  const line = orders.filter((o) => o.confirmed_at && (o.status === "received" || o.status === "preparing"));
+  const pass = orders.filter((o) => o.confirmed_at && o.status === "ready").sort((a, b) => (a.ready_at ?? "").localeCompare(b.ready_at ?? ""));
   const late = line.filter((o) => ageTone(now - new Date(o.created_at).getTime()) === "late").length;
 
   const cols = { new: line.filter((o) => o.status === "received"), cooking: line.filter((o) => o.status === "preparing") };
@@ -78,6 +82,7 @@ export function Board({ lang, now, loaded, failed, onRetry, orders, recent, requ
 
   return (
     <div className="@container flex min-h-0 flex-1 flex-col">
+      <ConfirmTray orders={waiting} lang={lang} now={now} busy={busy} onConfirm={onConfirm} />
       <CallsTray requests={requests} lang={lang} now={now} busy={busy} fresh={fresh} onCall={onCall} rewardList={rewardList} />
 
       {/* Phone / narrow: one pane at a time. */}
@@ -180,7 +185,7 @@ export function Board({ lang, now, loaded, failed, onRetry, orders, recent, requ
                     )}
                     <AnimatePresence initial={false} mode="popLayout">
                       {cols[k].map((o) => (
-                        <OrderCard key={o.id} order={o} now={now} lang={lang} busy={!!busy?.has(o.id)} fresh={fresh.has(o.id)} highlight={hi} reward={hasReward?.(o.visit_id)} onAdvance={onAdvance} onCancel={onCancel} />
+                        <OrderCard key={o.id} order={o} now={now} lang={lang} busy={!!busy?.has(o.id)} fresh={fresh.has(o.id)} highlight={hi} reward={hasReward?.(o.visit_id)} onAdvance={onAdvance} onCancel={onCancel} onRemove={onRemove} />
                       ))}
                     </AnimatePresence>
                   </div>
@@ -222,7 +227,7 @@ export function Board({ lang, now, loaded, failed, onRetry, orders, recent, requ
                       transition={{ layout: list }}
                       className={cn("grid grid-cols-[52px_minmax(0,1fr)_auto] items-center gap-2 rounded-lg bg-card py-1.5 ps-3 pe-1.5", waiting && "ring-[1.5px] ring-ochre ring-inset")}
                     >
-                      <b className="font-mono text-[24px] leading-none font-semibold">
+                      <b className="font-mono text-title-2 leading-none font-semibold">
                         <span className="sr-only">{tr(lang, "table")} </span>
                         {tableLabel(lang, o.table_number)}
                       </b>
@@ -256,7 +261,7 @@ export function Board({ lang, now, loaded, failed, onRetry, orders, recent, requ
               <li key={o.id} className="flex gap-3 py-1.5">
                 <b className="w-12 font-mono text-base font-semibold">{tableLabel(lang, o.table_number)}</b>
                 <span className="w-14 font-mono text-muted-foreground">#{o.number}</span>
-                <span className="flex-1 truncate">{o.order_lines.map((l) => `${l.quantity}× ${l.name}`).join(", ")}</span>
+                <span className="flex-1 truncate">{o.order_lines.filter((l) => l.billed_qty > 0).map((l) => `${l.billed_qty}× ${l.name}`).join(", ")}</span>
                 <StatusTag status={o.status} lang={lang} />
               </li>
             ))}

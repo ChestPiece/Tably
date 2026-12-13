@@ -186,7 +186,7 @@ export function SetupWizard({ email }: { email: string }) {
         <BrandPreview
           restaurant={{
             id: "", slug: "", name: name || "Tably", name_ar: "", tagline: "", tagline_ar: "", currency, timezone: tz,
-            second_lang: null, accent, service_mode: "table", ordering_paused: false, pin_required: false,
+            second_lang: null, accent, service_mode: "table", ordering_paused: false, pin_required: false, confirm_orders: false,
             logo_url: preview, cover_url: null, vibe: "sufra", welcome_note: "", welcome_note_ar: "", instagram: "", google_review_url: null, closed_at: null,
           }}
         />

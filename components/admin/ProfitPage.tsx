@@ -40,6 +40,53 @@ function useCostOrders(sb: AdminProps["sb"], days: number) {
 
 const FADE = "transition-opacity duration-base ease-sufra";
 
+type Void = { at: string; kind: "guest_removed" | "returned" | "waste"; qty: number; reason: string | null; name: string; price_fils: number; by_name: string | null };
+
+/** Who took what off a bill in the span, and why (owner only). Waste cost sits on the food cost card. */
+function VoidsList({ sb, days }: { sb: AdminProps["sb"]; days: number }) {
+  const { lang, t } = useLang();
+  const { money, tz } = useVenue();
+  const [rows, setRows] = useState<Void[] | null>(null);
+  useEffect(() => {
+    const { from, to } = spanRange(days, tz);
+    let live = true;
+    sb.rpc("void_report", { p_from: from, p_to: to }).then(({ data, error }) => {
+      if (!live) return;
+      if (error) toast.error(errorText(lang, error));
+      setRows((data ?? []) as Void[]);
+    });
+    return () => void (live = false);
+  }, [sb, days, tz, lang]);
+  const when = new Intl.DateTimeFormat("en-AE", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: tz });
+  const people = Object.entries(Object.groupBy(rows ?? [], (v) => v.by_name ?? "?")).map(([who, l]) => `${who} ${l!.reduce((n, v) => n + v.qty, 0)}`);
+  return (
+    <section aria-labelledby="pv-h" className={BOX}>
+      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-3">
+        <h2 id="pv-h" className="text-body font-semibold">{t("voidsTitle")}</h2>
+        {people.length > 0 && <p className="text-sm text-text-2">{people.join(" · ")}</p>}
+      </div>
+      {rows && !rows.length ? (
+        <p className="text-sm text-muted-foreground">{t("voidsEmpty")}</p>
+      ) : (
+        <ul className="divide-y text-sm">
+          {(rows ?? []).map((v, i) => (
+            <li key={i} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 py-2">
+              <span className="w-28 shrink-0 font-mono text-muted-foreground">{when.format(new Date(v.at))}</span>
+              <span className="min-w-0 flex-1">
+                <span className="tabular-nums">{v.qty}</span> × {v.name}
+                {v.reason && <span className="text-text-2"> · {v.reason}</span>}
+              </span>
+              <span className="text-text-2">{t(`kind_${v.kind}`)}</span>
+              <span className="w-20 shrink-0 truncate">{v.by_name ?? "?"}</span>
+              <span className="w-20 shrink-0 text-end font-mono">{money(v.price_fils)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 export function ProfitPage({ sb, onMenu }: Pick<AdminProps, "sb"> & { onMenu: () => void }) {
   const { lang, t } = useLang();
   const [days, setDays] = useState<Span>(7);
@@ -54,7 +101,7 @@ export function ProfitPage({ sb, onMenu }: Pick<AdminProps, "sb"> & { onMenu: ()
   const margin = r && r.sales_fils > 0 ? Math.round((r.profit_fils / r.sales_fils) * 100) : null;
   const cards: [Key, keyof Report, string?][] = [
     ["pSales", "sales_fils", r ? t("pPaidTables").replace("{n}", String(r.paid_visits)) : undefined],
-    ["pFood", "food_cost_fils", t("pFoodD")],
+    ["pFood", "food_cost_fils", r?.waste_fils ? `${t("wasteCost")} ${money(r.waste_fils)}` : t("pFoodD")],
     ["pWages", "wages_fils", t("pWagesD")],
     ["pProfit", "profit_fils", r?.missing_cost_lines ? t("pCostsMissing") : margin === null ? undefined : `${t("marginLabel")} ${margin}%`],
   ];
@@ -66,7 +113,7 @@ export function ProfitPage({ sb, onMenu }: Pick<AdminProps, "sb"> & { onMenu: ()
       <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2">
         <ToggleGroup type="single" variant="segmented" value={String(days)} onValueChange={(v) => v && setDays(Number(v) as Span)} aria-label={t("pRange")}>
           {SPANS.map(([d, k]) => (
-            <ToggleGroupItem key={d} value={String(d)} className="h-9 px-4 whitespace-nowrap">
+            <ToggleGroupItem key={d} value={String(d)}>
               {t(k)}
             </ToggleGroupItem>
           ))}
@@ -111,6 +158,7 @@ export function ProfitPage({ sb, onMenu }: Pick<AdminProps, "sb"> & { onMenu: ()
         <SalesCostChart orders={orders.rows} days={orders.days} loading={orders.loading && orders.rows !== null} />
         <DishMargins orders={orders.rows} loading={orders.loading && orders.rows !== null} />
       </div>
+      <VoidsList sb={sb} days={days} />
       <p className="shrink-0 text-small text-muted-foreground">{t("pHow")}</p>
     </div>
   );

@@ -9,6 +9,7 @@ import { errorText, tr, useLang } from "@/lib/i18n";
 import { MENU_SELECT, ORDER_SELECT, type Category, type MenuItem, type Order, type Restaurant, type Reward, type ServiceRequest, type StaffRole, type Visit } from "@/lib/types";
 import { Board } from "@/components/staff/Board";
 import { CancelOrderDialog } from "@/components/staff/CancelOrderDialog";
+import { RemoveItemDialog } from "@/components/staff/RemoveItemDialog";
 import { MenuToggles } from "@/components/staff/MenuToggles";
 import { STAFF_TABS, StaffBottomNav, StaffSidebar, StaffTopBar, type StaffTab } from "@/components/staff/StaffHeader";
 import { StaffToday } from "@/components/staff/StaffToday";
@@ -88,6 +89,7 @@ export function StaffBoard({ restaurant: initial, role, embedded, sidebarOpen = 
   // Several taps can be in flight at once (two cards advanced back to back), so busy is a set.
   const [busy, setBusy] = useState<ReadonlySet<string>>(new Set());
   const [cancelling, setCancelling] = useState<Order | null>(null);
+  const [removing, setRemoving] = useState<Order | null>(null);
   const langRef = useRef(lang);
   useEffect(() => {
     langRef.current = lang;
@@ -160,6 +162,10 @@ export function StaffBoard({ restaurant: initial, role, embedded, sidebarOpen = 
     };
     const fallback = window.setTimeout(start, 3000);
     const filter = `restaurant_id=eq.${rid}`;
+    const refetchOrder = async (id: string) => {
+      const { data } = await sb.from("orders").select(ORDER_SELECT).eq("id", id).order("position", { referencedTable: "order_lines" }).maybeSingle();
+      if (data) setOrders((l) => applyChange(l, { eventType: "UPDATE", new: data as Order, old: {} }));
+    };
     const ch = sb
       .channel(`board-${rid}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "orders", filter }, async (p) => {
@@ -175,7 +181,13 @@ export function StaffBoard({ restaurant: initial, role, embedded, sidebarOpen = 
       })
       // Only rows already on the board: an old order's update has no lines to show.
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "orders", filter }, (p) =>
-        setOrders((l) => (l.some((o) => o.id === p.new.id) ? applyChange(l, p as unknown as Change<Order>) : l)),
+        setOrders((l) => {
+          const prev = l.find((o) => o.id === p.new.id);
+          if (!prev) return l;
+          // A removed item lowers the total; lines are not in the payload, so fetch this one order.
+          if (prev.total_fils !== p.new.total_fils) refetchOrder(p.new.id as string);
+          return applyChange(l, p as unknown as Change<Order>);
+        }),
       )
       .on("postgres_changes", { event: "*", schema: "public", table: "service_requests", filter }, (p) => {
         const r = p.new as ServiceRequest;
@@ -321,6 +333,19 @@ export function StaffBoard({ restaurant: initial, role, embedded, sidebarOpen = 
               });
             }}
             onCancel={setCancelling}
+            onRemove={setRemoving}
+            onConfirm={(guest, ok) =>
+              run(guest, () => sb.rpc(ok ? "confirm_guest" : "reject_guest", { p_guest: guest }), () => {
+                const at = new Date().toISOString();
+                setOrders((l) =>
+                  l.map((o) =>
+                    o.guest_id !== guest || o.confirmed_at || o.status === "cancelled"
+                      ? o
+                      : ok ? { ...o, confirmed_at: at } : { ...o, status: "cancelled", cancelled_at: at, cancel_reason: "Not at the table" },
+                  ),
+                );
+              })
+            }
             hasReward={(id) => rewards.some((x) => x.visit_id === id && !x.used)}
             rewardList={(id) => <RewardList rewards={rewards.filter((x) => x.visit_id === id)} onApply={applyReward} />}
             onCall={(r, act) =>
@@ -374,6 +399,19 @@ export function StaffBoard({ restaurant: initial, role, embedded, sidebarOpen = 
         </div>
       )}
 
+      <RemoveItemDialog
+        key={removing?.id}
+        order={removing}
+        menu={menu}
+        lang={lang}
+        onClose={() => setRemoving(null)}
+        onConfirm={(lineId, qty, kind, reason) =>
+          run(removing!.id, () => sb.rpc("void_line", { p_line: lineId, p_qty: qty, p_kind: kind, p_reason: reason })).then((ok) => {
+            if (ok) setRemoving(null);
+            return ok;
+          })
+        }
+      />
       <CancelOrderDialog
         key={cancelling?.id}
         order={cancelling}

@@ -5,7 +5,7 @@ import type { Order, Visit } from "./types.ts";
 
 const mk = (o: Partial<Order>, lines: { name: string; name_ar?: string; quantity: number }[] = []) =>
   ({ status: "served", created_at: "2026-11-16T08:00:00Z", ready_at: null,
-    order_lines: lines.map((l) => ({ name_ar: "", ...l })), ...o }) as unknown as Order;
+    order_lines: lines.map((l) => ({ name_ar: "", removed_qty: 0, billed_qty: l.quantity, ...l })), ...o }) as unknown as Order;
 const visit = (paid_at: string | null, settled_total_fils: number | null) =>
   ({ paid_at, settled_total_fils }) as Visit;
 

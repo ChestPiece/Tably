@@ -59,7 +59,7 @@ export function topDishes(orders: Order[], n = 5) {
   for (const o of live(orders))
     for (const l of o.order_lines) {
       const d = m.get(l.name) ?? { name: l.name, name_ar: l.name_ar, qty: 0 };
-      d.qty += l.quantity;
+      d.qty += l.billed_qty;
       m.set(l.name, d);
     }
   return [...m.values()].sort((a, b) => b.qty - a.qty || a.name.localeCompare(b.name)).slice(0, n);

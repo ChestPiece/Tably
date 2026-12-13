@@ -7,6 +7,7 @@ import { formatAge, tableLabel } from "@/lib/format";
 import { tr } from "@/lib/i18n";
 import type { Lang, Order } from "@/lib/types";
 import { lineExtras } from "@/lib/menu";
+import { LineQty } from "@/components/app/line-qty";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -15,6 +16,7 @@ type Props = {
   lang: Lang;
   onAdvance: (o: Order) => void;
   onCancel: (o: Order) => void;
+  onRemove: (o: Order) => void;
   busy: boolean;
   fresh?: boolean;
   /** Item name highlighted from the "To cook" panel; tickets without it fade. */
@@ -29,7 +31,7 @@ type Props = {
 export const ageTone = (ms: number) => (ms >= 15 * 60e3 ? "late" : ms >= 10 * 60e3 ? "warn" : "");
 
 // A ticket on the kitchen line. New = orange top edge, cooking = plain card; the button names the next step.
-export function OrderCard({ order: o, now, lang, onAdvance, onCancel, busy, fresh, highlight, reward, ref }: Props) {
+export function OrderCard({ order: o, now, lang, onAdvance, onCancel, onRemove, busy, fresh, highlight, reward, ref }: Props) {
   const isNew = o.status === "received";
   const ms = Math.max(0, now - new Date(o.created_at).getTime());
   const tone = ageTone(ms);
@@ -80,9 +82,11 @@ export function OrderCard({ order: o, now, lang, onAdvance, onCancel, busy, fres
       </header>
       <ul className="grid gap-0.5 text-base">
         {o.order_lines.map((l) => (
-          <li key={l.id} className={cn("grid grid-cols-[26px_minmax(0,1fr)] leading-[1.35]", highlight === l.name && "text-ochre-text")}>
-            <b className="font-semibold tabular-nums">{l.quantity}</b>
-            <span>
+          <li key={l.id} className={cn("grid grid-cols-[minmax(26px,auto)_minmax(0,1fr)] gap-x-1 leading-[1.35]", highlight === l.name && "text-ochre-text")}>
+            <b className="font-semibold">
+              <LineQty l={l} />
+            </b>
+            <span className={cn(!l.billed_qty && "text-muted-foreground line-through")}>
               {l.name}
               {lineExtras(lang, l) && <small className="text-sm text-text-2"> · {lineExtras(lang, l)}</small>}
             </span>
@@ -94,6 +98,15 @@ export function OrderCard({ order: o, now, lang, onAdvance, onCancel, busy, fres
         <Button className="flex-1" disabled={busy} onClick={() => onAdvance(o)}>
           {busy && <Loader2 aria-hidden className="animate-spin" />}
           {tr(lang, isNew ? "actStart" : "actReady")}
+        </Button>
+        <Button
+          variant="link"
+          size="xs"
+          className="h-12 shrink-0 text-muted-foreground"
+          onClick={() => onRemove(o)}
+          aria-label={`${tr(lang, "removeItem")}: ${tableLabel(lang, o.table_number)} #${o.number}`}
+        >
+          {tr(lang, "removeItem")}
         </Button>
         <Button
           variant="link"

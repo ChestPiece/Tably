@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { formatAge, tableLabel } from "@/lib/format";
 import { tr } from "@/lib/i18n";
 import { sortRequests } from "@/lib/live";
-import type { Lang, ServiceRequest } from "@/lib/types";
+import type { Lang, Order, ServiceRequest } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 /** ack = "On my way"; done = waiter call handled; cash / card = bill paid at the table (records it and frees the table). */
@@ -86,6 +86,45 @@ export function CallsTray({ requests, lang, onCall, now, busy, fresh, rewardList
           );
         })}
         </AnimatePresence>
+      </ul>
+    </section>
+  );
+}
+
+/** Orders from phones a waiter has not confirmed yet (restaurants.confirm_orders), one chip per guest. */
+export function ConfirmTray({ orders, lang, now, busy, onConfirm }: {
+  orders: Order[];
+  lang: Lang;
+  now: number;
+  busy?: ReadonlySet<string>;
+  onConfirm: (guestId: string, ok: boolean) => void;
+}) {
+  if (!orders.length) return null;
+  const guests = new Map<string, Order[]>();
+  for (const o of orders) guests.set(o.guest_id, [...(guests.get(o.guest_id) ?? []), o]);
+  return (
+    <section aria-label={tr(lang, "confirmTitle")} className="shrink-0 border-b bg-card">
+      <ul className="flex gap-2 overflow-x-auto px-4 py-2 scroll-cue [scrollbar-width:none]">
+        {[...guests].map(([id, list]) => {
+          const first = list[0];
+          const items = list.flatMap((o) => o.order_lines.map((l) => `${l.quantity}× ${l.name}`)).join(", ");
+          const isBusy = !!busy?.has(id);
+          return (
+            <li key={id} className="flex shrink-0 items-center gap-3 rounded-md border border-order bg-background py-1.5 ps-4 pe-1.5 text-sm whitespace-nowrap">
+              <b className="font-mono text-title-3 leading-none font-semibold">{tableLabel(lang, first.table_number)}</b>
+              <span>
+                {tr(lang, "confirmTitle")}
+                {first.guest_name && <> · {first.guest_name}</>}
+              </span>
+              <span className="max-w-56 truncate text-muted-foreground">{items}</span>
+              <time className="font-mono text-sm text-muted-foreground">
+                {formatAge(Math.max(0, now - new Date(first.created_at).getTime()), lang)}
+              </time>
+              <Button disabled={isBusy} onClick={() => onConfirm(id, true)}>{tr(lang, "confirmGuest")}</Button>
+              <Button variant="secondary" disabled={isBusy} onClick={() => onConfirm(id, false)}>{tr(lang, "rejectGuest")}</Button>
+            </li>
+          );
+        })}
       </ul>
     </section>
   );

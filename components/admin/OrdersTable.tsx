@@ -52,7 +52,7 @@ export function OrdersTable({ orders, empty = "noOrders", onOpen, selected }: { 
               <td className={td}>
                 <StatusTag status={o.status} />
               </td>
-              <td className={`${td} ${opt} text-end tabular-nums`}>{o.order_lines.reduce((n, l) => n + l.quantity, 0)}</td>
+              <td className={`${td} ${opt} text-end tabular-nums`}>{o.order_lines.reduce((n, l) => n + l.billed_qty, 0)}</td>
               <td className={`${td} ${opt} whitespace-nowrap font-mono`}>{clock.format(new Date(o.created_at))}</td>
               <td className={`${td} text-end whitespace-nowrap font-mono`}>{money(o.total_fils)}</td>
             </tr>

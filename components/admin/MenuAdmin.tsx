@@ -42,6 +42,7 @@ export function blankItem(rid: string, categories: Category[], menu: MenuItem[])
     tags: [],
     featured: false,
     addon_max: 0,
+    returnable: false,
   };
 }
 
@@ -89,7 +90,7 @@ export function MenuAdmin({ sb, mutate, run, restaurant, categories, menu, editi
           className="max-w-full overflow-x-auto scroll-cue max-sm:hidden"
         >
           {cats.map((c) => (
-            <ToggleGroupItem key={c.id} value={c.id} className="h-9 px-4 whitespace-nowrap">
+            <ToggleGroupItem key={c.id} value={c.id}>
               {c.label}
               <span className="ms-1.5 text-text-2 tabular-nums">{c.n}</span>
             </ToggleGroupItem>

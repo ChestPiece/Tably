@@ -5,7 +5,7 @@ import { useVenue } from "@/lib/venue";
 import { dayRange } from "@/lib/stats";
 import type { AdminProps } from "./AdminApp";
 
-export type Report = { sales_fils: number; food_cost_fils: number; wages_fils: number; profit_fils: number; missing_cost_lines: number; paid_visits: number };
+export type Report = { sales_fils: number; food_cost_fils: number; wages_fils: number; profit_fils: number; missing_cost_lines: number; paid_visits: number; waste_fils: number };
 
 /** [from, to) covering the last `days` venue days, ending at the end of today; `back` shifts it one span earlier. */
 export function spanRange(days: number, tz: string, back = 0) {

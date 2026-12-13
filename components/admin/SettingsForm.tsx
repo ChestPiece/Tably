@@ -211,6 +211,7 @@ export function SettingsForm({ sb, restaurant, mutate, run, email, team }: Admin
           service_mode: d.service_mode,
           ordering_paused: d.ordering_paused,
           pin_required: d.pin_required,
+          confirm_orders: d.confirm_orders,
           accent: d.accent.toUpperCase(),
           cover_url: d.cover_url,
           welcome_note: d.welcome_note.trim(),
@@ -236,7 +237,7 @@ export function SettingsForm({ sb, restaurant, mutate, run, email, team }: Admin
         className="mb-4 max-w-full overflow-x-auto scroll-cue"
       >
         {SECTIONS.map(([id, label]) => (
-          <ToggleGroupItem key={id} value={id} className="h-9 px-4 whitespace-nowrap">{t(label)}</ToggleGroupItem>
+          <ToggleGroupItem key={id} value={id}>{t(label)}</ToggleGroupItem>
         ))}
       </ToggleGroup>
       <form
@@ -299,6 +300,7 @@ export function SettingsForm({ sb, restaurant, mutate, run, email, team }: Admin
             <div className="mt-5 border-t [&>label:last-child]:border-b-0 [&>label:last-child]:pb-0">
               <SwitchRow title={t("pauseOrdering")} desc={t("pauseOrderingDesc")} checked={d.ordering_paused} onChange={(v) => set("ordering_paused", v)} />
               <SwitchRow title={t("requireCode")} desc={t("requireCodeDesc")} checked={d.pin_required} onChange={(v) => set("pin_required", v)} />
+              <SwitchRow title={t("confirmOrders")} desc={t("confirmOrdersDesc")} checked={d.confirm_orders} onChange={(v) => set("confirm_orders", v)} />
             </div>
           </Panel>
         </div>

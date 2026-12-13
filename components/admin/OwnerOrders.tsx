@@ -1,4 +1,5 @@
 "use client";
+import { LineQty } from "@/components/app/line-qty";
 import { useState } from "react";
 import { Undo2, X } from "lucide-react";
 import { ResponsiveSheet } from "@/components/app/responsive-sheet";
@@ -50,7 +51,7 @@ export function OwnerOrders({ sb, mutate, orders, filter, onFilter, selected, on
         className="mb-6 max-w-full overflow-x-auto scroll-cue max-sm:grid max-sm:w-full max-sm:grid-cols-2 max-sm:[mask-image:none]"
       >
         {FILTERS.map(([id, label]) => (
-          <ToggleGroupItem key={id} value={id} className="h-9 px-4 whitespace-nowrap">
+          <ToggleGroupItem key={id} value={id}>
             {t(label)}
             <span className="ms-1.5 text-text-2 tabular-nums">{orders.filter((o) => match(id, o)).length}</span>
           </ToggleGroupItem>
@@ -113,12 +114,12 @@ function OrderDetail({ o, busy, onUndo, onCancel }: { o: Order; busy: boolean; o
       <ul className="border-t text-body">
         {lines.map((l) => (
           <li key={l.id} className="flex items-baseline gap-3 border-b py-2.5">
-            <span className="w-6 shrink-0 text-muted-foreground tabular-nums">{l.quantity}×</span>
+            <span className="shrink-0 text-muted-foreground"><LineQty l={l} />×</span>
             <span className="min-w-0 flex-1">
               <span className="block">{l.name}</span>
               {lineExtras(lang, l) && <span className="block text-sm text-muted-foreground">{lineExtras(lang, l)}</span>}
             </span>
-            <span className="whitespace-nowrap">{money(l.unit_price_fils * l.quantity)}</span>
+            <span className="whitespace-nowrap">{money(l.unit_price_fils * l.billed_qty)}</span>
           </li>
         ))}
         <li className="flex items-baseline justify-between py-3 font-semibold">

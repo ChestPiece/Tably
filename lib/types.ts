@@ -4,7 +4,7 @@ export type OrderStatus = "received" | "preparing" | "ready" | "served" | "cance
 
 export type Restaurant = {
   id: string; slug: string; name: string; name_ar: string; tagline: string; tagline_ar: string;
-  currency: string; timezone: string; second_lang: "ar" | null; accent: string; service_mode: "table" | "counter"; ordering_paused: boolean; pin_required: boolean;
+  currency: string; timezone: string; second_lang: "ar" | null; accent: string; service_mode: "table" | "counter"; ordering_paused: boolean; pin_required: boolean; confirm_orders: boolean;
   logo_url: string | null; cover_url: string | null; vibe: Vibe; welcome_note: string; welcome_note_ar: string; instagram: string;
   google_review_url: string | null; closed_at: string | null;
 };
@@ -16,19 +16,21 @@ export const MENU_TAGS: MenuTag[] = ["chef", "new", "spicy", "veg", "signature"]
 export type MenuItem = {
   id: string; restaurant_id: string; category_id: string; name: string; name_ar: string; description: string; description_ar: string;
   price_fils: number; image_url: string | null; available: boolean; badge: string | null; badge_ar: string | null; position: number;
-  tags: MenuTag[]; featured: boolean; addon_max: number;
+  tags: MenuTag[]; featured: boolean; addon_max: number; returnable: boolean;
   item_options: ItemOption[]; item_addons: ItemAddon[];
 };
 export type OrderLine = {
   id: string; order_id: string; name: string; name_ar: string; option_name: string | null; option_name_ar: string | null;
   unit_price_fils: number; quantity: number; position: number;
+  /** Units taken off the bill (guest removal, return, waste); billed_qty = quantity - removed_qty. */
+  item_id: string | null; removed_qty: number; billed_qty: number;
   addons: { name: string; name_ar: string; price_fils: number }[]; via: "pairing" | "quick" | "usual" | null;
 };
 export type Order = {
   id: string; restaurant_id: string; visit_id: string; guest_id: string; number: number; table_number: number;
   guest_name: string | null; guest_seq: number; status: OrderStatus; total_fils: number; note: string | null;
   cancel_reason: string | null; is_first_of_visit: boolean; guest_visit_no: number | null; created_at: string; preparing_at: string | null;
-  ready_at: string | null; served_at: string | null; cancelled_at: string | null; order_lines: OrderLine[];
+  ready_at: string | null; served_at: string | null; cancelled_at: string | null; confirmed_at: string | null; order_lines: OrderLine[];
 };
 export type Visit = {
   id: string; restaurant_id: string; table_id: string | null; table_number: number; opened_at: string; closed_at: string | null;

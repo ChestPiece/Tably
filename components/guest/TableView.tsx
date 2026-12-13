@@ -1,7 +1,8 @@
 "use client";
 import { Swap } from "@/components/app/motion";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Banknote, Bell, Check, CreditCard, ReceiptText } from "lucide-react";
+import { ArrowLeft, Banknote, Bell, Check, CreditCard, Minus, ReceiptText } from "lucide-react";
+import { LineQty } from "@/components/app/line-qty";
 import { useLang, type Key } from "@/lib/i18n";
 import type { MenuItem, Order, OrderLine, ServiceRequest, Visit } from "@/lib/types";
 import { latestPerKind } from "@/lib/live";
@@ -32,6 +33,7 @@ export function TableView({
   onNudge,
   onOrderMore,
   onRate,
+  onRemoveLine,
 }: {
   me: Me | null;
   visit: Visit | null;
@@ -45,6 +47,8 @@ export function TableView({
   onOrderMore: () => void;
   /** Rate while still seated, once the bill is asked for. */
   onRate: (rating: number, note: string | null) => Promise<boolean>;
+  /** Take one unit off the guest's own line while the kitchen has not started. */
+  onRemoveLine: (lineId: string) => void;
 }) {
   const { lang, t } = useLang();
   const { tz } = useVenue();
@@ -108,7 +112,9 @@ export function TableView({
       ? ""
       : focus.status === "cancelled"
         ? (focus.cancel_reason ?? "")
-        : focus.status === "ready"
+        : !focus.confirmed_at
+          ? t("waitingConfirm")
+          : focus.status === "ready"
           ? t(serviceMode === "counter" ? "readyCounter" : "subReady")
           : t("subWait");
 
@@ -163,7 +169,7 @@ export function TableView({
                 </span>
                 <StatusTag status={o.status} />
               </h3>
-              <Lines lines={o.order_lines} menu={menu} />
+              <Lines lines={o.order_lines} menu={menu} onRemove={o.status === "received" && o.guest_id === me?.guest_id && !busy ? onRemoveLine : undefined} />
             </section>
           ))}
           <Total label={t("tableTotal")} fils={total} />
@@ -199,27 +205,32 @@ export function TableView({
   );
 }
 
-function Lines({ lines, menu, className }: { lines: OrderLine[]; menu: MenuItem[]; className?: string }) {
-  const { lang } = useLang();
+function Lines({ lines, menu, className, onRemove }: { lines: OrderLine[]; menu: MenuItem[]; className?: string; onRemove?: (lineId: string) => void }) {
+  const { lang, t } = useLang();
   const { money } = useVenue();
   return (
     <ul className={cn("grid gap-3", className)}>
-      {lines.map((l) => {
+      {lines.filter((l) => !onRemove || l.billed_qty > 0).map((l) => {
         // Order lines snapshot names, not item ids: match the photo by name.
         const img = menu.find((m) => m.name === l.name)?.image_url;
         return (
-          <li key={l.id} className="flex items-center gap-3 text-body">
+          <li key={l.id} className={cn("flex items-center gap-3 text-body", !l.billed_qty && "text-muted-foreground line-through")}>
             {img ? <Arch src={img} alt="" width={32} height={38} /> : <span aria-hidden className="h-[38px] w-8 shrink-0 rounded-sm bg-muted" />}
             <span className="min-w-0 flex-1">
               <span className="flex items-baseline-last gap-2">
                 <span className="min-w-0">
-                  <span className="tabular-nums">{l.quantity}</span> × {l.name}
+                  <LineQty l={l} /> × {l.name}
                 </span>
                 <span aria-hidden className="leader" />
-                <span className="whitespace-nowrap text-text-2">{money(l.unit_price_fils * l.quantity)}</span>
+                <span className="whitespace-nowrap text-text-2">{money(l.unit_price_fils * l.billed_qty)}</span>
               </span>
               {lineExtras(lang, l) && <small className="block text-sm text-text-2">{lineExtras(lang, l)}</small>}
             </span>
+            {onRemove && (
+              <Button variant="secondary" size="icon" className="size-12 shrink-0" aria-label={`${t("removeOne")}: ${l.name}`} onClick={() => onRemove(l.id)}>
+                <Minus aria-hidden />
+              </Button>
+            )}
           </li>
         );
       })}
@@ -287,7 +298,7 @@ function RequestStatus({ r, now, onNudge }: { r: ServiceRequest; now: number; on
   const left = !r.resolved_at && r.acknowledged_at && !bill ? Math.min(AGAIN, AGAIN - (now - Date.parse(r.acknowledged_at))) : null;
   const ring = left !== null ? left / AGAIN : waiting && !r.nudged_at && age < RING ? Math.max(0, age / RING) : null;
   return (
-    <p className={cn("flex min-h-12 items-center gap-3 rounded-md px-4 py-3 text-body transition-colors duration-base animate-in fade-in zoom-in-95", r.resolved_at ? "bg-muted text-text-2" : "bg-ochre/15")}>
+    <div className={cn("flex min-h-12 items-center gap-3 rounded-md px-4 py-3 text-body transition-colors duration-base animate-in fade-in zoom-in-95", r.resolved_at ? "bg-muted text-text-2" : "bg-ochre/15")}>
       {ring !== null ? (
         <svg viewBox="0 0 20 20" aria-hidden className="size-5 shrink-0 -rotate-90 motion-reduce:hidden">
           <circle cx="10" cy="10" r="8" fill="none" strokeWidth="2.5" className="stroke-border" />
@@ -301,6 +312,6 @@ function RequestStatus({ r, now, onNudge }: { r: ServiceRequest; now: number; on
       <Swap k={text} className="min-w-0 flex-1">{text}</Swap>
       {/* Hidden from screen readers: the live region would read every second. */}
       {left !== null && <span aria-hidden className="font-mono text-sm text-text-2">{Math.ceil(left / 1000)} s</span>}
-    </p>
+    </div>
   );
 }

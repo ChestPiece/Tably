@@ -377,6 +377,13 @@ function Editor({ sb, mutate, run, rid, item, isNew, categories, menu, onClose, 
               </div>
               <Switch id="ie-featured" checked={d.featured} onCheckedChange={(v) => set("featured", v)} />
             </div>
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <label htmlFor="ie-returnable" className="text-sm font-medium">{t("returnable")}</label>
+                <p className="text-sm text-muted-foreground">{t("returnableHint")}</p>
+              </div>
+              <Switch id="ie-returnable" checked={d.returnable} onCheckedChange={(v) => set("returnable", v)} />
+            </div>
             <TagsField value={d.tags ?? []} onChange={(v) => set("tags", v)} />
             {pairsInit !== null && <PairingsField itemId={d.id} menu={menu} value={pairs} onChange={setPairs} />}
           </section>
