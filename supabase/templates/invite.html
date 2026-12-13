@@ -1,0 +1,10 @@
+<!-- Supabase dashboard: Authentication, Emails, "Invite user". Paste the whole file. Subject: You are invited to join a team on Tably -->
+<div style="background:#F4F4F2;padding:32px 16px;font-family:'Schibsted Grotesk',Helvetica,Arial,sans-serif;color:#151515">
+  <div style="max-width:440px;margin:0 auto;background:#FDFDFC;border-radius:28px;padding:32px">
+    <p style="margin:0 0 24px;font-size:20px;font-weight:800;letter-spacing:-0.045em">tably</p>
+    <h1 style="margin:0 0 12px;font-size:24px;line-height:1.2;font-weight:800;letter-spacing:-0.035em">{{ if .Data.invited_to }}Join {{ .Data.invited_to }}{{ else }}Join your team{{ end }}</h1>
+    <p style="margin:0 0 24px;font-size:16px;line-height:1.5;color:#45453F">You are invited to work with the orders on Tably. Choose a name and a password, and you are in.</p>
+    <a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&amp;type=invite" style="display:inline-block;background:#151515;color:#F4F4F2;text-decoration:none;font-size:16px;font-weight:700;border-radius:10px;padding:14px 24px">Accept the invite</a>
+    <p style="margin:24px 0 0;font-size:14px;line-height:1.5;color:#6A6A64">This link works once and only for this email address. If you did not expect it, ignore this email.</p>
+  </div>
+</div>

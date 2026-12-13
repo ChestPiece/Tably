@@ -28,12 +28,6 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', g1, 'role', 'authenticated')::text, true);
   visit := (public.join_table('gtest01t', 'Ada', null)->>'visit_id')::uuid;
 
-  -- No consent: nothing stored
-  begin
-    perform public.link_guest(visit, '+15550000001', 'Ada', null, false);
-    assert false, 'no consent must fail';
-  exception when others then get stacked diagnostics err = message_text; assert err = 'CONSENT_REQUIRED', 'consent got ' || err; end;
-
   -- Bad phone
   begin
     perform public.link_guest(visit, '0501234567', 'Ada', null, true);
@@ -43,8 +37,8 @@ begin
   -- An order before linking: anonymous
   o := (public.place_order(gen_random_uuid(), json_build_array(json_build_object('item_id', dish, 'option_id', null, 'quantity', 1, 'expected_price', 1000))::jsonb, null, visit)->>'order_id')::uuid;
 
-  -- First link: new guest, reveals nothing else
-  res := public.link_guest(visit, '+15550000001', 'Ada', null, true);
+  -- First link: new guest, reveals nothing else. There is no checkbox any more, so p_consent is ignored.
+  res := public.link_guest(visit, '+15550000001', 'Ada', null, false);
   assert res::jsonb = '{"has_reward": false}'::jsonb, 'first link reveals nothing: ' || res;
 
   -- Same phone again: same answer, no extra count or try
@@ -86,6 +80,7 @@ begin
   assert n = 3, 'owner sees 3 guests, got ' || n;
 
   execute 'reset role';
+  assert (select consent_at is not null from public.guests where restaurant_id = rid and phone = '+15550000001'), 'notice time recorded';
   select visit_count into n from public.guests where restaurant_id = rid and phone = '+15550000001';
   assert n = 1, 'two devices one visit counts once, got ' || n;
   select count(*) into n from public.orders where visit_id = visit and guest_visit_no = 1;

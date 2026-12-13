@@ -3,7 +3,7 @@
 do $$
 declare
   rid uuid;
-  owner_id uuid := (select user_id from public.staff_members where role = 'owner' limit 1);
+  owner_id uuid := (select user_id from public.staff_members where role = 'owner' and restaurant_id = (select id from public.restaurants where slug = 'chestbest'));
   newbie uuid := gen_random_uuid();
   stranger uuid := gen_random_uuid();
   tok uuid; tok2 uuid; info json; res json; err text;

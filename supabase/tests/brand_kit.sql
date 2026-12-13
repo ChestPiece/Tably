@@ -2,10 +2,10 @@
 -- Always rolls back: success ends with error 'ALL_TESTS_PASSED'; any failure raises the failing assert.
 do $$
 declare
-  rid uuid := (select id from public.restaurants limit 1);
+  rid uuid;
   ok boolean;
 begin
-  assert not exists (select 1 from public.restaurants where accent <> '#1E2A5A'), 'existing venues reset to Sufra indigo';
+  insert into public.restaurants (slug, name) values ('brandtest01', 'Brand test') returning id into rid;
   assert (select column_default from information_schema.columns
           where table_schema = 'public' and table_name = 'restaurants' and column_name = 'accent') = '''#1E2A5A''::text',
     'accent default is Sufra indigo';

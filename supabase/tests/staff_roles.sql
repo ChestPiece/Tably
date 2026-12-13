@@ -5,7 +5,7 @@
 do $$
 declare
   rid uuid;
-  owner_id uuid := (select user_id from public.staff_members where role = 'owner' limit 1);
+  owner_id uuid := (select user_id from public.staff_members where role = 'owner' and restaurant_id = (select id from public.restaurants where slug = 'chestbest'));
   g uuid := gen_random_uuid();
   crew uuid := gen_random_uuid();
   slug text := 'roletest01';

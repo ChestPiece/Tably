@@ -1,30 +1,31 @@
 -- End-to-end check of the order flow functions + RLS.
--- Run against a seeded DB (supabase/seed.sql). Always rolls back:
+-- Uses its own throwaway restaurant. Always rolls back:
 -- success ends with error 'ALL_TESTS_PASSED'; any failure raises the failing assert.
 do $$
 declare
   g1 uuid := gen_random_uuid();
   g2 uuid := gen_random_uuid();
-  owner_id uuid := (select user_id from public.staff_members where role = 'owner' limit 1);
+  owner_id uuid := gen_random_uuid();
+  rid uuid; cat uuid;
   slug6 text; slug7 text;
   sig uuid; sig_classic uuid; hot uuid; hot_orig uuid; cola uuid; cola_reg uuid;
   res json; order1 uuid; visit6 uuid; n int; err text;
 begin
   insert into auth.users (instance_id, id, aud, role, is_anonymous, created_at, updated_at)
   values ('00000000-0000-0000-0000-000000000000', g1, 'authenticated', 'authenticated', true, now(), now()),
-         ('00000000-0000-0000-0000-000000000000', g2, 'authenticated', 'authenticated', true, now(), now());
-  -- The live venue only has table 1; add 6 and 7 for this run (rolled back).
-  insert into public.tables (restaurant_id, number)
-  select r.id, v.num from public.restaurants r, (values (6), (7)) v(num)
-  where not exists (select 1 from public.tables t where t.restaurant_id = r.id and t.number = v.num);
-  select qr_slug into slug6 from public.tables where number = 6;
-  select qr_slug into slug7 from public.tables where number = 7;
-  select id into sig from public.menu_items where name = 'The Signature Burger';
-  select id into sig_classic from public.item_options where item_id = sig and name = 'Classic';
-  select id into hot from public.menu_items where name = 'Hotshots';
-  select id into hot_orig from public.item_options where item_id = hot and name = 'Original';
-  select id into cola from public.menu_items where name = 'Ice-cold Cola';
-  select id into cola_reg from public.item_options where item_id = cola and name = 'Regular';
+         ('00000000-0000-0000-0000-000000000000', g2, 'authenticated', 'authenticated', true, now(), now()),
+         ('00000000-0000-0000-0000-000000000000', owner_id, 'authenticated', 'authenticated', false, now(), now());
+  insert into public.restaurants (slug, name) values ('flowtest01', 'Flow test') returning id into rid;
+  insert into public.staff_members (restaurant_id, user_id, role) values (rid, owner_id, 'owner');
+  insert into public.tables (restaurant_id, number) values (rid, 6) returning qr_slug into slug6;
+  insert into public.tables (restaurant_id, number) values (rid, 7) returning qr_slug into slug7;
+  insert into public.categories (restaurant_id, name) values (rid, 'Mains') returning id into cat;
+  insert into public.menu_items (restaurant_id, category_id, name, price_fils) values (rid, cat, 'Signature', 2800) returning id into sig;
+  insert into public.menu_items (restaurant_id, category_id, name, price_fils) values (rid, cat, 'Hotshots', 1800) returning id into hot;
+  insert into public.menu_items (restaurant_id, category_id, name, price_fils) values (rid, cat, 'Cola', 700) returning id into cola;
+  insert into public.item_options (item_id, restaurant_id, name, price_fils) values (sig, rid, 'Classic', 0) returning id into sig_classic;
+  insert into public.item_options (item_id, restaurant_id, name, price_fils) values (hot, rid, 'Original', 0) returning id into hot_orig;
+  insert into public.item_options (item_id, restaurant_id, name, price_fils) values (cola, rid, 'Regular', 0) returning id into cola_reg;
 
   -- Guest 1 joins table 6 as Sara and orders 2 Signature + Hotshots + Cola = AED 81
   perform set_config('request.jwt.claims', json_build_object('sub', g1, 'role', 'authenticated')::text, true);
@@ -106,7 +107,7 @@ begin
   -- Anonymous key (no user) can read menu but not orders
   execute 'set local role anon';
   perform set_config('request.jwt.claims', '{"role":"anon"}', true);
-  assert (select count(*) from public.menu_items) = 6, 'anon reads menu';
+  assert (select count(*) from public.menu_items where restaurant_id = rid) = 3, 'anon reads menu';
   assert (select count(*) from public.orders) = 0, 'anon reads no orders';
   assert (public.table_info(slug7)->>'table_number')::int = 7, 'table_info resolves slug';
 

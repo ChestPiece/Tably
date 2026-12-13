@@ -1,9 +1,9 @@
 -- Waiter / bill requests: on my way, the 15 s nudge, the guest's payment method, settle.
--- Run after 20261122000001_flow_upgrade.sql. Always rolls back: success ends with error 'ALL_TESTS_PASSED'.
+-- Run after 20261213000001_call_again.sql. Always rolls back: success ends with error 'ALL_TESTS_PASSED'.
 do $$
 declare
   rid uuid;
-  owner_id uuid := (select user_id from public.staff_members where role = 'owner' limit 1);
+  owner_id uuid := (select user_id from public.staff_members where role = 'owner' and restaurant_id = (select id from public.restaurants where slug = 'chestbest'));
   g uuid := gen_random_uuid();
   g2 uuid := gen_random_uuid();
   crew uuid := gen_random_uuid();
@@ -61,6 +61,17 @@ begin
   perform public.acknowledge_request(req);
   perform set_config('request.jwt.claims', json_build_object('sub', g, 'role', 'authenticated')::text, true);
   assert (select ack_name = 'Sara' and acknowledged_at is not null from public.service_requests where id = req), 'guest sees Sara';
+
+  -- Calling again right after the answer changes nothing; 20 s later it is a new call (20261213000001_call_again.sql)
+  perform public.call_waiter(visit);
+  assert (select count(*) = 1 from public.service_requests where visit_id = visit and kind = 'waiter'), 'too soon to call again';
+  execute 'reset role';
+  update public.service_requests set acknowledged_at = now() - interval '21 seconds' where id = req;
+  execute 'set local role authenticated';
+  perform public.call_waiter(visit);
+  assert (select resolved_at is not null from public.service_requests where id = req), 'answered call is closed';
+  select id into req from public.service_requests where visit_id = visit and kind = 'waiter' and resolved_at is null;
+  assert req is not null and (select acknowledged_at is null from public.service_requests where id = req), 'a fresh call opens';
 
   -- Staff settle the bill: paid and the table closes
   perform set_config('request.jwt.claims', json_build_object('sub', crew, 'role', 'authenticated')::text, true);

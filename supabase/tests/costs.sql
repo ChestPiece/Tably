@@ -4,7 +4,7 @@
 do $$
 declare
   rid uuid;
-  owner_id uuid := (select user_id from public.staff_members where role = 'owner' limit 1);
+  owner_id uuid := (select user_id from public.staff_members where role = 'owner' and restaurant_id = (select id from public.restaurants where slug = 'chestbest'));
   g uuid := gen_random_uuid();
   crew uuid := gen_random_uuid();
   slug text := 'costtest01';
@@ -51,6 +51,10 @@ begin
   begin perform public.profit_report(t0, t1); assert false, 'staff must not read the report';
   exception when others then get stacked diagnostics err = message_text; assert err = 'FORBIDDEN', 'staff report got ' || err; end;
   perform public.cancel_order(o2, 'Test');
+  -- A bill can only be paid once nothing is still cooking
+  perform public.advance_order(o1, 'received');
+  perform public.advance_order(o1, 'preparing');
+  perform public.advance_order(o1, 'ready');
   perform public.record_payment(visit, 'cash');
   perform public.clock_in();
   perform public.clock_in();
