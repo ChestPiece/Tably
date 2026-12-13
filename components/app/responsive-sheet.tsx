@@ -43,7 +43,7 @@ export function RailSlot({ label }: { label: string }) {
   return <aside ref={set} aria-label={label} className="w-[400px] shrink-0 border-s bg-card empty:hidden max-xl:hidden" />;
 }
 
-const titleCls = "font-display text-title-2 leading-[1.15] font-semibold";
+const titleCls = "text-title-2 leading-[1.15]";
 const foot = "shrink-0 border-t px-5 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]";
 
 // Ctrl/Cmd+Enter presses the sheet's primary action (its submit button, or one marked data-primary).
@@ -93,7 +93,7 @@ export function ResponsiveSheet({ open, onOpenChange, title, description, childr
           className={cn("gap-0 bg-card p-0 data-[state=open]:duration-base sm:max-w-[720px]", grid && "sm:max-w-[min(1040px,calc(100vw-4rem))]")}
         >
           <SheetHeader className="gap-1 px-6 py-5 pe-16">
-            <SheetTitle className="text-xl leading-tight">{title}</SheetTitle>
+            <SheetTitle className="text-title-3 leading-tight">{title}</SheetTitle>
             {desc(SheetDescription)}
           </SheetHeader>
           <div className="relative min-h-0 flex-1 overflow-y-auto px-6 py-6">{children}</div>
@@ -144,7 +144,7 @@ function RailPanel({ onOpenChange, title, description, footer, children }: Pick<
     >
       <header className="flex shrink-0 items-start gap-3 border-b px-6 py-4">
         <div className="min-w-0 flex-1">
-          <h2 className="truncate text-lg leading-tight font-semibold">{title}</h2>
+          <h2 className="truncate text-title-3 leading-tight heading">{title}</h2>
           {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
         </div>
         <Button variant="ghost" size="icon-sm" className="-me-2 text-muted-foreground" onClick={() => onOpenChange(false)} aria-label={t("close")}>

@@ -25,9 +25,9 @@ export function OrdersTable({ orders, empty = "noOrders", onOpen, selected }: { 
             <th className={th}>{t("table")}</th>
             <th className={`${th} ${opt}`}>{t("guest")}</th>
             <th className={th}>{t("colStatus")}</th>
-            <th className={`${th} ${opt} text-end`}>{t("colItems")}</th>
+            <th className={cn(th, opt, "text-end")}>{t("colItems")}</th>
             <th className={`${th} ${opt}`}>{t("colPlaced")}</th>
-            <th className={`${th} text-end`}>{t("colTotal")}</th>
+            <th className={cn(th, "text-end")}>{t("colTotal")}</th>
           </tr>
         </thead>
         <tbody>
@@ -39,13 +39,13 @@ export function OrdersTable({ orders, empty = "noOrders", onOpen, selected }: { 
                     type="button"
                     aria-current={selected === o.id || undefined}
                     onClick={() => onOpen(o.id)}
-                    className="font-display text-lg leading-none font-semibold outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset"
+                    className="font-display text-body-l leading-none font-semibold outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset"
                   >
                     {tableLabel(lang, o.table_number)}
                     <span className="sr-only"> · {t("orderNo")} {o.number}</span>
                   </button>
                 ) : (
-                  <span className="font-display text-lg leading-none font-semibold">{tableLabel(lang, o.table_number)}</span>
+                  <span className="font-display text-body-l leading-none font-semibold">{tableLabel(lang, o.table_number)}</span>
                 )}
               </td>
               <td className={`${td} ${opt} max-w-40 truncate`}>{o.guest_name ?? `${t("guest")} ${o.guest_seq}`}</td>
@@ -53,8 +53,8 @@ export function OrdersTable({ orders, empty = "noOrders", onOpen, selected }: { 
                 <StatusTag status={o.status} />
               </td>
               <td className={`${td} ${opt} text-end tabular-nums`}>{o.order_lines.reduce((n, l) => n + l.quantity, 0)}</td>
-              <td className={`${td} ${opt} whitespace-nowrap tabular-nums`}>{clock.format(new Date(o.created_at))}</td>
-              <td className={`${td} text-end whitespace-nowrap tabular-nums`}>{money(o.total_fils)}</td>
+              <td className={`${td} ${opt} whitespace-nowrap font-mono`}>{clock.format(new Date(o.created_at))}</td>
+              <td className={`${td} text-end whitespace-nowrap font-mono`}>{money(o.total_fils)}</td>
             </tr>
           ))}
         </tbody>

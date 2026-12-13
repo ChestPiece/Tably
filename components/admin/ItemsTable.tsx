@@ -19,9 +19,9 @@ const th = "border-b pe-5 pb-3 text-start text-sm font-medium whitespace-nowrap 
 const td = "border-b py-2.5 pe-5 align-middle first:ps-3 last:pe-3";
 const opt = "max-[900px]:hidden";
 
-// Arch thumb, or an empty arch so rows keep their rhythm.
+// Dish photo, or an empty box so rows keep their rhythm.
 const Thumb = ({ src }: { src: string | null }) =>
-  src ? <Arch src={src} alt="" width={36} height={44} /> : <span aria-hidden className="block h-11 w-9 shrink-0 rounded-lg bg-muted" />;
+  src ? <Arch src={src} alt="" width={36} height={44} /> : <span aria-hidden className="block h-11 w-9 shrink-0 rounded-sm bg-muted" />;
 
 export function ItemsTable({ items, busyId, selected, catName, onEdit, onToggle }: Props) {
   const { t } = useLang();
@@ -44,7 +44,7 @@ export function ItemsTable({ items, busyId, selected, catName, onEdit, onToggle 
   const toggle = (i: MenuItem) => (
     <Switch className="relative z-10" checked={i.available} disabled={busyId === i.id} onCheckedChange={() => onToggle(i)} aria-label={`${name(i)} ${t("availableSuffix")}`} />
   );
-  const price = (i: MenuItem) => <span className="whitespace-nowrap tabular-nums">{money(i.price_fils)}</span>;
+  const price = (i: MenuItem) => <span className="whitespace-nowrap">{money(i.price_fils)}</span>;
 
   return (
     <>

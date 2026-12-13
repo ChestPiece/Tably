@@ -10,6 +10,7 @@ import { errorText, useLang, type Key } from "@/lib/i18n";
 import { dishMargins, salesCostSeries, type CostOrder } from "@/lib/stats";
 import { cn } from "@/lib/utils";
 import type { AdminProps } from "./AdminApp";
+import { BOX } from "./OwnerHome";
 import { spanRange, useProfit, type Report } from "./use-profit";
 
 type Span = 1 | 7 | 30;
@@ -49,14 +50,13 @@ export function ProfitPage({ sb, onMenu }: Pick<AdminProps, "sb"> & { onMenu: ()
     ["pSales", "sales_fils", r ? t("pPaidTables").replace("{n}", String(r.paid_visits)) : undefined],
     ["pFood", "food_cost_fils", t("pFoodD")],
     ["pWages", "wages_fils", t("pWagesD")],
-    ["pProfit", "profit_fils", margin === null ? undefined : `${t("marginLabel")} ${margin}%`],
+    ["pProfit", "profit_fils", r?.missing_cost_lines ? t("pCostsMissing") : margin === null ? undefined : `${t("marginLabel")} ${margin}%`],
   ];
   // Costs going up is bad, sales/profit going up is good.
   const good = (k: keyof Report, d: number) => (k === "food_cost_fils" || k === "wages_fils" ? d < 0 : d > 0);
 
   return (
-    // From 1280px the page fits the screen: KPIs on top, chart and dish table share the rest and scroll inside.
-    <div className="@container flex flex-col gap-4 max-sm:gap-3 fit:min-h-0 fit:flex-1">
+    <div className="@container flex flex-col gap-4 max-sm:gap-3">
       <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2">
         <ToggleGroup type="single" variant="segmented" value={String(days)} onValueChange={(v) => v && setDays(Number(v) as Span)} aria-label={t("pRange")}>
           {SPANS.map(([d, k]) => (
@@ -75,21 +75,21 @@ export function ProfitPage({ sb, onMenu }: Pick<AdminProps, "sb"> & { onMenu: ()
         )}
       </div>
 
-      <dl className="grid shrink-0 grid-cols-2 rounded-2xl bg-card ring-1 ring-border @3xl:grid-cols-4" aria-busy={!r}>
+      <dl className="grid shrink-0 grid-cols-2 rounded-lg bg-card ring-1 ring-border @3xl:grid-cols-4" aria-busy={!r}>
         {cards.map(([label, k, note]) => {
           const v = r?.[k] ?? null;
           const d = v !== null && p ? v - p[k] : null;
           return (
-            <div key={k} className="flex min-w-0 flex-col border-border px-5 py-4 not-first:border-s @max-3xl:nth-3:border-s-0 @max-3xl:nth-[n+3]:border-t max-sm:px-4">
+            <div key={k} className="flex min-w-0 flex-col border-border px-5 py-4 not-first:border-s @max-3xl:odd:border-s-0 @max-3xl:nth-[n+3]:border-t max-sm:px-4">
               <dt className="order-2 mt-1.5 text-sm font-medium">{t(label)}</dt>
-              <dd className={`order-1 truncate font-display text-[clamp(20px,4cqi,30px)] leading-none font-semibold tracking-tight tabular-nums ${k === "profit_fils" && v !== null && v < 0 ? "text-destructive" : ""}`}>
+              <dd className={`order-1 truncate font-display text-[clamp(20px,4cqi,30px)] leading-none font-semibold tracking-tight ${k === "profit_fils" && v !== null && v < 0 ? "text-destructive" : ""}`}>
                 {v === null ? "-" : money(v)}
               </dd>
               <dd className="order-3 text-small text-muted-foreground">{note}</dd>
-              {d !== null && (
-                <dd className="order-4 text-small text-muted-foreground tabular-nums">
-                  <span className={d === 0 ? "" : good(k, d) ? "text-status-ready" : "text-destructive"}>
-                    {d > 0 ? "+" : d < 0 ? "−" : ""}
+              {!!d && (
+                <dd className="order-4 text-small text-muted-foreground">
+                  <span className={good(k, d) ? "text-status-ready" : "text-destructive"}>
+                    {d > 0 ? "+" : "−"}
                     {money(Math.abs(d))}
                   </span>{" "}
                   {t(days === 1 ? "vsYesterday" : "vsPrev")}
@@ -100,7 +100,7 @@ export function ProfitPage({ sb, onMenu }: Pick<AdminProps, "sb"> & { onMenu: ()
         })}
       </dl>
 
-      <div className="grid gap-4 max-sm:gap-3 fit:min-h-0 fit:flex-1 xl:grid-cols-2 2xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className="grid gap-4 max-sm:gap-3 xl:grid-cols-2 2xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <SalesCostChart orders={orders} days={days} />
         <DishMargins orders={orders} />
       </div>
@@ -108,8 +108,6 @@ export function ProfitPage({ sb, onMenu }: Pick<AdminProps, "sb"> & { onMenu: ()
     </div>
   );
 }
-
-const BOX = "flex min-h-0 flex-col rounded-2xl bg-card p-5 ring-1 ring-border max-sm:p-4";
 
 /** Bars, not lines: each bucket is its own total. Order value is what guests ordered, so it can differ from paid sales. */
 function SalesCostChart({ orders, days }: { orders: CostOrder[] | null; days: number }) {
@@ -139,9 +137,9 @@ function SalesCostChart({ orders, days }: { orders: CostOrder[] | null; days: nu
           ))}
         </div>
       </div>
-      <div className="relative min-h-0 flex-1" dir="ltr">
-        <ChartContainer config={config} className="aspect-[640/240] w-full fit:aspect-auto fit:h-full">
-          <BarChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -12 }} barGap={2} accessibilityLayer>
+      <div className="relative" dir="ltr">
+        <ChartContainer config={config} className="aspect-auto h-60 w-full sm:h-80">
+          <BarChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -12 }} barGap={2} accessibilityLayer aria-label={t("pChart")}>
             <CartesianGrid vertical={false} />
             <XAxis dataKey="key" tickLine={false} axisLine={false} tickMargin={8} minTickGap={12} tickFormatter={label} />
             <YAxis orientation="left" tickLine={false} axisLine={false} width={48} tickFormatter={(v: number) => compact.format(v / 10 ** digits)} />
@@ -154,7 +152,7 @@ function SalesCostChart({ orders, days }: { orders: CostOrder[] | null; days: nu
                     formatter={(v, n) => (
                       <span className="flex w-full justify-between gap-4">
                         <span className="text-muted-foreground">{config[n as "sales" | "cost"].label}</span>
-                        <b className="font-medium tabular-nums">{money(Number(v))}</b>
+                        <b className="font-medium">{money(Number(v))}</b>
                       </span>
                     )}
                   />
@@ -183,11 +181,11 @@ function DishMargins({ orders }: { orders: CostOrder[] | null }) {
       {orders !== null && rows.length === 0 ? (
         <p className="grid flex-1 place-items-center py-8 text-sm text-text-2">{t("pNoOrders")}</p>
       ) : (
-        <div className="relative min-h-0 flex-1 panel-scroll">
+        <div className="relative max-h-80 panel-scroll">
           <table className="w-full border-collapse text-sm">
             <thead>
               <tr>
-                <th className={th}>{t("pDish")}</th>
+                <th className={cn(th, "w-full")}>{t("pDish")}</th>
                 <th className={cn(th, "ps-3 text-end")}>{t("pSold")}</th>
                 <th className={cn(th, "ps-3 text-end")}>{t("pOrderValue")}</th>
                 <th className={cn(th, "ps-3 text-end")}>{t("marginLabel")}</th>
@@ -198,10 +196,10 @@ function DishMargins({ orders }: { orders: CostOrder[] | null }) {
                 const pct = d.missing || !d.sales ? null : Math.round(((d.sales - d.cost) / d.sales) * 100);
                 return (
                   <tr key={d.name} className="border-b last:border-b-0">
-                    <td className="max-w-0 truncate py-2">{d.name}</td>
+                    <td className="min-w-28 py-2 break-words">{d.name}</td>
                     <td className="py-2 ps-3 text-end tabular-nums">{d.qty}</td>
-                    <td className="py-2 ps-3 text-end whitespace-nowrap tabular-nums">{money(d.sales)}</td>
-                    <td className={cn("py-2 ps-3 text-end whitespace-nowrap tabular-nums", pct === null ? "text-muted-foreground" : pct < 0 && "text-destructive")}>
+                    <td className="py-2 ps-3 text-end font-mono whitespace-nowrap">{money(d.sales)}</td>
+                    <td className={cn("py-2 ps-3 text-end font-mono whitespace-nowrap", pct === null ? "text-muted-foreground" : pct < 0 && "text-destructive")}>
                       {pct === null ? <span title={t("pNoCost")}>-<span className="sr-only">{t("pNoCost")}</span></span> : `${pct}%`}
                     </td>
                   </tr>

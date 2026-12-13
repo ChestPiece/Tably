@@ -42,14 +42,15 @@ export function CallsTray({ requests, lang, onCall, now, busy, fresh, rewardList
               className={cn(
                 "flex shrink-0 items-center gap-3 rounded-md border bg-background py-1.5 ps-4 pe-1.5 text-sm whitespace-nowrap animate-in fade-in",
                 fresh?.has(r.id) && "bg-muted",
-                nudged && "border-[var(--status-cooking)] bg-[color-mix(in_oklch,var(--status-cooking)_14%,var(--background))]",
+                nudged && "border-order bg-[color-mix(in_oklab,var(--order)_7%,var(--background))]",
               )}
             >
-              <b className="font-mono text-xl leading-none font-semibold">{tableLabel(lang, r.table_number)}</b>
+              <b className="font-mono text-title-3 leading-none font-semibold">{tableLabel(lang, r.table_number)}</b>
               <span>
                 {unhappy ? tr(lang, "unhappyGuest").replace("{r}", String(r.rating ?? "")) : tr(lang, bill ? "wantsBill" : "needsWaiter")}
                 {bill && r.pay_method && <> · {tr(lang, "payWith").replace("{m}", tr(lang, r.pay_method).toLowerCase())}</>}
               </span>
+              {nudged && !unhappy && <span className="font-medium text-order-text">{tr(lang, "nudgedTag")}</span>}
               <time className={cn("font-mono text-sm", nudged ? "font-medium" : "text-muted-foreground")}>
                 {formatAge(Math.max(0, now - new Date(r.created_at).getTime()), lang)}
               </time>

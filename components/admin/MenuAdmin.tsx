@@ -75,7 +75,7 @@ export function MenuAdmin({ sb, mutate, run, restaurant, categories, menu, editi
             {cats.map((c) => (
               <SelectItem key={c.id} value={c.id}>
                 {c.label}
-                <span className="text-muted-foreground tabular-nums">{c.n}</span>
+                <span className="text-text-2 tabular-nums">{c.n}</span>
               </SelectItem>
             ))}
           </SelectContent>
@@ -91,7 +91,7 @@ export function MenuAdmin({ sb, mutate, run, restaurant, categories, menu, editi
           {cats.map((c) => (
             <ToggleGroupItem key={c.id} value={c.id} className="h-9 px-4 whitespace-nowrap">
               {c.label}
-              <span className="ms-1.5 text-muted-foreground tabular-nums">{c.n}</span>
+              <span className="ms-1.5 text-text-2 tabular-nums">{c.n}</span>
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
@@ -157,30 +157,27 @@ function CategoryRow({ c, used, sb, mutate, run }: AdminProps & { c: Category; u
   const [saving, setSaving] = useState(false);
   // Save on Enter or blur, only when the value changed.
   // An empty value or a failed save puts the stored name back in the field.
-  const save = async (el: HTMLInputElement, col: "name" | "name_ar") => {
+  const save = async (el: HTMLInputElement) => {
     const v = el.value.trim();
-    if (!v) el.value = c[col];
-    if (!v || v === c[col]) return;
+    if (!v) el.value = c.name;
+    if (!v || v === c.name) return;
     setSaving(true);
-    const ok = await mutate(() => sb.from("categories").update({ [col]: v }).eq("id", c.id), t("categorySaved"));
-    if (!ok) el.value = c[col];
+    const ok = await mutate(() => sb.from("categories").update({ name: v }).eq("id", c.id), t("categorySaved"));
+    if (!ok) el.value = c.name;
     setSaving(false);
   };
-  const input = (col: "name" | "name_ar", label: string) => (
-    <Input
-      aria-label={label}
-      size="sm"
-      maxLength={60}
-      defaultValue={c[col]}
-      onBlur={(e) => save(e.currentTarget, col)}
-      onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-    />
-  );
   return (
     <div className="flex flex-col gap-1">
     <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
       <div className="grid flex-1">
-        {input("name", t("catNameEn"))}
+        <Input
+          aria-label={t("catNameEn")}
+          size="sm"
+          maxLength={60}
+          defaultValue={c.name}
+          onBlur={(e) => save(e.currentTarget)}
+          onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+        />
       </div>
       <div className="flex items-center justify-end gap-1">
         {saving && <Loader2 aria-hidden className="size-4 animate-spin text-muted-foreground" />}

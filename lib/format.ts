@@ -21,6 +21,15 @@ export const formatClock = (iso: string | null, lang: Lang, tz: string) =>
     ? cached(`c|${lang}|${tz}`, () => new Intl.DateTimeFormat("en-AE", { hour: "numeric", minute: "2-digit", timeZone: tz })).format(new Date(iso))
     : "";
 
+const dayFormat = (tz: string) => cached(`d|${tz}`, () => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: tz }));
+
+/** "4 Dec, 5:21 PM" in the venue's zone. */
+export const formatDateTime = (iso: string, lang: Lang, tz: string) => `${dayFormat(tz).format(new Date(iso))}, ${formatClock(iso, lang, tz)}`;
+
+/** Clock for today, formatDateTime for another day. */
+export const formatSince = (iso: string, lang: Lang, tz: string, now = Date.now()) =>
+  dayFormat(tz).format(new Date(iso)) === dayFormat(tz).format(now) ? formatClock(iso, lang, tz) : formatDateTime(iso, lang, tz);
+
 /** Integer minor units -> "AED 81.00" (bare -> number only). */
 export const formatMoney = (minor: number, lang: Lang, currency: string, opts: { bare?: boolean } = {}) => {
   const digits = currencyDigits(currency);
@@ -44,14 +53,16 @@ export function formatAge(ms: number, lang: Lang) {
   const m = (n: number) => nf.format(n) + "m";
   if (mins < 1) return "<1m";
   if (mins < 60) return m(mins);
+  const hours = Math.floor(mins / 60);
+  if (hours >= 24) return `${nf.format(Math.floor(hours / 24))}d ${hours % 24}h`;
   const mm = numberFormat(locale(lang), { minimumIntegerDigits: 2 }).format(mins % 60);
-  return `${nf.format(Math.floor(mins / 60))}h ${mm}m`;
+  return `${nf.format(hours)}h ${mm}m`;
 }
 
 const latinDigits = (s: string) => s.replace(",", ".");
 
 /** Largest price the editor accepts, in minor units (matches the DB check). */
-export const MAX_MINOR = 1_000_000;
+export const MAX_MINOR = 10_000_000;
 
 /** "12.5" -> integer minor units for a currency with `digits` decimals; null when not a valid price. */
 export const parseMinor = (input: string, digits: number) => {

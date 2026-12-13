@@ -14,7 +14,7 @@ export function Footer() {
             <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}><span style={{ fontWeight: 700 }}>Legal</span><a href="/terms" style={{ color: "#C9C9C3", textDecoration: "none" }}>Terms</a><a href="/privacy" style={{ color: "#C9C9C3", textDecoration: "none" }}>Privacy</a></div>
           </div>
         </div>
-        <div style={{ display: "flex", alignItems: "center", gap: "clamp(12px, 2.4cqi, 36px)" }}><svg viewBox="0 0 40 40" style={{ width: "clamp(56px, 13cqi, 190px)", height: "auto", flex: "none" }} aria-hidden="true"><rect x="3" y="3" width="34" height="34" rx="10" fill="none" stroke="#F4F4F2" strokeWidth="5" /><circle cx="20" cy="20" r="7.5" fill="#F2542D" /></svg><span style={{ fontSize: "clamp(84px, 21cqi, 300px)", fontWeight: 800, letterSpacing: "-0.06em", lineHeight: 0.8 }}>tably</span></div>
+        <div style={{ display: "flex", alignItems: "center", gap: "clamp(12px, 2.4cqi, 36px)" }}><svg viewBox="0 0 40 40" style={{ width: "clamp(32px, 13cqi, 190px)", height: "auto", flex: "none" }} aria-hidden="true"><rect x="3" y="3" width="34" height="34" rx="10" fill="none" stroke="#F4F4F2" strokeWidth="5" /><circle cx="20" cy="20" r="7.5" fill="#F2542D" /></svg><span style={{ fontSize: "clamp(48px, 21cqi, 300px)", fontWeight: 800, letterSpacing: "-0.06em", lineHeight: 0.8 }}>tably</span></div>
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: "13px", color: "#A8A8A2" }}><span>© 2026 Tably</span></div>
       </div>
     </footer>

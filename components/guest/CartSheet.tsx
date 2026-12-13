@@ -60,7 +60,7 @@ export function CartSheet({
           </Button>
           <Button className="min-w-0 justify-between min-[480px]:flex-1" disabled={blocked} onClick={onSend}>
             <span className="truncate">{busy ? t("sending") : locked ? t("retrySafe") : t("placeOrder")}</span>
-            <span className="tabular-nums">{money(total)}</span>
+            <span>{money(total)}</span>
           </Button>
         </div>
       }
@@ -78,9 +78,9 @@ export function CartSheet({
                 <li key={l.key} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 border-b py-4">
                   <div className="col-span-2 min-w-0">
                     <p className="flex items-baseline-last gap-2">
-                      <b className="min-w-0 font-display text-lg leading-[1.2] font-semibold">{item ? item.name : "-"}</b>
+                      <b className="min-w-0 text-body-l leading-[1.2] font-semibold">{item ? item.name : "-"}</b>
                       <span aria-hidden className="leader" />
-                      <span className="font-medium whitespace-nowrap tabular-nums">{money(l.unit * l.quantity)}</span>
+                      <span className="font-medium whitespace-nowrap">{money(l.unit * l.quantity)}</span>
                     </p>
                     {extras.length > 0 && <small className="text-sm text-text-2">{extras.join(", ")}</small>}
                   </div>
@@ -91,7 +91,7 @@ export function CartSheet({
                       <div className="justify-self-start">
                         <QuantityStepper value={l.quantity} min={1} max={20} onChange={(q) => setQty(l.key, q)} labels={{ decrease: t("decrease"), increase: t("increase") }} />
                       </div>
-                      <Button variant="link" size="xs" className="justify-self-end" onClick={() => setQty(l.key, 0)}>
+                      <Button variant="link" size="xs" className="min-h-12 justify-self-end" onClick={() => setQty(l.key, 0)}>
                         {t("remove")}
                       </Button>
                     </>
@@ -106,10 +106,10 @@ export function CartSheet({
               <div className="min-w-0 flex-1">
                 <p className="text-sm text-text-2">{t("completeMeal")}</p>
                 <p className="truncate font-medium">
-                  {suggestion.name} <span className="font-normal text-text-2 tabular-nums">· {money(suggestion.price_fils)}</span>
+                  {suggestion.name} <span className="font-normal text-text-2">· {money(suggestion.price_fils)}</span>
                 </p>
               </div>
-              <Button variant="secondary" size="xs" onClick={() => onSuggest(suggestion)} aria-label={`${t("add")} ${suggestion.name}`}>
+              <Button variant="secondary" className="px-4" onClick={() => onSuggest(suggestion)} aria-label={`${t("add")} ${suggestion.name}`}>
                 {t("add")}
               </Button>
             </div>
@@ -122,7 +122,7 @@ export function CartSheet({
 
           <div className="mt-5 flex items-baseline justify-between border-t-[3px] border-double border-foreground pt-3">
             <span className="font-medium">{t("total")}</span>
-            <span className="text-lg font-semibold tabular-nums">{money(total)}</span>
+            <span className="text-body-l font-semibold">{money(total)}</span>
           </div>
           <p className="mt-1 text-sm text-text-2">{t("payAfter")}</p>
         </>

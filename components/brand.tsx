@@ -17,7 +17,7 @@ export function BrandMark({ className, variant }: { className?: string; variant?
 export function BrandLockup({ size = "md", className }: { size?: "sm" | "md"; className?: string }) {
   const sm = size === "sm";
   return (
-    <span className={cn("inline-flex items-center gap-2.5 leading-none font-extrabold tracking-[-0.045em] whitespace-nowrap text-foreground", sm ? "text-xl" : "text-[27px]", className)}>
+    <span className={cn("inline-flex items-center gap-2.5 leading-none font-extrabold tracking-[-0.045em] whitespace-nowrap text-foreground", sm ? "text-title-3" : "text-[27px]", className)}>
       <BrandMark className={sm ? "size-6" : "size-[30px]"} />
       tably
     </span>
@@ -28,14 +28,14 @@ export function BrandLockup({ size = "md", className }: { size?: "sm" | "md"; cl
 export function VenueMark({ name, logo, className }: { name: string; logo?: string | null; className?: string }) {
   if (logo) {
     return (
-      <span className={cn("relative size-16 shrink-0 overflow-hidden rounded-full bg-card ring-1 ring-border", className)}>
+      <span className={cn("relative block size-16 shrink-0 overflow-hidden rounded-full bg-card ring-1 ring-border", className)}>
         <Image src={logo} alt="" fill sizes="128px" className="object-cover" />
       </span>
     );
   }
   const initial = Array.from(name.trim())[0]?.toUpperCase() ?? "";
   return (
-    <span aria-hidden className={cn("grid size-16 shrink-0 place-items-center rounded-full bg-primary font-display text-3xl font-semibold text-primary-foreground", className)}>
+    <span aria-hidden className={cn("grid size-16 shrink-0 place-items-center rounded-full bg-primary font-display text-title-1 font-semibold text-primary-foreground", className)}>
       {initial}
     </span>
   );

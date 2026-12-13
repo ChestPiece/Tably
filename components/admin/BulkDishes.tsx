@@ -12,12 +12,12 @@ import type { Category } from "@/lib/types";
 import { useVenue } from "@/lib/venue";
 import type { AdminProps } from "./AdminApp";
 
-type Row = DishDraft & { key: string; name_ar: string };
-type Col = "name" | "name_ar" | "price" | "cost" | "category";
+type Row = DishDraft & { key: string };
+type Col = "name" | "price" | "cost" | "category";
 const START = 8;
 
-const blank = (category: string): Row => ({ key: crypto.randomUUID(), name: "", name_ar: "", price: "", cost: "", category });
-const filled = (r: Row) => !!(r.name.trim() || r.price.trim() || r.cost.trim() || r.name_ar.trim());
+const blank = (category: string): Row => ({ key: crypto.randomUUID(), name: "", price: "", cost: "", category });
+const filled = (r: Row) => !!(r.name.trim() || r.price.trim() || r.cost.trim());
 
 // Many dishes at once: type into a grid, or paste a list / spreadsheet rows. Photos and
 // sizes are added per dish later in the normal editor.
@@ -101,7 +101,7 @@ export function BulkDishes({ sb, mutate, rid, open, onClose, categories, startPo
         restaurant_id: rid,
         category_id: byName.get(r.category.trim().toLowerCase()) ?? categories[0].id,
         name: r.name.trim(),
-        name_ar: r.name_ar.trim(),
+        name_ar: "",
         price_fils: parseMinor(r.price, digits)!,
         position: startPosition + i,
       }));
@@ -114,8 +114,8 @@ export function BulkDishes({ sb, mutate, rid, open, onClose, categories, startPo
     if (ok) close();
   }
 
-  const label: Record<Col, string> = { name: t("nameEn"), name_ar: t("nameAr"), price: t("price"), cost: t("costShort"), category: t("categoryLabel") };
-  const widths: Record<Col, string> = { name: "minmax(10rem,2fr)", name_ar: "minmax(9rem,1.5fr)", price: "7rem", cost: "7rem", category: "minmax(8rem,1fr)" };
+  const label: Record<Col, string> = { name: t("nameEn"), price: t("price"), cost: t("costShort"), category: t("categoryLabel") };
+  const widths: Record<Col, string> = { name: "minmax(10rem,2fr)", price: "7rem", cost: "7rem", category: "minmax(8rem,1fr)" };
   const grid = { gridTemplateColumns: `${cols.map((c) => widths[c]).join(" ")} 2.5rem` };
 
   return (
@@ -183,7 +183,6 @@ export function BulkDishes({ sb, mutate, rid, open, onClose, categories, startPo
                           inputMode={c === "price" || c === "cost" ? "decimal" : undefined}
                           list={c === "category" ? "bd-cats" : undefined}
                           maxLength={c === "price" || c === "cost" ? 12 : 80}
-                          className={c === "price" || c === "cost" ? "tabular-nums" : undefined}
                           onChange={(e) => edit(i, c, e.target.value)}
                           onPaste={c === "name" ? onCellPaste(i) : undefined}
                           onKeyDown={onKey(i, c)}

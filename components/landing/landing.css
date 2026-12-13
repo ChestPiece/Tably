@@ -1,16 +1,187 @@
-/* Landing motion. Off unless the visitor allows motion; .motion is added by LandingMotion. */
+/* Landing styles and motion. Motion is off unless the visitor allows it. */
+/* Two rhythms: --section between sections, --section-lg around the kitchen and Start. cqi resolves where they are used. */
+.tl { --section: clamp(72px, 8cqi, 112px); --section-lg: clamp(96px, 11cqi, 160px); }
+/* Keeps anchors and keyboard focus clear of the sticky bar. */
+html:has(.tl) { scroll-padding-top: 72px; }
 .tl a:hover { opacity: 0.88; }
-.tl a:focus-visible, .tl summary:focus-visible { outline: 3px solid #151515; outline-offset: 3px; border-radius: 6px; }
+.tl a:focus-visible, .tl button:focus-visible, .tl summary:focus-visible { outline: 3px solid #151515; outline-offset: 3px; border-radius: 6px; }
 .tl details > summary::-webkit-details-marker { display: none; }
 .tl details[open] > summary > span[aria-hidden] { rotate: 45deg; }
 
+/* Layout that changes with width. Queries read the .tl container, so they follow the page, not the screen. */
+.tl .nav { position: sticky; top: 12px; z-index: 10; margin: 12px auto 0; max-width: 1180px; width: calc(100% - 24px); box-sizing: border-box; border-radius: 16px; background: rgb(244 244 242 / 0.72); border: 1px solid rgb(21 21 21 / 0.08); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.7), 0 10px 30px -12px rgb(21 21 21 / 0.18); -webkit-backdrop-filter: blur(16px) saturate(160%); backdrop-filter: blur(16px) saturate(160%); }
+.tl .nav > div { height: 64px !important; padding: 0 clamp(14px, 2cqi, 24px) !important; }
+.tl .nav-wide a { position: relative; padding: 6px 0; }
+.tl .nav-wide a::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; border-radius: 2px; background: #F2542D; scale: 0 1; transition: scale 0.25s var(--ease-out, ease-out); }
+.tl .nav-wide a:hover { color: #151515 !important; }
+.tl .nav-wide a:hover::after, .tl .nav-wide a:focus-visible::after { scale: 1 1; }
+@media (prefers-reduced-transparency: reduce) { .tl .nav { background: #F4F4F2; } }
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .tl .nav { animation: nav-lift linear both; animation-timeline: scroll(); animation-range: 0 120px; }
+  }
+}
+@keyframes nav-lift { from { max-width: 1240px; box-shadow: none; background: rgb(244 244 242 / 0); border-color: transparent; } }
+.tl .nav-wide { display: flex; gap: 32px; font-size: 15px; white-space: nowrap; }
+.tl .nav-toggle, .tl .nav-close { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; color: #151515; cursor: pointer; }
+.tl .nav-toggle { display: none; margin-right: -10px; }
+.tl .nav-menu { position: fixed; inset: 0 0 auto; width: 100%; max-width: none; max-height: 100dvh; margin: 0; border: 0; overflow-y: auto; box-sizing: border-box; padding: 14px 20px 24px; background: #F4F4F2; color: #151515; border-radius: 0 0 28px 28px; }
+.tl .nav-menu::backdrop { background: rgb(21 21 21 / 0.5); }
+.tl .nav-close { margin: 0 -10px 0 auto; }
+.tl .nav-menu nav { display: flex; flex-direction: column; }
+.tl .nav-menu a { display: flex; align-items: center; min-height: 52px; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; color: #151515; text-decoration: none; border-bottom: 1px solid #DAD9D3; }
+.tl .nav-menu .nav-menu-start { justify-content: center; margin-top: 20px; border: 0; border-radius: 10px; background: #F2542D; font-size: 16px; letter-spacing: 0; }
+
+/* Hero: copy and phone share the top row, the table photo runs wider than the text below them. */
+.tl .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 26px; border-radius: 10px; font-size: 16px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+.tl .hero { --phone: clamp(196px, 21.5cqi, 312px); position: relative; max-width: 1240px; margin: 0 auto; box-sizing: border-box; padding: 40px clamp(20px, 5cqi, 64px) 120px; }
+.tl .hero-copy { display: flex; flex-direction: column; gap: 28px; padding-right: calc(var(--phone) + 32px); }
+.tl .hero-title { margin: 0; font-size: clamp(44px, 6.8cqi, 100px); font-weight: 800; line-height: 0.94; letter-spacing: -0.05em; text-wrap: balance; }
+.tl .hero-stage { position: relative; height: clamp(360px, 38cqi, 560px); margin-top: 48px; }
+.tl .hero-photo { position: absolute; inset-block: 0; left: 50%; width: min(100cqi - 40px, 1360px); translate: -50% 0; border-radius: 32px; overflow: hidden; background: #2A2A28; }
+.tl .hero-photo img { object-fit: cover; object-position: 50% 0; }
+.tl .hero-phone { position: absolute; z-index: 1; top: 32px; right: clamp(20px, 5cqi, 64px); width: var(--phone); }
+.tl .hero-card { position: absolute; left: 33%; top: 16%; width: clamp(120px, 13cqi, 176px); box-sizing: border-box; padding: 16px; display: flex; flex-direction: column; align-items: center; gap: 12px; border-radius: 16px; background: #FDFDFC; box-shadow: 0 24px 40px -16px rgb(20 18 14 / 0.6); rotate: -5deg; }
+.tl .hero-line { position: absolute; left: 46%; width: calc(54% - var(--phone) + 8px); top: 17%; height: 24%; overflow: visible; }
+.tl .hero-ticket { position: absolute; z-index: 2; right: calc(var(--phone) - 72px); bottom: -40px; width: clamp(216px, 19cqi, 264px); box-sizing: border-box; padding: 20px; display: flex; flex-direction: column; gap: 14px; border-radius: 16px; background: #151515; color: #F4F4F2; border-top: 6px solid #F2542D; box-shadow: 0 28px 48px -18px rgb(20 18 14 / 0.6); rotate: 2deg; }
+
+.tl .phones { display: flex; justify-content: center; gap: 28px; padding: 8px 0 24px; }
+.tl .phones > * { flex: 0 1 250px; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.tl .phone-side { margin-top: 40px; }
+.tl .phone-caption { font-size: 14px; }
+.tl .board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 0.9fr); gap: 16px; }
+/* Runs out to the hero photo's right edge. Keeps the photo's own ratio, so the overlays stay on the photographed phone. */
+.tl .scan-scene { flex: 1 1 420px; min-width: 0; position: relative; aspect-ratio: 1800 / 1292; margin-right: calc((min(100cqi, 1240px) - 2 * clamp(20px, 5cqi, 64px) - min(100cqi - 40px, 1360px)) / 2); border-radius: 28px; overflow: hidden; background: #2A2A28; }
+.tl .scan-card { position: absolute; left: 5%; bottom: 7%; width: clamp(104px, 25%, 176px); padding: 14px; border-radius: 16px; }
+.tl .scan-pill { position: absolute; left: 62.5%; top: 12%; translate: -50% 0; }
+.tl .served-scene { flex: 1.4 1 420px; min-width: 0; position: relative; aspect-ratio: 5 / 4; border-radius: 28px; overflow: hidden; background: #2A2A28; }
+.tl .served-scene img { object-fit: cover; object-position: 32% 50%; }
+.tl .served-phone { top: 50%; translate: 0 -50%; width: 35%; }
+
+/* Owner: the floor map leads, two cards follow. Scoped to .floor: .t1 to .t7 are also tickets on the kitchen board. */
+.tl .owner-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px; }
+.tl .floor { flex: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(100px, 1fr); gap: 10px; }
+.tl .table { min-width: 0; box-sizing: border-box; padding: 12px; display: flex; flex-direction: column; justify-content: space-between; border: 1.5px solid; border-radius: 16px; }
+.tl .table-name { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; line-height: 1; }
+.tl .table-state { font-size: 12px; font-weight: 600; line-height: 1.2; }
+.tl .floor .t1 { grid-area: 1 / 1; }
+.tl .floor .t2 { grid-area: 1 / 2 / auto / span 2; }
+.tl .floor .t3 { grid-area: 1 / 4; }
+.tl .floor .t4 { grid-area: 2 / 1; }
+.tl .floor .t5 { grid-area: 2 / 4 / span 2 / auto; }
+.tl .floor .t6 { grid-area: 3 / 1; }
+.tl .floor .t7 { grid-area: 2 / 2 / span 2 / span 2; padding: 20px; }
+.tl .floor .t7 .table-name { font-size: 48px; letter-spacing: -0.04em; }
+.tl .floor .t7 .table-state { font-size: 17px; }
+.tl .floor .t8 { grid-area: 4 / 1; }
+.tl .floor .t9 { grid-area: 4 / 2; }
+.tl .floor-kitchen { grid-area: 4 / 3 / auto / span 2; display: grid; place-items: center; border: 1.5px dashed #3A3A38; border-radius: 16px; font-size: 12px; font-weight: 600; color: #A8A8A2; }
+
+/* Start: the order line runs into the card. The line reaches under the card's round corner. */
+.tl .start-line { position: relative; height: calc(var(--section-lg) - 32px); margin-left: clamp(7px, 1.4cqi, 20px); }
+.tl .start-line .spine { position: absolute; left: 0; top: 10px; bottom: -24px; width: 3px; background: #F2542D; }
+.tl .start-node { position: absolute; left: -8.5px; top: 0; width: 20px; height: 20px; box-sizing: border-box; border: 3px solid #F2542D; border-radius: 99px; background: #F4F4F2; }
+
+/* Brands: three equal cards. Each phone fades out at the card's foot instead of a hard crop. */
+.tl .venues { max-width: 1240px; margin: 0 auto; box-sizing: border-box; padding: 0 clamp(20px, 5cqi, 64px); display: grid; grid-template-columns: 1.5fr 1fr 1fr; align-items: stretch; gap: 16px; }
+.tl .venue { min-width: 0; padding: 28px clamp(14px, 2.2cqi, 28px) 0; display: flex; flex-direction: column; gap: 24px; border-radius: 28px; overflow: hidden; }
+.tl .venue-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 8px; color: #F4F4F2; }
+.tl .venue-name { font-size: clamp(17px, 1.6cqi, 22px); font-weight: 700; letter-spacing: -0.01em; }
+.tl .venue-phone { margin: auto auto 0; width: 100%; aspect-ratio: 1 / 1.1; overflow: hidden; -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
+.tl section[id] { scroll-margin-top: 96px; }
+.tl .venue:first-child .venue-name { font-size: clamp(26px, 2.6cqi, 38px); font-weight: 800; letter-spacing: -0.03em; }
+.tl .venue:first-child .venue-phone { width: 88%; }
+/* What a stop means for the owner. */
+.tl .for-you { margin: 0; max-width: 48ch; padding-top: 16px; border-top: 1px solid #DAD9D3; font-size: 15px; line-height: 1.5; }
+.tl .kitchen-card .for-you { border-color: #3A3A38; }
+.tl .kitchen-card { display: flex; flex-direction: column; gap: 40px; padding: clamp(24px, 4cqi, 56px); border-radius: 32px; background: #151515; color: #F4F4F2; }
+.tl .t7 { position: relative; z-index: 1; }
+
+@container (max-width: 1080px) {
+  .tl .board { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 16px; }
+}
+@container (max-width: 859px) {
+  .tl .owner-grid { grid-template-columns: minmax(0, 1fr); }
+  .tl .nav-wide, .tl .nav-login { display: none; }
+  .tl .nav-toggle { display: grid; }
+}
+@container (max-width: 680px) {
+  /* Phones: the copy first, then one photo with one large phone and its ticket. */
+  .tl .hero { --phone: clamp(176px, 56cqi, 280px); padding: 24px 20px 80px; }
+  .tl .hero-copy { gap: 22px; padding-right: 0; }
+  .tl .hero-stage { margin-top: 36px; height: calc(var(--phone) * 2.061 + 300px); }
+  .tl .hero-photo { border-radius: 28px; }
+  .tl .hero-photo img { object-position: 29% 0; }
+  .tl .hero-phone { top: auto; bottom: 206px; right: 32px; }
+  .tl .hero-card, .tl .hero-line { display: none; }
+  .tl .venues { grid-template-columns: 1fr 1fr; gap: 12px; }
+  .tl .venue { padding-top: 20px; gap: 16px; }
+  .tl .venue:first-child { grid-column: 1 / -1; padding-top: 28px; gap: 24px; }
+  .tl .venue:last-child .venue-phone { aspect-ratio: 1 / 1.27; }
+  .tl .hero-ticket { right: auto; left: 12px; bottom: -44px; width: 196px; padding: 14px 16px; gap: 10px; }
+}
+@container (max-width: 600px) {
+  /* Three phones fan out behind the one that sends, so all three show without side scroll. */
+  .tl .phones { gap: 0; }
+  .tl .phones > .phone-main { flex: 0 0 54%; position: relative; z-index: 1; margin: 0 -17%; }
+  .tl .phones > .phone-side { flex: 0 0 40%; }
+  .tl .phone-side .phone-caption { align-self: flex-start; max-width: 55%; font-size: 13px; line-height: 1.3; }
+  .tl .phone-side:last-child .phone-caption { align-self: flex-end; text-align: right; }
+  .tl .board { grid-template-columns: minmax(0, 1fr); }
+  .tl .floor { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 92px; }
+  .tl .floor .table { grid-area: auto; padding: 12px; }
+  .tl .floor .t7 .table-name { font-size: 20px; letter-spacing: -0.02em; }
+  .tl .floor .t7 .table-state { font-size: 12px; }
+  .tl .floor-kitchen { display: none; }
+  /* A taller crop, so the card and the pill both fit beside the photographed phone. */
+  .tl .scan-scene { aspect-ratio: 4 / 5; }
+  .tl .scan-scene img { object-fit: cover; object-position: 58% 50%; }
+  .tl .scan-pill { left: 66%; }
+  .tl .scan-card { left: 5%; bottom: 5%; width: 120px; padding: 12px; border-radius: 12px; }
+  .tl .served-scene { aspect-ratio: 4 / 5; }
+  .tl .served-scene img { object-position: 40% 50%; }
+  .tl .served-phone { width: 50%; }
+}
+@container (max-width: 300px) {
+  .tl .nav-start { display: none; }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .tl details > summary > span[aria-hidden] { transition: rotate 0.2s var(--ease-out); }
-  .tl.motion .reveal:not(.in) { opacity: 0; translate: 0 28px; }
-  .tl.motion .reveal { transition: opacity 0.7s var(--ease-out), translate 0.7s var(--ease-out); }
-  .tl.motion .spine:not(.in) { scale: 1 0; }
-  .tl.motion .spine { transform-origin: top; transition: scale 0.9s var(--ease-out); }
-  /* The hero order line: dots move along it, table to phone to kitchen. */
-  .tl .order-line path { animation: order-flow 1.4s linear infinite; }
+  .tl .nav-menu { transition: translate 0.2s var(--ease-out); }
+  @starting-style { .tl .nav-menu:popover-open { translate: 0 -16px; } }
+  /* Hero entrance, once, in CSS so it starts with the first paint: table, phone, line, ticket. Copy never waits. */
+  .tl .hero-photo img { animation: hero-settle 0.9s var(--ease-out) both; }
+  .tl .hero-phone { animation: hero-rise 0.6s var(--ease-out) 0.1s both; }
+  .tl .hero-line path { stroke-dasharray: 1; animation: hero-draw 0.4s var(--ease-out) 0.35s both; }
+  .tl .hero-ticket { animation: hero-land 0.35s var(--ease-out) 0.6s both; }
 }
-@keyframes order-flow { to { stroke-dashoffset: -11; } }
+@keyframes hero-settle { from { scale: 1.06; } }
+@keyframes hero-rise { from { translate: 0 48px; opacity: 0; } }
+@keyframes hero-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes hero-land { from { translate: 0 -40px; opacity: 0; } }
+
+/* The order line draws itself down the journey as you scroll. Browsers without view timelines show it drawn. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .tl .stop { view-timeline: --stop block; view-timeline-inset: 0 30%; }
+    .tl .start-line { view-timeline-inset: 0 10%; }
+    .tl .spine { transform-origin: top; animation: spine-draw linear both; animation-timeline: --stop; animation-range: entry-crossing 0% entry-crossing 100%; }
+  }
+}
+@keyframes spine-draw { from { scale: 1 0; } }
+
+/* Kitchen scene: the board holds still while T7 crosses it. Same query as SCENE in LandingMotion.tsx. */
+@media (min-width: 1120px) and (min-height: 760px) and (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  /* A block, not padding: a sticky card stops at the edge of the content box. */
+  .tl .kitchen-track::after { content: ""; display: block; height: 110vh; }
+  .tl .kitchen-card { position: sticky; top: max(84px, 50vh - 300px); gap: 28px; padding-block: 36px; }
+  .tl .t7, .tl .t2 { will-change: transform; }
+}
+
+/* Hero demo cart: the self-playing tap. */
+@media (prefers-reduced-motion: no-preference) {
+  .tl .cart-tap { animation: cart-tap 0.45s var(--ease-out, ease-out); }
+}
+@keyframes cart-tap { 40% { scale: 0.9; box-shadow: 0 0 0 1.5cqi rgb(242 84 45 / 0.25); } }
+.tl .hero-phone button:focus-visible { outline: 2px solid #F2542D; outline-offset: 2px; }

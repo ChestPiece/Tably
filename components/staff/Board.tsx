@@ -96,7 +96,7 @@ export function Board({ lang, now, loaded, failed, onRetry, orders, recent, requ
       {!loaded ? (
         <div aria-hidden className="grid flex-1 grid-cols-[repeat(auto-fill,minmax(248px,1fr))] content-start gap-3 p-4">
           {[0, 1, 2, 3].map((i) => (
-            <Skeleton key={i} className="h-44 rounded-[28px]" />
+            <Skeleton key={i} className="h-44 rounded-lg" />
           ))}
         </div>
       ) : failed && orders.length === 0 ? (
@@ -129,7 +129,7 @@ export function Board({ lang, now, loaded, failed, onRetry, orders, recent, requ
                   onClick={() => setHighlight(hi === k ? null : k)}
                   className="grid w-full grid-cols-[40px_minmax(0,1fr)] items-baseline gap-1.5 rounded-md px-2 py-2.5 text-start aria-pressed:bg-muted"
                 >
-                  <b className="font-mono text-2xl leading-none font-semibold">{e.q}</b>
+                  <b className="font-mono text-title-2 leading-none font-semibold">{e.q}</b>
                   <span>
                     {e.label}
                     {[...e.opts].map(([o, q]) => (
@@ -169,7 +169,7 @@ export function Board({ lang, now, loaded, failed, onRetry, orders, recent, requ
                       <span className="text-sm font-normal text-muted-foreground">{tr(lang, "oldestFirst")}</span>
                     </h2>
                     {cols[k].length === 0 ? (
-                      <p className="rounded-[28px] border border-dashed py-10 text-center text-sm text-text-2">{tr(lang, k === "new" ? "emptyNew" : "emptyPrep")}</p>
+                      <p className="rounded-lg border border-dashed py-10 text-center text-sm text-text-2">{tr(lang, k === "new" ? "emptyNew" : "emptyPrep")}</p>
                     ) : (
                       cols[k].map((o) => (
                         <OrderCard key={o.id} order={o} now={now} lang={lang} busy={!!busy?.has(o.id)} fresh={fresh.has(o.id)} highlight={hi} reward={hasReward?.(o.visit_id)} onAdvance={onAdvance} onCancel={onCancel} />
@@ -181,7 +181,7 @@ export function Board({ lang, now, loaded, failed, onRetry, orders, recent, requ
             </div>
             {below > 0 && (
               <Button
-                className="absolute end-6 bottom-4 rounded-full shadow-float"
+                className="absolute end-6 bottom-4 shadow-float"
                 onClick={() => scroller.current?.scrollBy({ top: scroller.current.clientHeight * 0.8, behavior: "smooth" })}
               >
                 {tr(lang, "moreBelow").replace("{n}", String(below))}
@@ -195,7 +195,7 @@ export function Board({ lang, now, loaded, failed, onRetry, orders, recent, requ
               {tr(lang, "colReady")} <span className="font-mono text-sm font-medium text-muted-foreground">{pass.length}</span>
             </h2>
             {pass.length === 0 ? (
-              <p className="mx-2.5 rounded-[28px] border border-dashed px-4 py-10 text-center text-sm text-text-2">{tr(lang, "emptyReady")}</p>
+              <p className="mx-2.5 rounded-lg border border-dashed px-4 py-10 text-center text-sm text-text-2">{tr(lang, "emptyReady")}</p>
             ) : (
               <ul className="grid min-h-0 content-start gap-1.5 overflow-y-auto px-2.5 pb-6">
                 {pass.map((o) => {
@@ -216,7 +216,7 @@ export function Board({ lang, now, loaded, failed, onRetry, orders, recent, requ
                           {formatAge(ms, lang)}
                         </span>
                       </span>
-                      <Button variant="secondary" disabled={!!busy?.has(o.id)} onClick={() => onAdvance(o)} aria-label={`${tr(lang, "actServed")}: ${tableLabel(lang, o.table_number)} #${o.number}`}>
+                      <Button disabled={!!busy?.has(o.id)} onClick={() => onAdvance(o)} aria-label={`${tr(lang, "actServed")}: ${tableLabel(lang, o.table_number)} #${o.number}`}>
                         {!!busy?.has(o.id) && <Loader2 aria-hidden className="animate-spin" />}
                         {tr(lang, "actServed")}
                       </Button>

@@ -67,7 +67,8 @@ export function AdminApp(props: {
       if (v === null) q.delete(k);
       else q.set(k, v);
     }
-    router.replace(`${path}?${q}`, { scroll: false });
+    // View state only: the page reads nothing from the URL, so skip the server round trip (Next syncs useSearchParams).
+    history.replaceState(null, "", `${path}?${q}`);
   };
   const setPage = (p: OwnerPage) => go({ page: p === "home" ? null : p, filter: null, sel: null });
 
@@ -160,26 +161,25 @@ export function AdminApp(props: {
     team: { sub: t("teamMembersDesc") },
     settings: { sub: t("settingsDesc") },
   };
-  const fit = page === "profit" || (page === "home" && props.menu.length > 0 && props.hasOrdered);
   const title = t(OWNER_PAGES.find((p) => p.id === page)!.label);
 
   return (
     <SidebarProvider defaultOpen={props.sidebarOpen} style={{ "--sidebar-width": "248px", "--sidebar": "var(--card)" } as React.CSSProperties}>
       <AdminSidebar page={page} onPage={setPage} venue={venue} me={meName} liveCount={live} />
       {/* Shell fits the viewport; only this inner area scrolls. */}
-      <SidebarInset className="h-dvh min-w-0 flex-row overflow-hidden bg-secondary dark:bg-background">
+      <SidebarInset className="h-dvh min-w-0 flex-row overflow-hidden bg-background">
         <RailProvider>
         <div className="flex min-w-0 flex-1 flex-col">
         <div className="relative min-h-0 flex-1 overflow-y-auto">
-        {/* Home (once the first-run steps are done) and Profit fit the screen from 1280px; other pages flow and scroll here. */}
-        <div className={cn("mx-auto w-full max-w-[1320px] px-8 pt-8 pb-12 max-lg:pb-32 max-[900px]:px-4 max-[900px]:pt-5", fit && "fit:flex fit:h-full fit:flex-col fit:pb-8", page === "board" && "flex h-full flex-col")}>
+        {/* Pages flow and scroll here; panels end with their content. Only the live board fills the height. */}
+        <div className={cn("mx-auto flex min-h-full w-full max-w-[1320px] flex-col px-8 pt-8 pb-12 max-lg:pb-32 max-[900px]:px-4 max-[900px]:pt-5", page === "board" && "h-full")}>
           <div className="mb-5 flex items-center gap-2.5 lg:hidden">
             <BrandMark className="size-6 text-primary" />
             <span className="truncate font-semibold">{venue}</span>
           </div>
           <header className="mb-6 flex shrink-0 flex-wrap items-end gap-x-6 gap-y-4">
             <div className="min-w-0">
-              <h1 className="text-title-2 leading-[1.15] font-semibold">{title}</h1>
+              <h1 className="text-title-2 leading-[1.15] heading">{title}</h1>
               {head[page].sub && <p className="mt-1 text-sm text-muted-foreground">{head[page].sub}</p>}
             </div>
             {head[page].acts && <div className="ms-auto flex flex-wrap items-center gap-4 max-sm:ms-0 max-sm:w-full max-sm:[&>a]:flex-1 max-sm:[&>button]:flex-1">{head[page].acts}</div>}
@@ -193,22 +193,22 @@ export function AdminApp(props: {
           {page === "profit" && <ProfitPage sb={sb} onMenu={() => setPage("menu")} />}
           {page === "feedback" && <FeedbackPage sb={sb} rid={r.id} venue={venue} menu={props.menu} selected={params.get("sel")} onSelect={(id) => go({ sel: id })} />}
           {page === "board" && (
-            <div className="min-h-[480px] flex-1 overflow-hidden rounded-2xl bg-card ring-1 ring-border short:min-h-[320px]">
+            <div className="min-h-[480px] flex-1 overflow-hidden rounded-lg bg-card ring-1 ring-border short:min-h-[320px]">
               <StaffBoard restaurant={r} role="owner" embedded />
             </div>
           )}
-          {page !== "home" && page !== "board" && page !== "profit" && page !== "feedback" && (
-            <div className={`${PANEL} ${page === "team" ? "max-w-3xl" : page === "settings" ? "max-w-4xl" : ""}`}>
+          {(page === "orders" || page === "menu" || page === "tables") && (
+            <div className={PANEL}>
               {page === "orders" && <OwnerOrders {...common} orders={today.orders} filter={filter} onFilter={(f) => go({ filter: f === "all" ? null : f })} selected={params.get("sel")} onSelect={(id) => go({ sel: id })} />}
               {page === "menu" && <MenuAdmin {...common} restaurant={r} categories={props.categories} menu={props.menu} editing={editing} onEdit={setEditing} />}
               {page === "menu" && (
                 <BulkDishes {...common} rid={r.id} open={bulk} onClose={() => setBulk(false)} categories={props.categories} startPosition={props.menu.length + 1} />
               )}
               {page === "tables" && <TablesAdmin {...common} restaurant={r} tables={props.tables} visits={today.openVisits} orders={today.orders} />}
-              {page === "settings" && <SettingsForm {...common} restaurant={r} email={props.email} />}
-              {page === "team" && <TeamAdmin {...common} me={props.me} rid={r.id} venue={venue} team={props.team} invites={props.invites} />}
             </div>
           )}
+          {page === "settings" && <SettingsForm {...common} restaurant={r} email={props.email} team={props.team} />}
+          {page === "team" && <TeamAdmin {...common} me={props.me} rid={r.id} venue={venue} team={props.team} invites={props.invites} />}
         </div>
         </div>
         <BottomNav page={page} onPage={setPage} liveCount={live} />

@@ -1,7 +1,7 @@
 "use client";
 import { cn } from "@/lib/utils";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { staffClient } from "@/lib/supabase/browser";
 import { tableLabel } from "@/lib/format";
@@ -58,14 +58,14 @@ export function StaffBoard({ restaurant: initial, role, embedded, sidebarOpen = 
   const { tz, money } = useVenue();
   // Tab lives in the URL (?tab=), so reloads and shared links land on the same screen.
   const params = useSearchParams();
-  const router = useRouter();
   const path = usePathname();
   const tab = STAFF_TABS.find((x) => x === params.get("tab")) ?? "board";
   const setTab = (next: StaffTab) => {
     const q = new URLSearchParams(params);
     if (next === "board") q.delete("tab");
     else q.set("tab", next);
-    router.replace(q.size ? `${path}?${q}` : path, { scroll: false });
+    // View state only: no server round trip (Next syncs useSearchParams).
+    history.replaceState(null, "", q.size ? `${path}?${q}` : path);
   };
   const [loaded, setLoaded] = useState(false);
   // First load failed and nothing is on screen: say so instead of a false "All clear".
@@ -150,8 +150,15 @@ export function StaffBoard({ restaurant: initial, role, embedded, sidebarOpen = 
   };
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- initial fetch for the realtime subscription below; state is set after await
-    load();
+    // One load per connect, made after the subscription is live so nothing falls in between.
+    // No live connection (refused, or silent for 3 s) must still show the board.
+    let started = false;
+    const start = () => {
+      started = true;
+      window.clearTimeout(fallback);
+      load();
+    };
+    const fallback = window.setTimeout(start, 3000);
     const filter = `restaurant_id=eq.${rid}`;
     const ch = sb
       .channel(`board-${rid}`)
@@ -196,7 +203,7 @@ export function StaffBoard({ restaurant: initial, role, embedded, sidebarOpen = 
       )
       .subscribe((s) => {
         setOnline(s === "SUBSCRIBED");
-        if (s === "SUBSCRIBED") load();
+        if (s === "SUBSCRIBED" || (!started && (s === "CHANNEL_ERROR" || s === "TIMED_OUT"))) start();
       });
     const tick = window.setInterval(() => setNow(Date.now()), 20000);
     const onVisible = () => {
@@ -210,6 +217,7 @@ export function StaffBoard({ restaurant: initial, role, embedded, sidebarOpen = 
     return () => {
       sb.removeChannel(ch);
       window.clearInterval(tick);
+      window.clearTimeout(fallback);
       document.removeEventListener("visibilitychange", onVisible);
       pending.forEach(window.clearTimeout);
       pending.clear();
@@ -286,7 +294,7 @@ export function StaffBoard({ restaurant: initial, role, embedded, sidebarOpen = 
       {restaurant.ordering_paused && !embedded && <p className="shrink-0 border-b bg-muted px-5 py-3 text-sm">{tr(lang, "boardPaused")}</p>}
 
       {(embedded || tab === "board") && (
-        <main className="flex min-h-0 flex-1 flex-col">
+        <div className="flex min-h-0 flex-1 flex-col">
           <Board
             lang={lang}
             now={now}
@@ -321,17 +329,17 @@ export function StaffBoard({ restaurant: initial, role, embedded, sidebarOpen = 
               )
             }
           />
-        </main>
+        </div>
       )}
 
       {!embedded && tab === "today" && (
-        <main className="relative min-h-0 flex-1 overflow-y-auto">
+        <div className="relative min-h-0 flex-1 overflow-y-auto">
           <StaffToday orders={today} />
-        </main>
+        </div>
       )}
 
       {!embedded && tab === "tables" && (
-        <main className="min-h-0 flex-1 overflow-y-auto">
+        <div className="min-h-0 flex-1 overflow-y-auto">
           <TablesView
             visits={visits}
             orders={orders}
@@ -342,11 +350,11 @@ export function StaffBoard({ restaurant: initial, role, embedded, sidebarOpen = 
             rewards={rewards}
             onApply={applyReward}
           />
-        </main>
+        </div>
       )}
 
       {!embedded && tab === "menu" && (
-        <main className="min-h-0 flex-1 overflow-y-auto">
+        <div className="min-h-0 flex-1 overflow-y-auto">
           <MenuToggles
             categories={categories}
             menu={menu}
@@ -359,7 +367,7 @@ export function StaffBoard({ restaurant: initial, role, embedded, sidebarOpen = 
               )
             }
           />
-        </main>
+        </div>
       )}
 
       <CancelOrderDialog

@@ -6,7 +6,7 @@ export type Restaurant = {
   id: string; slug: string; name: string; name_ar: string; tagline: string; tagline_ar: string;
   currency: string; timezone: string; second_lang: "ar" | null; accent: string; service_mode: "table" | "counter"; ordering_paused: boolean; pin_required: boolean;
   logo_url: string | null; cover_url: string | null; vibe: Vibe; welcome_note: string; welcome_note_ar: string; instagram: string;
-  google_review_url: string | null;
+  google_review_url: string | null; closed_at: string | null;
 };
 export type Category = { id: string; restaurant_id: string; name: string; name_ar: string; position: number };
 export type ItemOption = { id: string; item_id: string; restaurant_id: string; name: string; name_ar: string; price_fils: number; position: number };
@@ -31,7 +31,7 @@ export type Order = {
   ready_at: string | null; served_at: string | null; cancelled_at: string | null; order_lines: OrderLine[];
 };
 export type Visit = {
-  id: string; restaurant_id: string; table_id: string; table_number: number; opened_at: string; closed_at: string | null;
+  id: string; restaurant_id: string; table_id: string | null; table_number: number; opened_at: string; closed_at: string | null;
   bill_requested_at: string | null; paid_at: string | null; payment_method: "cash" | "card" | null; settled_total_fils: number | null; guest_count: number;
 };
 export type ServiceRequest = {

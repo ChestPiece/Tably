@@ -1,26 +1,44 @@
 "use client";
 import dynamic from "next/dynamic";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Arch } from "@/components/app/arch";
 import { Button } from "@/components/ui/button";
 import { useVenue } from "@/lib/venue";
-import { useLang } from "@/lib/i18n";
+import { useLang, type Key } from "@/lib/i18n";
 import { dayStats, ordersByHour, topDishes } from "@/lib/stats";
 import { cn } from "@/lib/utils";
 import type { MenuItem, Order, TableRow, Visit } from "@/lib/types";
 import { FloorPlan } from "./FloorPlan";
 import type { AdminProps } from "./AdminApp";
 import { OrdersTable } from "./OrdersTable";
+import { StatusMix } from "./StatusMix";
 import { spanRange, useProfit } from "./use-profit";
 
-// Charts (recharts) load in their own chunk, after the numbers are on screen.
-const HourChart = dynamic(() => import("./HourChart").then((m) => m.HourChart), { ssr: false, loading: () => <div className="h-full min-h-40" /> });
-const StatusDonut = dynamic(() => import("./StatusDonut").then((m) => m.StatusDonut), { ssr: false, loading: () => <div className="h-28" /> });
+// The chart (recharts) loads in its own chunk, after the numbers are on screen.
+const HourChart = dynamic(() => import("./HourChart").then((m) => m.HourChart), { ssr: false, loading: () => <div className="h-80" /> });
 
-/** White rounded panel on the tinted owner canvas. */
-export const PANEL = "rounded-2xl bg-card p-6 ring-1 ring-border max-sm:p-4";
-/** Bento cell: tighter panel whose content can scroll inside it. */
-const BOX = cn(PANEL, "flex min-h-0 flex-col p-5 max-sm:p-4");
+/** Panel on the owner ground. It ends where its content ends. */
+export const PANEL = "rounded-lg bg-card p-6 ring-1 ring-border max-sm:p-4";
+/** Bento cell: tighter panel. */
+export const BOX = cn(PANEL, "flex min-w-0 flex-col p-5 max-sm:p-4");
+
+/** Four or five figures in one panel, hairlines between them (no icon tiles). Needs an `@container` parent. */
+export function KpiStrip({ items }: { items: [label: string, value: string, note?: ReactNode][] }) {
+  return (
+    <dl className={cn("grid shrink-0 grid-cols-2 rounded-lg bg-card ring-1 ring-border", items.length === 5 ? "@3xl:grid-cols-5" : "@3xl:grid-cols-4")}>
+      {items.map(([label, value, note]) => (
+        <div key={label} className="flex min-w-0 flex-col border-border px-5 py-4 not-first:border-s @max-3xl:odd:border-s-0 @max-3xl:last:odd:col-span-2 @max-3xl:nth-[n+3]:border-t max-sm:px-4">
+          <dt className="order-2 mt-1.5 text-sm font-medium">{label}</dt>
+          <dd className="order-1 truncate font-display text-[clamp(20px,4cqi,30px)] leading-none font-semibold tracking-tight">{value}</dd>
+          {note && <dd className="order-3 text-small text-muted-foreground">{note}</dd>}
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** Median minutes from order to ready; a fast kitchen is not "0 min". */
+export const kitchenTime = (min: number | null, t: (k: Key) => string) => (min === null ? "-" : min < 1 ? t("underMin") : `${min} ${t("minShort")}`);
 
 export type TodayData = { orders: Order[]; lastWeek: Order[]; openVisits: Visit[]; paidVisits: Visit[] };
 
@@ -33,37 +51,27 @@ export function OwnerHome({ sb, today, menu, tables, onOrders, onProfit }: Pick<
   const menuStats = useMenuStats(sb, today.orders.length);
   const max = top[0]?.qty ?? 1;
   const money = (fils: number | null) => (fils === null ? "-" : venue.money(fils));
-  const kpis: [string, string, React.ReactNode][] = [
+  const kpis: [string, string, ReactNode][] = [
     [t("kOrders"), String(s.orders), t("kOrdersD")],
     [t("kCollected"), money(s.collectedFils), t("kCollectedD")],
     [t("kProfit"), money(profit?.profit_fils ?? null), (
       <button key="p" type="button" onClick={onProfit} className="underline underline-offset-2 hover:text-foreground">
-        {t("kProfitD")}
+        {t(profit?.missing_cost_lines ? "pCostsMissing" : "kProfitD")}
       </button>
     )],
-    [t("kKitchen"), s.kitchenMedianMin === null ? "-" : `${s.kitchenMedianMin} ${t("minShort")}`, t("kKitchenD")],
+    [t("kKitchen"), kitchenTime(s.kitchenMedianMin, t), t("kKitchenD")],
   ];
 
   return (
-    // From 1280px the bento fills the screen: two equal rows, each panel scrolls inside itself.
-    <div className="@container flex flex-col gap-4 max-sm:gap-3 fit:min-h-0 fit:flex-1">
-      {/* One panel, figures lead, hairlines between them (no icon tiles). */}
-      <dl className="grid shrink-0 grid-cols-2 rounded-2xl bg-card ring-1 ring-border @3xl:grid-cols-4">
-        {kpis.map(([label, value, note]) => (
-          <div key={label} className="flex min-w-0 flex-col border-border px-5 py-4 not-first:border-s @max-3xl:nth-3:border-s-0 @max-3xl:nth-[n+3]:border-t max-sm:px-4">
-            <dt className="order-2 mt-1.5 text-sm font-medium">{label}</dt>
-            <dd className="order-1 truncate font-display text-[clamp(20px,4cqi,30px)] leading-none font-semibold tracking-tight tabular-nums">{value}</dd>
-            <dd className="order-3 text-small text-muted-foreground">{note}</dd>
-          </div>
-        ))}
-      </dl>
+    <div className="@container flex flex-col gap-4 max-sm:gap-3">
+      <KpiStrip items={kpis} />
 
-      <div className="grid gap-4 max-sm:gap-3 md:grid-cols-2 fit:min-h-0 fit:flex-1 xl:grid-cols-12 fit:grid-rows-[minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="grid gap-4 max-sm:gap-3 md:grid-cols-2 xl:grid-cols-12">
         <div className={cn(BOX, "md:col-span-2 xl:col-span-8")}>
-          <HourChart fill today={ordersByHour(today.orders, venue.tz)} lastWeek={ordersByHour(today.lastWeek, venue.tz)} />
+          <HourChart today={ordersByHour(today.orders, venue.tz)} lastWeek={ordersByHour(today.lastWeek, venue.tz)} />
         </div>
         <div className={cn(BOX, "md:col-span-2 xl:col-span-4")}>
-          <StatusDonut orders={today.orders} />
+          <StatusMix orders={today.orders} />
         </div>
 
         <section aria-labelledby="latest-h" className={cn(BOX, "md:col-span-2 xl:col-span-6")}>
@@ -75,9 +83,7 @@ export function OwnerHome({ sb, today, menu, tables, onOrders, onProfit }: Pick<
               {t("navOrders")}
             </Button>
           </div>
-          <div className="relative min-h-0 flex-1 panel-scroll">
-            <OrdersTable orders={today.orders.slice(0, 12)} empty="noOrdersToday" onOpen={onOrders} />
-          </div>
+          <OrdersTable orders={today.orders.slice(0, 6)} empty="noOrdersToday" onOpen={onOrders} />
         </section>
         <div className={cn(BOX, "xl:col-span-3")}>
           <FloorPlan tables={tables} visits={today.openVisits} />
@@ -89,16 +95,16 @@ export function OwnerHome({ sb, today, menu, tables, onOrders, onProfit }: Pick<
           {top.length === 0 ? (
             <p className="grid flex-1 place-items-center py-6 text-sm text-text-2">{t("noOrdersToday")}</p>
           ) : (
-            <ul className="relative min-h-0 flex-1 panel-scroll">
-              {top.map((d, i) => {
+            <ul className="mb-3">
+              {top.map((d) => {
                 const img = menu.find((m) => m.name === d.name)?.image_url;
                 return (
                   <li key={d.name} className="grid grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-3 border-b py-2 text-sm last:border-b-0">
-                    {img ? <Arch src={img} alt="" width={32} height={38} /> : <span aria-hidden className="h-[38px] w-8 rounded-lg bg-muted" />}
+                    {img ? <Arch src={img} alt="" width={32} height={38} /> : <span aria-hidden className="h-[38px] w-8 rounded-sm bg-muted" />}
                     <div className="min-w-0">
                       <span className="block truncate">{d.name}</span>
                       <div className="mt-1.5 h-1 rounded-full bg-muted">
-                        <i className={`block h-full rounded-full ${i === 0 ? "bg-ochre" : "bg-text-2"}`} style={{ width: `${Math.round((d.qty / max) * 100)}%` }} />
+                        <i className="block h-full rounded-full bg-foreground" style={{ width: `${Math.round((d.qty / max) * 100)}%` }} />
                       </div>
                     </div>
                     <em className="text-text-2 not-italic tabular-nums">{d.qty}</em>
@@ -108,10 +114,10 @@ export function OwnerHome({ sb, today, menu, tables, onOrders, onProfit }: Pick<
             </ul>
           )}
           {menuStats && menuStats.orders > 0 && (
-            <dl className="mt-3 grid shrink-0 grid-cols-2 gap-3 border-t pt-3 text-sm">
+            <dl className="mt-auto grid shrink-0 grid-cols-2 gap-3 border-t pt-3 text-sm">
               <div>
                 <dt className="text-muted-foreground">{t("avgOrder")}</dt>
-                <dd className="font-semibold tabular-nums">{venue.money(menuStats.avg_basket_fils)}</dd>
+                <dd className="font-semibold">{venue.money(menuStats.avg_basket_fils)}</dd>
               </div>
               <div>
                 <dt className="text-muted-foreground">{t("fromSuggestions")}</dt>

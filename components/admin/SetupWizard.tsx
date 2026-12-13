@@ -1,4 +1,5 @@
 "use client";
+import { AuthArt } from "@/components/app/auth-art";
 import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -12,26 +13,16 @@ import { currencyDigits, formatMoney } from "@/lib/format";
 import { errorText, useLang, type Key } from "@/lib/i18n";
 import { staffClient } from "@/lib/supabase/browser";
 import { DEFAULT_BRAND } from "@/lib/brand";
+import { guessCurrency } from "@/lib/currency-guess";
 import { isCurrency, timeZones } from "@/lib/venue";
 import { BrandPreview, ColorField, HEX, logoColors } from "./BrandFields";
 import { LogoField, logoProblem, uploadLogo } from "./LogoField";
 
-// Best guess from the browser's region; the owner can change it before saving.
-const REGION_CURRENCY: Record<string, string> = {
-  AE: "AED", SA: "SAR", KW: "KWD", QA: "QAR", BH: "BHD", OM: "OMR", EG: "EGP", JO: "JOD", LB: "LBP", MA: "MAD",
-  PK: "PKR", IN: "INR", BD: "BDT", TR: "TRY", GB: "GBP", US: "USD", CA: "CAD", AU: "AUD", NZ: "NZD", JP: "JPY",
-  SG: "SGD", MY: "MYR", ZA: "ZAR", NG: "NGN", KE: "KES", CH: "CHF", SE: "SEK", NO: "NOK", DK: "DKK", PL: "PLN",
-  DE: "EUR", FR: "EUR", ES: "EUR", IT: "EUR", NL: "EUR", BE: "EUR", IE: "EUR", PT: "EUR", AT: "EUR", FI: "EUR", GR: "EUR",
-};
 const COMMON = ["USD", "EUR", "GBP", "AED", "SAR", "KWD", "QAR", "BHD", "OMR", "EGP", "PKR", "INR", "TRY", "JPY", "CAD", "AUD"];
 
 function guess() {
-  const loc = new Intl.Locale(navigator.language).maximize();
-  const region = loc.region ?? "";
-  return {
-    currency: REGION_CURRENCY[region] ?? "USD",
-    tz: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
-  };
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  return { currency: guessCurrency(tz, navigator.language), tz };
 }
 
 export function SetupWizard({ email }: { email: string }) {
@@ -90,12 +81,13 @@ export function SetupWizard({ email }: { email: string }) {
   }
 
   return (
-    <main className="flex min-h-dvh items-center justify-center gap-10 bg-background p-4">
+    <main className="flex min-h-dvh items-center justify-center gap-10 isolate bg-background p-4">
+      <AuthArt />
       <Card className="w-full max-w-md shadow-none">
         <CardHeader className="gap-4">
           <BrandLockup />
           <div className="flex flex-col gap-1.5">
-            <h1 className="text-xl font-semibold">{t("setupTitle")}</h1>
+            <h1 className="text-title-2 leading-[1.15] heading">{t("setupTitle")}</h1>
             <CardDescription>{t("setupDesc")}</CardDescription>
           </div>
         </CardHeader>
@@ -196,7 +188,7 @@ export function SetupWizard({ email }: { email: string }) {
           restaurant={{
             id: "", slug: "", name: name || "Tably", name_ar: "", tagline: "", tagline_ar: "", currency, timezone: tz,
             second_lang: null, accent, service_mode: "table", ordering_paused: false, pin_required: false,
-            logo_url: preview, cover_url: null, vibe: "sufra", welcome_note: "", welcome_note_ar: "", instagram: "", google_review_url: null,
+            logo_url: preview, cover_url: null, vibe: "sufra", welcome_note: "", welcome_note_ar: "", instagram: "", google_review_url: null, closed_at: null,
           }}
         />
       </div>

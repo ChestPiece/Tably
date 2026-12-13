@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ageLevel, cached, currencyDigits, formatAge, formatClock, formatMoney, MAX_MINOR, minorToInput, parseMinor, plural, tableLabel } from "./format.ts";
+import { ageLevel, cached, currencyDigits, formatAge, formatClock, formatDateTime, formatMoney, formatSince, MAX_MINOR, minorToInput, parseMinor, plural, tableLabel } from "./format.ts";
 
 test("formatMoney en has number and AED", () => {
   const s = formatMoney(8100, "en", "AED");
@@ -29,10 +29,14 @@ test("ageLevel thresholds", () => {
   assert.equal(ageLevel(8 * 60e3), "warn");
   assert.equal(ageLevel(15 * 60e3), "late");
 });
+test("formatDateTime uses the venue day and a 12 h clock", () => assert.match(formatDateTime("2026-12-12T19:04:00Z", "en", "Asia/Karachi"), /^13 Dec, 12:04\sAM$/i));
 test("formatAge en", () => {
   assert.equal(formatAge(30e3, "en"), "<1m");
   assert.equal(formatAge(7 * 60e3, "en"), "7m");
   assert.equal(formatAge(65 * 60e3, "en"), "1h 05m");
+  assert.equal(formatAge(24 * 3600e3 - 1, "en"), "23h 59m");
+  assert.equal(formatAge(24 * 3600e3, "en"), "1d 0h");
+  assert.equal(formatAge((196 * 60 + 16) * 60e3, "en"), "8d 4h");
 });
 test("parseMinor integer-safe (2 decimals)", () => {
   assert.equal(parseMinor("12.5", 2), 1250);
@@ -41,8 +45,8 @@ test("parseMinor integer-safe (2 decimals)", () => {
   assert.equal(parseMinor("1.234", 2), null);
   assert.equal(parseMinor("", 2), null);
   assert.equal(parseMinor("-1", 2), null);
-  assert.ok((parseMinor("10000.01", 2) ?? 0) > MAX_MINOR);
-  assert.equal(parseMinor("10000", 2), MAX_MINOR);
+  assert.ok((parseMinor("100000.01", 2) ?? 0) > MAX_MINOR);
+  assert.equal(parseMinor("100000", 2), MAX_MINOR);
 });
 test("parseMinor 3 and 0 decimals", () => {
   assert.equal(parseMinor("1.25", 3), 1250);
@@ -66,5 +70,11 @@ test("formatClock uses the venue zone, not the machine's", () => {
   assert.match(formatClock("2026-11-25T10:05:00Z", "en", "Asia/Dubai"), /2:05/);
   assert.match(formatClock("2026-11-25T10:05:00Z", "en", "UTC"), /10:05/);
   assert.equal(formatClock(null, "en", "UTC"), "");
+});
+test("formatSince adds the date when the day differs in the venue's zone", () => {
+  const now = Date.parse("2026-12-12T21:00:00Z"); // 1 am on the 13th in Dubai
+  assert.match(formatSince("2026-12-12T20:30:00Z", "en", "Asia/Dubai", now), /^12:30/);
+  assert.match(formatSince("2026-12-12T19:30:00Z", "en", "Asia/Dubai", now), /^12 Dec, 11:30/);
+  assert.match(formatSince("2026-12-04T12:21:00Z", "en", "UTC", now), /^4 Dec, 12:21/);
 });
 test("cached formatters are reused", () => assert.equal(cached("k", () => ({})), cached("k", () => ({}))));

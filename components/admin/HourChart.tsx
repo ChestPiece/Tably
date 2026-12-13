@@ -4,24 +4,24 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } f
 import { useLang } from "@/lib/i18n";
 
 /** Orders per venue hour: today as bars (counts are whole numbers; a smooth curve faked orders between hours), same weekday last week as a dashed step line. */
-/** `fill`: from 1280px the chart takes its panel's height (Home bento) instead of a fixed ratio. */
-export function HourChart({ today, lastWeek, fill }: { today: number[]; lastWeek: number[]; fill?: boolean }) {
+export function HourChart({ today, lastWeek }: { today: number[]; lastWeek: number[] }) {
   const { t } = useLang();
   const config = {
     today: { label: t("today"), color: "var(--primary)" },
     lastWeek: { label: t("lastWeek"), color: "var(--muted-foreground)" },
   } satisfies ChartConfig;
 
-  // Active hours ±1; a quiet day shows the usual service window.
+  // Active hours ±1, at least 8 so one early order still reads as a day; a quiet day shows the usual service window.
   const active = today.map((n, h) => (n || lastWeek[h] ? h : -1)).filter((h) => h >= 0);
-  const from = active.length ? Math.max(0, active[0] - 1) : 11;
-  const to = active.length ? Math.min(23, active.at(-1)! + 1) : 23;
+  const start = active.length ? Math.max(0, active[0] - 1) : 11;
+  const to = active.length ? Math.min(23, Math.max(active.at(-1)! + 1, start + 7)) : 23;
+  const from = Math.min(start, to - 7);
   const data = Array.from({ length: to - from + 1 }, (_, i) => ({ hour: from + i, today: today[from + i], lastWeek: lastWeek[from + i] }));
   const empty = !today.some(Boolean);
   const hasLastWeek = lastWeek.some(Boolean);
 
   return (
-    <section aria-labelledby="hour-h" className={fill ? "fit:flex fit:h-full fit:flex-col" : undefined}>
+    <section aria-labelledby="hour-h">
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-3">
         <h2 id="hour-h" className="text-body font-semibold">
           {t("byHour")}
@@ -37,9 +37,9 @@ export function HourChart({ today, lastWeek, fill }: { today: number[]; lastWeek
           </span>}
         </div>
       </div>
-      <div className={fill ? "relative fit:min-h-0 fit:flex-1" : "relative"} dir="ltr">
-        <ChartContainer config={config} className={fill ? "aspect-[640/240] w-full fit:aspect-auto fit:h-full" : "aspect-[640/240] w-full"}>
-          <ComposedChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -20 }} accessibilityLayer>
+      <div className="relative" dir="ltr">
+        <ChartContainer config={config} className="aspect-auto h-60 w-full sm:h-70">
+          <ComposedChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -20 }} accessibilityLayer aria-label={t("byHour")}>
             <CartesianGrid vertical={false} strokeDasharray="0" />
             <XAxis dataKey="hour" tick={{ fill: "var(--muted-foreground)" }} tickLine={false} axisLine={false} tickMargin={8} tickFormatter={(h: number) => String(h).padStart(2, "0")} />
             <YAxis orientation="left" allowDecimals={false} tick={{ fill: "var(--muted-foreground)" }} tickLine={false} axisLine={false} width={44} />

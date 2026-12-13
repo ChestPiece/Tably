@@ -105,11 +105,11 @@ export function MenuView({
                     disabled={disabled}
                     aria-label={`${t("add")} ${name}`}
                     onClick={() => (isSimple(i) ? onQuickAdd(i, "quick") : onOpen(i, "quick"))}
-                    className="flex min-h-12 max-w-56 items-center gap-2 rounded-full border bg-card py-1.5 ps-4 pe-1.5 text-start outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+                    className="flex min-h-12 max-w-72 items-center gap-2 rounded-md border bg-card py-1.5 ps-4 pe-1.5 text-start outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
                   >
                     <span className="truncate text-body font-medium">{name}</span>
-                    <span className="text-sm whitespace-nowrap text-text-2 tabular-nums">{money(i.price_fils)}</span>
-                    <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
+                    <span className="text-sm whitespace-nowrap text-text-2">{money(i.price_fils)}</span>
+                    <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-sm bg-primary text-primary-foreground">
                       <Plus className="size-4" />
                     </span>
                   </button>
@@ -124,7 +124,7 @@ export function MenuView({
         const { hero: featured, rest } = rankSection(items);
         return (
           <section key={c.id} id={`cat-${c.id}`} aria-labelledby={`cat-h-${c.id}`} className="scroll-mt-[calc(7rem+env(safe-area-inset-top))] px-5 pt-8">
-            <h2 id={`cat-h-${c.id}`} className="border-b border-foreground pb-2 font-display text-title-2 leading-[1.1] font-semibold">
+            <h2 id={`cat-h-${c.id}`} className="border-b border-foreground pb-2 text-title-2 leading-[1.1] heading">
               {c.name}
             </h2>
             {featured && (
@@ -144,8 +144,8 @@ export function MenuView({
                 />
                 <Tags item={featured} popular={popular.has(featured.id)} className="absolute start-3 top-3" onPhoto />
                 <span className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 bg-photo-scrim px-4 py-3 text-on-photo">
-                  <b className="font-display text-[22px] leading-[1.15] font-semibold">{featured.name}</b>
-                  <span className="font-medium whitespace-nowrap tabular-nums">
+                  <b className="text-title-3 leading-[1.15] heading">{featured.name}</b>
+                  <span className="font-medium whitespace-nowrap">
                     {featured.available ? money(featured.price_fils) : t("soldOut")}
                   </span>
                 </span>
@@ -175,10 +175,10 @@ function Tags({ item, popular, className, onPhoto }: { item: MenuItem; popular: 
   const chip = onPhoto ? "bg-background/90 text-foreground" : "border text-text-2";
   return (
     <span className={cn("flex flex-wrap gap-1.5", className)}>
-      {popular && <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-medium text-primary-foreground">{t("tagPopular")}</span>}
-      {badge && <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", chip)}>{badge}</span>}
+      {popular && <span className="rounded-sm bg-primary px-2 py-0.5 text-xs font-medium text-primary-foreground">{t("tagPopular")}</span>}
+      {badge && <span className={cn("rounded-sm px-2 py-0.5 text-xs font-medium", chip)}>{badge}</span>}
       {tags.map((g) => (
-        <span key={g} className={cn("rounded-full px-2 py-0.5 text-xs", chip)}>{t(TAG_KEY[g])}</span>
+        <span key={g} className={cn("rounded-sm px-2 py-0.5 text-xs", chip)}>{t(TAG_KEY[g])}</span>
       ))}
     </span>
   );
@@ -222,7 +222,7 @@ function DishRow({
     );
   else
     control = (
-      <Button variant="secondary" size="xs" disabled={disabled} aria-label={`${t("add")} ${name}`} onClick={() => (simple ? onQuickAdd(i) : onOpen(i))}>
+      <Button variant="secondary" className="px-4" disabled={disabled} aria-label={`${t("add")} ${name}`} onClick={() => (simple ? onQuickAdd(i) : onOpen(i))}>
         <Plus aria-hidden />
         {t("add")}
         {qty ? ` · ${qty}` : ""}
@@ -238,15 +238,14 @@ function DishRow({
           disabled={disabled || out}
           className="grid w-full gap-1 rounded-sm text-start outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default"
         >
-          <span className={cn("flex items-baseline-last gap-2", out && "text-muted-foreground")}>
-            <span className="min-w-0 font-display text-title-3 leading-[1.2] font-semibold">{name}</span>
-            <span aria-hidden className="leader" />
-            <span className="font-medium whitespace-nowrap tabular-nums">{money(i.price_fils)}</span>
-          </span>
+          <span className={cn("text-body-l leading-[1.25] font-semibold", out && "text-muted-foreground")}>{name}</span>
           <span className="line-clamp-2 text-sm leading-[1.45] text-text-2">{i.description}</span>
         </button>
         <Tags item={i} popular={popular} className="mt-2" />
-        <div className="mt-3 flex min-h-10 items-center justify-end">{control}</div>
+        <div className="mt-2 flex min-h-12 items-center justify-between gap-3">
+          <span className={cn("font-medium whitespace-nowrap", out && "text-muted-foreground")}>{money(i.price_fils)}</span>
+          {control}
+        </div>
       </div>
       <Arch src={i.image_url} alt="" width={80} height={96} className={cn(out && "[&_img]:opacity-60 [&_img]:grayscale")} />
     </li>

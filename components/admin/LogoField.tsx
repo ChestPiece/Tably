@@ -4,6 +4,7 @@ import { useId } from "react";
 import { VenueMark } from "@/components/brand";
 import { Button } from "@/components/ui/button";
 import { errorText, useLang, type Key } from "@/lib/i18n";
+import { shrinkImage } from "@/lib/resize-image";
 import type { staffClient } from "@/lib/supabase/browser";
 
 const MAX_LOGO = 2 * 1024 * 1024;
@@ -14,8 +15,9 @@ export const logoProblem = (file: File): Key | null =>
 
 // Uploads into the owner's own folder (storage policies check the first path part).
 export async function uploadLogo(sb: ReturnType<typeof staffClient>, rid: string, file: File, lang: "en", kind: "logo" | "cover" = "logo") {
-  const path = `${rid}/${kind}-${crypto.randomUUID()}.${file.name.split(".").pop()?.toLowerCase() || "png"}`;
-  const { error } = await sb.storage.from("menu-images").upload(path, file, { contentType: file.type });
+  const small = await shrinkImage(file, kind === "logo" ? 512 : 1600);
+  const path = `${rid}/${kind}-${crypto.randomUUID()}.${small.name.split(".").pop()?.toLowerCase() || "png"}`;
+  const { error } = await sb.storage.from("menu-images").upload(path, small, { contentType: small.type });
   if (error) return { error: errorText(lang, error) };
   return { url: sb.storage.from("menu-images").getPublicUrl(path).data.publicUrl };
 }
@@ -33,7 +35,7 @@ export function LogoField({ name, src, busy, error, onPick, onRemove }: {
   const id = useId();
   return (
     <div className="flex items-center gap-4">
-      <VenueMark name={name || "?"} logo={src} className="size-16 text-2xl" />
+      <VenueMark name={name || "?"} logo={src} className="size-16 text-title-2" />
       <div className="flex min-w-0 flex-col gap-1.5">
         <span className="text-sm font-medium" id={`${id}-l`}>{t("logoLabel")}</span>
         <div className="flex flex-wrap items-center gap-2">

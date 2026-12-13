@@ -43,7 +43,7 @@ export function ItemSheet({
           <QuantityStepper value={qty} min={1} max={20} onChange={setQty} labels={{ decrease: t("decrease"), increase: t("increase") }} />
           <Button className="flex-1 justify-between" disabled={disabled} onClick={() => onAdd(item, optionId, addonIds, qty)}>
             <span>{t("add")}</span>
-            <span className="tabular-nums">{money(unit * qty)}</span>
+            <span>{money(unit * qty)}</span>
           </Button>
         </div>
       }
@@ -58,7 +58,7 @@ export function ItemSheet({
             >
               <input type="radio" name="option" checked={optionId === o.id} onChange={() => setOptionId(o.id)} className="size-[18px] accent-[var(--primary)] outline-none" />
               <span className="flex-1">{o.name}</span>
-              <span className="text-text-2 tabular-nums">{o.price_fils ? `+${money(o.price_fils)}` : ""}</span>
+              <span className="text-text-2">{o.price_fils ? `+${money(o.price_fils)}` : ""}</span>
             </label>
           ))}
         </fieldset>
@@ -83,7 +83,7 @@ export function ItemSheet({
                   className="size-[18px] accent-[var(--primary)] outline-none"
                 />
                 <span className="flex-1">{a.name}</span>
-                <span className="text-text-2 tabular-nums">{a.price_fils ? `+${money(a.price_fils)}` : ""}</span>
+                <span className="text-text-2">{a.price_fils ? `+${money(a.price_fils)}` : ""}</span>
               </label>
             );
           })}

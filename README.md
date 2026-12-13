@@ -7,7 +7,7 @@
 <p align="center">QR table ordering for dine-in restaurants.<br>Guests scan, order from their phone, and the food comes to the table.</p>
 
 <p align="center">
-  <a href="https://qr-restauratn-app.vercel.app">Live demo</a>
+  <a href="https://usetably.vercel.app">Live demo</a>
 </p>
 
 ---

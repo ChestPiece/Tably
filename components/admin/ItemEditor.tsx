@@ -15,6 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { MAX_MINOR, minorToInput, parseMinor } from "@/lib/format";
+import { shrinkImage } from "@/lib/resize-image";
 import { useVenue } from "@/lib/venue";
 import { errorText, useLang } from "@/lib/i18n";
 import type { Category, ItemAddon, ItemOption, MenuItem } from "@/lib/types";
@@ -111,8 +112,9 @@ function Editor({ sb, mutate, run, rid, item, isNew, categories, menu, onClose, 
     if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return setPhotoErr(t("photoType"));
     if (file.size > MAX_PHOTO) return setPhotoErr(t("photoTooBig"));
     setUploading(true);
-    const path = `${rid}/${crypto.randomUUID()}.${file.name.split(".").pop()?.toLowerCase() || "jpg"}`;
-    const { error } = await sb.storage.from("menu-images").upload(path, file, { contentType: file.type });
+    const small = await shrinkImage(file, 1600);
+    const path = `${rid}/${crypto.randomUUID()}.${small.name.split(".").pop()?.toLowerCase() || "jpg"}`;
+    const { error } = await sb.storage.from("menu-images").upload(path, small, { contentType: small.type });
     setUploading(false);
     if (error) return setPhotoErr(errorText(lang, error));
     set("image_url", sb.storage.from("menu-images").getPublicUrl(path).data.publicUrl);
@@ -345,7 +347,7 @@ function Editor({ sb, mutate, run, rid, item, isNew, categories, menu, onClose, 
               <Field data-invalid={!!errs.price}>
                 <FieldLabel htmlFor="ie-price">{t("basePrice")}</FieldLabel>
                 <div className="relative">
-                  <Input id="ie-price" size="sm" inputMode="decimal" autoComplete="off" dir="ltr" className="pe-14 text-start tabular-nums" value={price} aria-invalid={!!errs.price} onChange={(e) => setPrice(e.target.value)} />
+                  <Input id="ie-price" size="sm" inputMode="decimal" autoComplete="off" dir="ltr" className="pe-14 text-start" value={price} aria-invalid={!!errs.price} onChange={(e) => setPrice(e.target.value)} />
                   <span aria-hidden className="pointer-events-none absolute inset-y-0 end-3 grid place-items-center text-sm text-muted-foreground">{currency}</span>
                 </div>
                 {err("price")}
@@ -355,7 +357,7 @@ function Editor({ sb, mutate, run, rid, item, isNew, categories, menu, onClose, 
                   {t("costToMake")} <span className="font-normal text-muted-foreground">{t("optional")}</span>
                 </FieldLabel>
                 <div className="relative">
-                  <Input id="ie-cost" size="sm" inputMode="decimal" autoComplete="off" dir="ltr" className="pe-14 text-start tabular-nums" value={cost} aria-invalid={!!errs.cost} aria-describedby="ie-cost-hint" onChange={(e) => setCost(e.target.value)} />
+                  <Input id="ie-cost" size="sm" inputMode="decimal" autoComplete="off" dir="ltr" className="pe-14 text-start" value={cost} aria-invalid={!!errs.cost} aria-describedby="ie-cost-hint" onChange={(e) => setCost(e.target.value)} />
                   <span aria-hidden className="pointer-events-none absolute inset-y-0 end-3 grid place-items-center text-sm text-muted-foreground">{currency}</span>
                 </div>
                 {err("cost") ?? <p id="ie-cost-hint" className="text-sm text-muted-foreground">{marginHint}</p>}
@@ -395,12 +397,12 @@ function Editor({ sb, mutate, run, rid, item, isNew, categories, menu, onClose, 
                   <Field data-invalid={!!errs[`o${i}p`]}>
                     <div className="relative">
                       <span aria-hidden className="pointer-events-none absolute inset-y-0 start-3 grid place-items-center text-sm text-muted-foreground">+</span>
-                      <Input size="sm" aria-label={`${t("optExtra")} ${i + 1} (${currency})`} inputMode="decimal" dir="ltr" className="ps-6 text-start tabular-nums" aria-invalid={!!errs[`o${i}p`]} value={o.aed} onChange={(e) => setOpt(i, { aed: e.target.value })} />
+                      <Input size="sm" aria-label={`${t("optExtra")} ${i + 1} (${currency})`} inputMode="decimal" dir="ltr" className="ps-6 text-start" aria-invalid={!!errs[`o${i}p`]} value={o.aed} onChange={(e) => setOpt(i, { aed: e.target.value })} />
                     </div>
                     {err(`o${i}p`)}
                   </Field>
                   <Field data-invalid={!!errs[`o${i}c`]}>
-                    <Input size="sm" aria-label={`${t("optCost")} ${i + 1} (${currency})`} placeholder={t("costShort")} inputMode="decimal" dir="ltr" className="text-start tabular-nums" aria-invalid={!!errs[`o${i}c`]} value={o.cost} onChange={(e) => setOpt(i, { cost: e.target.value })} />
+                    <Input size="sm" aria-label={`${t("optCost")} ${i + 1} (${currency})`} placeholder={t("costShort")} inputMode="decimal" dir="ltr" className="text-start" aria-invalid={!!errs[`o${i}c`]} value={o.cost} onChange={(e) => setOpt(i, { cost: e.target.value })} />
                     {err(`o${i}c`)}
                   </Field>
                   <Button type="button" variant="ghost" size="icon-sm" className="mt-0.5 text-muted-foreground" aria-label={`${t("removeOption")} ${i + 1}`} onClick={() => setOpts((p) => p.filter((_, n) => n !== i))}>

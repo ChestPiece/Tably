@@ -28,31 +28,44 @@ Calm, plain, confident. Grey ground, black ink, one orange accent that marks the
 
 Dark (staff default, owner toggle): ground #151515, cards #232322 (ink-raised), text #F4F4F2 / #C9C9C3 / #A8A8A2, ring orange.
 
-Rules: text on orange is always ink. Orange stays under 5% of a viewport and never goes in `--accent` (the shadcn hover fill). No gradients, glows, emoji, coloured side stripes. Shadows are warm grey (`shadow-float`).
+Rules: text on orange is always ink. Orange stays under 5% of a viewport and never goes in `--accent` (the shadcn hover fill). No gradients, glows, emoji, coloured side stripes in the app. Shadows are warm grey (`shadow-float`).
+
+Landing and sign-in pages only (2026-12-13) may add depth: fine grain on a fixed layer, one soft orange light per surface coming from a corner, hairline borders, an inner top highlight on dark or glass panels, and the floating glass nav. Still banned there: multi-colour or purple gradients, gradient text, glowing text or buttons, pulsing loops, blobs. Sign-in art: `components/app/auth-art.tsx`. Hero demo cart: `components/landing/HeroCart.tsx` (plays itself, the first touch hands it over).
+
+Order status: Received orange, Cooking ink, Ready green, Served #8A8A84, Cancelled a hollow square. Always with the word.
 
 ## Contrast (measured)
 ink/ground 16.6 · ink-2/ground 8.8 · muted/ground 4.9 · muted/card 5.4 · muted/band 4.48 (just under: keep muted text off band) · order-text/ground 4.9 · ink/order 5.3 · on-ink-3/ink 7.6 · order/ink-raised 4.6 · input/card 3.4. Text >= 4.5, shapes and focus >= 3. Border is decorative.
 
 ## Typography
-- **Schibsted Grotesk** (`--font-sans` = `--font-display`, next/font) for everything: 400/500/700/800. Headlines 800 with tight tracking (-0.035em); the wordmark is lowercase "tably", 800, -0.045em.
+- **Schibsted Grotesk** (`--font-sans` = `--font-display`, next/font) for everything: 400/500/700/800. Landing headlines and printed QR cards 800 with tight tracking; app titles 700 (-0.015em); the wordmark is lowercase "tably", 800, -0.045em.
 - **Geist Mono** (`--font-mono`) only for times, table numbers, order numbers and prices on the board and in mockups.
+- Weights: 400, 500, 700, 800. `font-semibold` resolves to 700 (token in `app/globals.css`); there is no 600. App titles from 20px up use the `heading` utility (700, -0.015em, balanced); 800 is for the landing, the wordmark and QR cards; panel headings at 15px stay 700 with normal tracking.
+- Numbers: never put `tabular-nums` on a value with a comma, point or colon. Schibsted gives punctuation a full digit width there ("PKR 1 , 500"). Prices and times in text use normal figures; aligned money and time columns use Geist Mono. `tabular-nums` is for whole numbers only.
+- New type sizes must also be registered in `lib/utils.ts`, or `cn()` reads them as colours and drops them.
 - Headings are roman, left-biased. No eyebrows over every heading.
 
 ## Shape
-Radius: 8 small buttons (`rounded-sm`), 10 buttons and inputs (`rounded-md`), 16 tickets and rows (`rounded-lg`), 28 cards (`rounded-xl`, the `Card` default), 32/36 panels (`rounded-2xl`/`rounded-3xl`). Controls: 48px guest and staff, 40px owner. One containment layer, no card-in-card.
+Radius: 8 small buttons (`rounded-sm`), 10 buttons and inputs (`rounded-md`), 16 tickets, rows and owner/staff panels (`rounded-lg`, `PANEL`), 28 cards (`rounded-xl`, the `Card` default), 32/36 panels (`rounded-2xl`/`rounded-3xl`). Controls: 48px guest and staff, 40px owner. Dish photos are 8px up to 64px wide, 16px above (`Arch`, a legacy name). No arches: floor tiles and QR cards are rounded rectangles. One containment layer, no card-in-card.
+
+## Landing rhythm
+Two section steps, set once on `.tl`: `--section` clamp(72px, 8cqi, 112px) between sections and `--section-lg` clamp(96px, 11cqi, 160px) around the kitchen and Start. Where two sections on the same ground meet, only one of them pads. The nav is a full-width sticky bar, 72px, ground fill, 1px line; `html:has(.tl)` sets the matching `scroll-padding-top`.
 
 ## Logo
 QR corner square (rounded stroke) holding an orange plate, plus the "tably" wordmark (`components/brand.tsx`: `BrandMark`, `BrandLockup`). Variants: on light (ink stroke), on dark (ground stroke), on orange (ink stroke, ink plate). Favicon `app/icon.svg`; `app/apple-icon.tsx` and `app/opengraph-image.tsx` render from `app/_og/mark.tsx` with the Schibsted ExtraBold TTF in `app/_og/`.
 
+## Icons
+lucide, one stroke (1.75, the `svg.lucide` rule in `app/globals.css`), colour of the text role.
+
 ## Motion
-One curve `ease-sufra` cubic-bezier(0.2, 0, 0, 1); `duration-fast|base|slow` = 120/200/320ms; transform and opacity only; press scale .98. App: reduced motion = short opacity fade (global rule). Landing: CSS reveals, the spine fill and the dashed order line flow only inside `prefers-reduced-motion: no-preference` (`components/landing/landing.css`, `LandingMotion.tsx`); with reduced motion nothing moves.
+One curve `ease-sufra` cubic-bezier(0.2, 0, 0, 1); `duration-fast|base|slow` = 120/200/320ms; transform and opacity only; press scale .98. App: reduced motion = short opacity fade (global rule). Landing: motion runs only inside `prefers-reduced-motion: no-preference`; with reduced motion nothing moves and every line is drawn. Everything is CSS in `components/landing/landing.css` (one hero entrance, the order line drawn by `view-timeline`), except the kitchen scene: `LandingMotion.tsx` loads GSAP + ScrollTrigger on demand and scrubs T7 from New to Cooking to Ready while the board is CSS sticky. The scene needs 1120px width and 760px height; smaller screens, no JavaScript and reduced motion show the still board and never download GSAP. No section fade-ups. App screens use no GSAP. App physics (2026-12-13): `motion` (motion/react) through `MotionProvider` (`components/app/motion.tsx`: LazyMotion strict, domMax loaded async, `reducedMotion="user"`) in the owner, staff and guest layouts only, never the root layout. Spring tokens live in `lib/motion.ts`: `indicator` (sliding highlights, no overshoot), `list` (rows/cards), `travel` (card to another column), `panel` (rail, cart bar), `confirm` (guest confirmations, small bounce), `swapIn`/`swapOut` (crossfade 200/120ms). Primitives: `Indicator` (layoutId pill), `Swap` (keyed crossfade), `Count` (digit slide). Rules: state commits first, animation never blocks input; transform and opacity only; keys are entity ids; no animation on data refresh; dialogs stay CSS (tw-animate, exit `duration-fast`); route changes use React `<ViewTransition>` crossfade (220ms, `::view-transition` ignores pointer events). Owner `?page/filter/sel` and staff `?tab` update with `history.replaceState` (no server round trip).
 
 ## Microinteractions
 Silent success. Toasts only for failures and async effects the guest cannot see. Undo over confirm for reversible steps (`revert_order`). Focus ring instant, 3px `--ring`.
 
 ## CTA voice
 - Primary: filled ink, radius 10, verb-first label ("Start free", "Open the menu", "Send order").
-- Secondary: `variant="secondary"` (band fill), same shape.
+- Secondary: `variant="secondary"` (band fill on light, `border` #3A3A38 fill on dark, no visible border), same shape.
 - Labels never wrap: shorten first, then `whitespace-nowrap`.
 
 ## Themes per surface
@@ -69,22 +82,28 @@ Guest pages and printed QR cards take the owner's colour and logo; owner, staff 
 
 ## Ops shell (owner + staff, 2026-11-25)
 Spec: `docs/superpowers/specs/2026-11-25-ops-dashboard-layout-design.md`.
-- **Fit the screen.** The shell is `h-dvh overflow-hidden`: sidebar, main, right rail. Only panels scroll, never the page. Owner Home (once first-run steps are done) and Profit fill the height under the `fit:` variant (1280px wide **and** 760px tall; `fit` in `AdminApp.tsx`). Never gate fill-the-height layout on width alone: 1280x720 and 1366x768 laptops are below the gate and their pages stack and scroll inside main, like everything under 1280px. The owner Board page fills main with `flex-1` (no `100dvh` maths). Check with `scripts/responsive-check.js`.
+- **The shell fits, pages flow.** The shell is `h-dvh overflow-hidden`: sidebar, main, right rail. The document never scrolls; main does. Panels end where their content ends, so a quiet day never shows half-empty boxes; panels in one row share a height (2026-12-13, replaces fill-the-screen Home and Profit). The owner Board page fills main with `flex-1` (no `100dvh` maths). Check with `scripts/responsive-check.js`.
 - **Sidebar.** Icon-collapsible. The collapse button sits in the header beside the venue name (`components/ops/SidebarChrome.tsx`); collapsed, the mark expands it. Ctrl/Cmd+B and the edge rail also toggle. The footer is one user row with a menu (theme, switch app, sign out). Owner below `lg` uses `BottomNav`.
-- **Right rail = selected item's detail.** 400px `<aside>` (`RailSlot`), hidden while empty. Sheets opt in with `ResponsiveSheet rail` and portal into it from 1280px; below that they stay sheets/drawers. Used by Orders (detail, undo last step within 2 min, cancel; `?sel=`), Menu (`ItemEditor`), Tables (live visit, QR, actions) and Team (rate, shifts, remove). Home and Profit have no rail.
+- **Right rail = selected item's detail.** 400px `<aside>` (`RailSlot`), hidden while empty. Sheets opt in with `ResponsiveSheet rail` and portal into it from 1280px; below that they stay sheets/drawers. Used by Feedback (full comment, reply form), Orders (detail, undo last step within 2 min, cancel; `?sel=`), Menu (`ItemEditor`), Tables (live visit, QR, actions) and Team (rate, shifts, remove). Home and Profit have no rail.
 - **URL state.** Owner: `?page=`, `?filter=`, `?sel=`. Staff: `?tab=` (`STAFF_TABS`; Board is bare `/staff`). Reload and back land on the same view.
-- **Owner Home bento.** 12 columns: hourly chart (8) + status donut (4); latest orders (6, rows open Orders with `sel`) + floor (3) + top dishes (3). Panels use `PANEL`, one containment layer.
+- **Owner Home bento.** 12 columns: hourly chart (8, 280px tall, at least 8 hours wide) + status bar (4, `StatusMix`: one stacked bar over the counts); latest 6 orders (6, rows open Orders with `sel`) + floor (3) + top dishes (3). Panels use `PANEL`, one containment layer.
+- **Full-width pages.** No page width caps in the owner shell. Feedback, Team and Home open with `KpiStrip` (`OwnerHome.tsx`). Lists are tables (`components/ui/table.tsx`); columns drop out with `@max-3xl:hidden` and the first text cell carries them instead. On a narrow page the table comes before side panels, so opening the rail never pushes the clicked row away.
+- **Settings** has three tabs (Restaurant, Branding, Your account), each two panels side by side from `@4xl`.
 - **Density.** Owner: 40px controls, 44px table rows, sticky table heads. Staff: 48px everywhere, calls strip included. Short labels (legends, chips, times) never wrap: `whitespace-nowrap` and let the row wrap instead.
+- **Staff next step.** The button that moves a ticket on (Start cooking, Mark ready, Served) is the default ink button. A call that was repeated, or an unhappy guest, gets an orange edge, a 7% orange tint and the words "Called again": never colour alone.
+- **Ages and old visits.** Waiting times switch to days from 24 h ("8d 4h", `formatAge`). A start time from another day carries its date ("4 Dec, 5:21 PM", `formatSince`).
+- **Owner table cards** show their state as a dot and a word: Free, Seated, Bill asked, Paid.
+- **Landmarks.** `SidebarInset` is the page's `<main>`: use a `div` inside it. Charts with keyboard focus need an `aria-label`.
 - **Empty, loading, failed are three different states.** Skeletons only before the first load. Empty = an `EmptyState` or a dashed block saying what fills it. Failed first load = `EmptyState` with a WifiOff icon and Try again, never a false "All clear".
 - **Connection status** is a pill in the staff top bar: neutral "Live", orange "Reconnecting" with a pulsing dot (reduced motion: no pulse).
 - **Counts** use singular and plural keys (`dishOne` / `dishes`), never "1 dishes".
 
 ## Responsive (2026-11-27)
 Every screen ratio must hold: 320x568, 375x667, 390x844, 844x390 landscape, 768x1024, 1024x768, 1024x1366, 1280x720, 1366x768, 1440x900, 1920x1080, 2560x1440.
-- **Height-aware gates** (custom variants in `app/globals.css`): `fit:` = min-width 1280 and min-height 760, the only gate for fill-the-screen layouts. `short:` = max-height 520 (landscape phones, tiny windows): shrink chrome and media, never hide actions.
+- **Height-aware gate** (custom variant in `app/globals.css`): `short:` = max-height 520 (landscape phones, tiny windows): shrink chrome and media, never hide actions.
 - **Sheets.** `ResponsiveSheet` is a Drawer below 768px wide **or** 600px tall, so landscape phones never get a squeezed dialog. Side sheets open from the right. Bottom sheets cap at 85dvh and scroll. Every sheet footer pads `env(safe-area-inset-bottom)`.
 - **Container queries for anything inside the ops shell.** The sidebar (248px) and rail (400px) eat width, so the viewport lies about the space a component has. KPI rows (`@3xl` = 4 columns), the kitchen board (three columns from `@min-[800px]`, to-cook totals from `@min-[1040px]`) and Staff Today use `@container`. KPI figures are `truncate` with `clamp(20px,4cqi,30px)`.
-- **Horizontal rails** (category tabs, filter chips, calls strip, settings nav below `lg`) get `scroll-cue`: the trailing inline edge fades, so hidden chips read as "more this way".
+- **Horizontal rails** (category tabs, filter chips, calls strip, settings nav below `lg`) get `scroll-cue`: the trailing inline edge fades only while there is more to scroll (CSS scroll timeline; browsers without it show no fade).
 - **Safe areas.** `viewportFit: cover` is on, so sticky or fixed chrome pads its `env(safe-area-inset-*)` edge: guest header (top), cart bar and sheet footers (bottom).
 - **Long words** break (`overflow-wrap: break-word` on `body`); give flex text `min-w-0`.
 - Check: paste `scripts/responsive-check.js` in the console at each size. It lists elements past the viewport edge, page scroll on fit pages, and primary buttons outside the viewport.

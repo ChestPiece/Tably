@@ -26,7 +26,7 @@ export function GuestHeader({
   return (
     <header className="sticky top-0 z-30 box-content flex h-16 items-center gap-3 bg-background px-5 pt-[env(safe-area-inset-top)]">
       <VenueMark name={restaurant.name} logo={restaurant.logo_url} className="size-8 shrink-0 text-sm" />
-      <span className="min-w-0 flex-1 truncate font-display text-[22px] leading-[1.15] font-semibold">{restaurant.name}</span>
+      <h1 className="min-w-0 flex-1 truncate text-title-3 leading-[1.15] heading">{restaurant.name}</h1>
       {online ? (
         <span className="text-sm whitespace-nowrap text-text-2">
           {t("table")} {tableNumber}
@@ -37,7 +37,7 @@ export function GuestHeader({
         </span>
       )}
       {view === "menu" && hasOrders && (
-        <Button variant="ghost" size="icon" aria-label={t("yourTable")} onClick={() => onView("table")} className="-me-2 text-text-2">
+        <Button variant="ghost" size="icon" aria-label={t("yourTable")} onClick={() => onView("table")} className="-me-3 size-12 text-text-2">
           <ReceiptText aria-hidden />
         </Button>
       )}
@@ -52,11 +52,11 @@ export function CartBar({ count, total, onOpen }: { count: number; total: number
   if (!count) return null;
   return (
     <div className="sticky bottom-0 z-20 border-t bg-background px-4 pt-3 pb-[max(16px,env(safe-area-inset-bottom))]">
-      <Button onClick={onOpen} className="h-14 w-full justify-between px-5">
+      <Button onClick={onOpen} className="h-14 w-full justify-between px-5 max-[360px]:px-4 max-[360px]:text-body">
         <span className="truncate">
           {t("viewOrder")} · {count} {count === 1 ? t("item1") : t("items")}
         </span>
-        <span className="tabular-nums">{money(total)}</span>
+        <span>{money(total)}</span>
       </Button>
     </div>
   );

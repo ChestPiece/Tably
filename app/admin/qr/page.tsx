@@ -8,10 +8,10 @@ import { QrToolbar } from "./PrintButton";
 
 export const dynamic = "force-dynamic";
 
-// Fixed print colours (light pearl + indigo), so the card scans and prints the same in dark mode.
+// Fixed print colours (light pearl ground, venue ink), so the card scans and prints the same in dark mode.
 const PEARL = "oklch(96.6% 0.004 106)";
 
-// Printable table cards (Sufra brand §5): 100 × 150 mm tent, arch top, indigo QR on pearl.
+// Printable table cards: 100 × 150 mm rounded tents, one big table number, QR in the venue colour.
 // Three 100 mm tents don't fit A4 (297 mm), so print scales them to 93% on A4 landscape.
 export default async function QrSheet() {
   const staff = await getStaff();
@@ -46,13 +46,13 @@ export default async function QrSheet() {
           <div
             key={c.qr_slug}
             style={{ background: PEARL }}
-            className="relative flex h-[150mm] w-[100mm] shrink-0 break-inside-avoid flex-col items-center rounded-[50mm_50mm_2mm_2mm] px-[9mm] pt-[18mm] pb-[7mm] text-center text-brand shadow-float print:shadow-none print:[print-color-adjust:exact]"
+            className="relative flex h-[150mm] w-[100mm] shrink-0 break-inside-avoid flex-col items-center rounded-[8mm] px-[9mm] pt-[13mm] pb-[7mm] text-center text-brand shadow-float print:shadow-none print:[print-color-adjust:exact]"
           >
-            <span aria-hidden className="pointer-events-none absolute inset-[3mm] rounded-[47mm_47mm_1mm_1mm] border-[0.3mm] border-brand/25" />
-            <span className="font-mono text-[22mm] leading-none font-semibold tabular-nums">{c.number}</span>
-            <span className="mt-[1mm] text-[6mm] leading-[1.3] font-bold">Table {c.number}</span>
-            <span className="mt-[5mm] mb-[4mm] block size-[32mm] p-[1.5mm] [&_svg]:block [&_svg]:size-full" role="img" aria-label={`QR · Table ${c.number}`} dangerouslySetInnerHTML={{ __html: c.svg }} />
-            <span className="text-[3.4mm] leading-[1.35]">Scan to see the menu and order</span>
+            <span aria-hidden className="pointer-events-none absolute inset-[3mm] rounded-[5mm] border-[0.3mm] border-brand/25" />
+            <span className="text-[5mm] leading-none font-bold">Table</span>
+            <span className="mt-[1mm] font-mono text-[20mm] leading-none font-semibold">{c.number}</span>
+            <span className="mt-[5mm] mb-[4mm] block size-[56mm] p-[1.5mm] [&_svg]:block [&_svg]:size-full" role="img" aria-label={`QR · Table ${c.number}`} dangerouslySetInnerHTML={{ __html: c.svg }} />
+            <span className="text-[4mm] leading-[1.35]">Scan to see the menu and order</span>
             {r?.pin_required && c.pin && (
               <span className="mt-[2mm] text-[3mm] tabular-nums">
                 Table code <span className="font-mono">{c.pin}</span>

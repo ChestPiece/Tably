@@ -1,6 +1,7 @@
 "use client";
-import { Check, Star } from "lucide-react";
+import { Star } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import { useState } from "react";
 import { errorText, useLang } from "@/lib/i18n";
 import type { Restaurant } from "@/lib/types";
@@ -9,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { forgetMe, loadPhone } from "@/lib/memory";
-import { normalizePhone } from "@/lib/phone";
+import { PHONE_COUNTRY, normalizePhone, showsPrefix } from "@/lib/phone";
 
 export function Welcome({
   restaurant,
@@ -39,13 +40,12 @@ export function Welcome({
   });
   const [known, setKnown] = useState(name);
   const [pin, setPin] = useState("");
-  // A saved phone means they ticked consent before: keep both, so a regular just taps Start.
+  // Saved on this phone at the last visit, so a regular just taps Start.
   const [phone, setPhone] = useState(loadPhone);
-  const [consent, setConsent] = useState(() => !!phone);
   const [phoneTouched, setPhoneTouched] = useState(false);
   const cleanPhone = phone.trim() ? normalizePhone(phone) : null;
-  // Empty phone is fine. A typed one must be valid and consented, or cleared.
-  const phoneProblem = !phone.trim() ? "" : !cleanPhone ? t("phoneInvalid") : !consent ? t("phoneNeedsConsent") : "";
+  // Empty phone is fine. A typed one must be valid, or cleared.
+  const phoneProblem = phone.trim() && !cleanPhone ? t("phoneInvalid") : "";
   const pinError = pinRequired && (error === errorText(lang, { message: "BAD_PIN" }) || error === errorText(lang, { message: "PIN_LOCKED" }));
   const venue = restaurant.name;
 
@@ -53,7 +53,7 @@ export function Welcome({
   const note = restaurant.welcome_note;
 
   return (
-    // Cream page with one indigo venue card (a printed menu cover), then the form. Phone: form in the thumb zone; larger screens: centred.
+    // One venue card in the owner's colour (a printed menu cover), then the form. Phone: form in the thumb zone; larger screens: centred.
     <main className="mx-auto flex min-h-dvh w-full max-w-[440px] flex-col px-5 pt-3 pb-[max(20px,env(safe-area-inset-bottom))] sm:justify-center">
       {restaurant.cover_url && (
         // The owner's photo sits behind the card's top edge, like a menu cover over a table.
@@ -62,14 +62,18 @@ export function Welcome({
         </div>
       )}
       <section className={`${restaurant.cover_url ? "relative mx-3 -mt-12 short:mx-0 short:mt-3" : "mt-3"} rounded-2xl bg-brand px-6 pt-6 pb-5 text-on-brand shadow-float`}>
-        <VenueMark name={venue} logo={restaurant.logo_url} className="h-[72px] w-[60px] rounded-lg bg-brand-field text-title-2 text-on-brand ring-1 ring-brand-rule" />
-        <h1 className="mt-5 font-display text-title-1 leading-[1.1] font-semibold [overflow-wrap:anywhere]">{venue}</h1>
-        {tagline && <p className="mt-1.5 text-body opacity-85">{tagline}</p>}
-        {note && <p className="mt-3 text-body leading-normal opacity-85">{note}</p>}
+        <div className="flex items-center gap-4">
+          <VenueMark name={venue} logo={restaurant.logo_url} className="h-[72px] w-[60px] rounded-lg bg-brand-field text-title-2 text-on-brand ring-1 ring-brand-rule" />
+          <div className="min-w-0">
+            <h1 className="text-title-2 leading-[1.1] heading [overflow-wrap:anywhere] max-[360px]:text-title-3">{venue}</h1>
+            {tagline && <p className="mt-1 text-body opacity-85">{tagline}</p>}
+          </div>
+        </div>
+        {note && <p className="mt-4 text-body leading-normal opacity-85">{note}</p>}
         <p className="mt-6 flex items-baseline-last gap-2 border-t border-brand-rule pt-3 [--border:var(--brand-rule)]">
           <span className="text-body opacity-85">{t("welcomeKicker")}</span>
           <span aria-hidden className="leader" />
-          <span className="font-display text-xl leading-none font-semibold whitespace-nowrap tabular-nums">
+          <span className="font-display text-title-3 leading-none font-semibold whitespace-nowrap tabular-nums">
             {t("table")} {tableNumber}
           </span>
         </p>
@@ -87,7 +91,7 @@ export function Welcome({
       >
         {known && (
           <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-            <p className="font-display text-xl font-semibold">{t("welcomeBack").replace("{name}", known)}</p>
+            <p className="text-title-3 heading">{t("welcomeBack").replace("{name}", known)}</p>
             <Button
               type="button"
               variant="link"
@@ -98,7 +102,6 @@ export function Welcome({
                 setKnown("");
                 setName("");
                 setPhone("");
-                setConsent(false);
               }}
             >
               {t("forgetMe")}
@@ -122,28 +125,29 @@ export function Welcome({
 
         <div className="grid gap-1.5">
           <label htmlFor="guest-phone" className="text-sm font-medium">{t("phoneLabel")}</label>
-          <p id="phone-hint" className="text-sm text-muted-foreground">{t("phoneHint")}</p>
-          <Input
-            id="guest-phone"
-            type="tel"
-            dir="ltr"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            onBlur={() => setPhoneTouched(true)}
-            maxLength={24}
-            inputMode="tel"
-            autoComplete="tel"
-            placeholder="+971 50 123 4567"
-            aria-invalid={(phoneTouched && !!phoneProblem) || undefined}
-            aria-describedby={phoneTouched && phoneProblem ? "phone-hint phone-error" : "phone-hint"}
-            className="tabular-nums"
-          />
-          {phone.trim() && (
-            <label className="flex min-h-12 items-center gap-3 text-sm">
-              <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="size-5 shrink-0 accent-[var(--brand)]" />
-              <span>{t("phoneConsent")}</span>
-            </label>
-          )}
+          <div className="relative">
+            {showsPrefix(phone) && (
+              <span id="phone-code" className="pointer-events-none absolute inset-y-0 start-4 grid place-items-center text-muted-foreground">+{PHONE_COUNTRY.code}</span>
+            )}
+            <Input
+              id="guest-phone"
+              type="tel"
+              dir="ltr"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              onBlur={() => setPhoneTouched(true)}
+              maxLength={24}
+              inputMode="tel"
+              autoComplete="tel"
+              placeholder={PHONE_COUNTRY.example}
+              aria-invalid={(phoneTouched && !!phoneProblem) || undefined}
+              aria-describedby={phoneTouched && phoneProblem ? "phone-code phone-hint phone-error" : "phone-code phone-hint"}
+              className={showsPrefix(phone) ? "ps-14 tabular-nums" : "tabular-nums"}
+            />
+          </div>
+          <p id="phone-hint" className="text-sm text-muted-foreground">
+            {t("phoneNotice")} <Link href="/privacy" target="_blank" className="underline underline-offset-2">{t("privacy")}</Link>
+          </p>
           {phoneTouched && phoneProblem && (
             <small id="phone-error" role="alert" className="text-sm font-medium text-destructive">
               {phoneProblem}
@@ -210,11 +214,13 @@ export function ClosedVisit({
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-[440px] flex-col justify-center gap-3 px-6 py-[max(24px,env(safe-area-inset-bottom))]">
-      <VenueMark name={venue} logo={restaurant.logo_url} className="mb-2 h-[72px] w-[60px] rounded-lg bg-brand text-title-2 text-on-brand" />
-      <h1 className="flex items-center gap-2 font-display text-title-1 leading-[1.15] font-semibold">
-        {paidMethod && <Check aria-hidden className="size-7 shrink-0" strokeWidth={2.5} />}
-        {paidMethod ? t("paidBy").replace("{m}", t(paidMethod).toLowerCase()) : t("visitClosedTitle")}
-      </h1>
+      <div className="mb-1 flex items-center gap-4">
+        <VenueMark name={venue} logo={restaurant.logo_url} className="h-[72px] w-[60px] rounded-lg bg-brand text-title-2 text-on-brand" />
+        <div className="min-w-0">
+          <p className="truncate text-sm text-text-2">{venue}</p>
+          <h1 className="text-title-2 leading-[1.15] heading">{paidMethod ? t("paidBy").replace("{m}", t(paidMethod).toLowerCase()) : t("visitClosedTitle")}</h1>
+        </div>
+      </div>
       <p className="text-text-2">{t(paidMethod ? "paidThanks" : "visitClosedBody")}</p>
 
       {rating !== null && <RateVisit title={t("rateTitle")} initial={rating} onRate={onRate} />}

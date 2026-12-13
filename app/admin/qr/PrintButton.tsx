@@ -11,7 +11,7 @@ export function QrToolbar({ origin }: { origin: string }) {
       <div className="flex min-w-0 items-center gap-2">
         <Button variant="ghost" size="icon" asChild>
           <Link href="/admin?page=tables" aria-label={t("backToAdmin")}>
-            <ArrowLeft aria-hidden className="rtl:rotate-180" />
+            <ArrowLeft aria-hidden />
           </Link>
         </Button>
         <p className="min-w-0 text-sm text-muted-foreground">{t("qrLinksTo").replace("{o}", origin)}</p>

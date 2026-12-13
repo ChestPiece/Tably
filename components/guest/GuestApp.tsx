@@ -199,11 +199,12 @@ export function GuestApp(props: {
       });
     // A closed visit stops matching RLS, so realtime can't tell us. Poll as a fallback,
     // faster while the bill is asked for so "Paid, thank you" shows soon after staff settle it.
-    // One cheap RPC per tick; the full reload runs only once the visit has ended.
+    // One cheap RPC per tick, none while the phone is locked; the full reload runs only once the visit has ended.
     const poll = window.setInterval(async () => {
+      if (document.hidden) return;
       const { data: s } = await sb.rpc("guest_session", { p_slug: slug });
       if (s && s.visit_id !== id) refresh();
-    }, visit.bill_requested_at ? 5000 : 15000);
+    }, visit.bill_requested_at ? 5000 : 60000);
     const onVisible = () => document.visibilityState === "visible" && refresh();
     document.addEventListener("visibilitychange", onVisible);
     return () => {
@@ -224,9 +225,9 @@ export function GuestApp(props: {
       try {
         localStorage.setItem("cb-name", name);
       } catch {}
-      // Phone only with consent (Welcome checks). A failed link never blocks ordering.
+      // The phone is optional. A failed link never blocks ordering.
       if (phone) {
-        const { data: ld, error: le } = await sb.rpc("link_guest", { p_visit: data.visit_id, p_phone: phone, p_name: name || null, p_consent: true });
+        const { data: ld, error: le } = await sb.rpc("link_guest", { p_visit: data.visit_id, p_phone: phone, p_name: name || null });
         if (le) toast.error(t("phoneFailed"));
         else {
           savePhone(phone);
@@ -417,7 +418,7 @@ export function GuestApp(props: {
   }
 
   return branded(
-    <div className="mx-auto flex min-h-dvh max-w-[560px] flex-col bg-background">
+    <main className="mx-auto flex min-h-dvh max-w-[560px] flex-col bg-background">
       <GuestHeader
         restaurant={restaurant}
         tableNumber={tableNumber}
@@ -475,7 +476,7 @@ export function GuestApp(props: {
                       setCartOpen(true);
                     }}
                   >
-                    {t("orderUsual")} · <span className="tabular-nums">{money(usual.reduce((n, l) => n + l.unit * l.quantity, 0))}</span>
+                    {t("orderUsual")} · <span>{money(usual.reduce((n, l) => n + l.unit * l.quantity, 0))}</span>
                   </Button>
                 </section>
               )
@@ -547,6 +548,6 @@ export function GuestApp(props: {
           onClose={() => setCartOpen(false)}
         />
       )}
-    </div>
+    </main>
   );
 }

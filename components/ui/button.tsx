@@ -11,8 +11,8 @@ const buttonVariants = cva(
         default: "bg-primary text-primary-foreground hover:opacity-90",
         destructive: "bg-destructive text-background hover:opacity-90 focus-visible:ring-destructive",
         // outline kept as an alias of secondary for existing callers
-        secondary: "border border-border bg-card font-medium text-foreground hover:bg-muted",
-        outline: "border border-border bg-card font-medium text-foreground hover:bg-muted",
+        secondary: "border border-transparent bg-secondary font-medium text-foreground hover:bg-border dark:bg-border dark:hover:bg-input/50",
+        outline: "border border-transparent bg-secondary font-medium text-foreground hover:bg-border dark:bg-border dark:hover:bg-input/50",
         ghost: "font-medium text-text-2 hover:bg-muted hover:text-foreground",
         link: "h-auto rounded-none p-0 text-sm font-normal text-text-2 underline underline-offset-3 hover:text-foreground active:scale-100",
       },

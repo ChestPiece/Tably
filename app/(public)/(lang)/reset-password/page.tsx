@@ -1,4 +1,5 @@
 "use client";
+import { AuthArt } from "@/components/app/auth-art";
 import { Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -58,12 +59,13 @@ export default function ResetPassword() {
   }
 
   return (
-    <main className="grid min-h-dvh place-items-center bg-background p-4">
+    <main className="grid min-h-dvh place-items-center isolate bg-background p-4">
+      <AuthArt />
       <Card className="w-full max-w-sm shadow-none">
         <CardHeader className="gap-4">
           <BrandLockup />
           <div className="flex flex-col gap-1.5">
-            <h1 className="text-xl font-semibold">{t("newPasswordTitle")}</h1>
+            <h1 className="text-title-2 leading-[1.15] heading">{t("newPasswordTitle")}</h1>
             {ready === false && <CardDescription>{t("linkExpired")}</CardDescription>}
           </div>
         </CardHeader>

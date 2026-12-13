@@ -14,7 +14,7 @@ export function InvitedCard({ token, restaurant }: { token: string; restaurant: 
         <CardHeader className="gap-4">
           <BrandLockup size="sm" />
           <div className="flex flex-col gap-1.5">
-            <h1 className="text-xl font-semibold text-balance">{t("invitedTo").replace("{v}", restaurant)}</h1>
+            <h1 className="text-title-2 leading-[1.15] heading">{t("invitedTo").replace("{v}", restaurant)}</h1>
             <CardDescription>{t("invitedToDesc")}</CardDescription>
           </div>
         </CardHeader>

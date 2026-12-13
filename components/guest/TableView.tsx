@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Banknote, Bell, Check, CreditCard, ReceiptText } from "lucide-react";
 import { useLang, type Key } from "@/lib/i18n";
 import type { MenuItem, Order, OrderLine, ServiceRequest, Visit } from "@/lib/types";
+import { latestPerKind } from "@/lib/live";
 import { lineExtras } from "@/lib/menu";
 import { Arch } from "@/components/app/arch";
 import { StatusTag } from "@/components/app/status-badge";
@@ -48,7 +49,9 @@ export function TableView({
   const { tz } = useVenue();
   const [billView, setBillView] = useState(false);
   const open = requests.filter((r) => !r.resolved_at);
-  const waiter = open.some((r) => r.kind === "waiter");
+  const cards = latestPerKind(requests);
+  const now = useNow(cards);
+  const waiter = open.some((r) => r.kind === "waiter" && !callAgain(r, now));
   const billReq = open.find((r) => r.kind === "bill");
   const billAsked = !!billReq || !!visit?.bill_requested_at;
   const live = orders.filter((o) => o.status !== "cancelled");
@@ -60,7 +63,7 @@ export function TableView({
     const method = billReq?.pay_method ?? null;
     return (
       <div className="flex flex-1 flex-col gap-2 p-6">
-        <h2 className="font-display text-title-2 leading-[1.15] font-semibold">{t("yourBill")}</h2>
+        <h2 className="text-title-2 leading-[1.15] heading">{t("yourBill")}</h2>
         <Lines lines={live.flatMap((o) => o.order_lines)} menu={menu} className="my-5" />
         <Total label={t("tableTotal")} fils={total} />
         {visit?.paid_at ? (
@@ -85,11 +88,11 @@ export function TableView({
             <p className="text-sm text-text-2">{method ? t("payingBy").replace("{m}", t(method).toLowerCase()) : t("payHowNote")}</p>
           </fieldset>
         )}
-        {billReq && <RequestStatus r={billReq} onNudge={onNudge} />}
+        {billReq && <RequestStatus r={billReq} now={now} onNudge={onNudge} />}
         {billAsked && <RateVisit title={t("rateAtBill")} initial={0} onRate={onRate} />}
         <div className="mt-auto pt-4">
           <Button variant="secondary" className="w-full" onClick={() => setBillView(false)}>
-            <ArrowLeft className="rtl:rotate-180" aria-hidden />
+            <ArrowLeft aria-hidden />
             {t("back")}
           </Button>
         </div>
@@ -115,7 +118,7 @@ export function TableView({
           <p className="text-sm text-text-2">
             {t("orderNo")} {focus.number} · {t("sentAt")} {clock(focus.created_at, lang, tz)}
           </p>
-          <h2 className="font-display text-title-2 leading-[1.15] font-semibold">{t(HEAD[focus.status])}</h2>
+          <h2 className="text-title-2 leading-[1.15] heading">{t(HEAD[focus.status])}</h2>
           {sub && <p className="text-text-2">{sub}</p>}
 
           {focus.status !== "cancelled" && (
@@ -134,14 +137,14 @@ export function TableView({
                         state === "wait" && "border-border",
                       )}
                     >
-                      {state === "done" && <Check className="size-3" strokeWidth={3} />}
+                      {state === "done" && <Check className="size-3 stroke-3" />}
                       {state === "now" && <span className="size-2 rounded-full bg-ochre" />}
                     </i>
                     <span>
                       <b className={cn("font-medium", state === "wait" && "font-normal text-muted-foreground")}>{t(s === "served" ? "sServed" : (`st_${s}` as Key))}</b>
                       {state === "now" && s === "preparing" && <small className="block text-sm text-text-2">{t("sPrepNote")}</small>}
                     </span>
-                    <time className="text-sm text-muted-foreground tabular-nums">{state !== "wait" ? clock(times[i], lang, tz) : ""}</time>
+                    <time className="text-sm text-muted-foreground">{state !== "wait" ? clock(times[i], lang, tz) : ""}</time>
                   </li>
                 );
               })}
@@ -167,21 +170,21 @@ export function TableView({
       )}
 
       <div className="mt-auto grid gap-2 pt-4 empty:hidden" aria-live="polite">
-        {requests.map((r) => (
-          <RequestStatus key={r.id} r={r} onNudge={onNudge} />
+        {cards.map((r) => (
+          <RequestStatus key={r.id} r={r} now={now} onNudge={onNudge} />
         ))}
       </div>
       <div className="grid grid-cols-2 gap-3 pt-2">
         <Button className="col-span-2" onClick={onOrderMore}>
           {t("orderMore")}
         </Button>
-        <Button variant="secondary" className="min-w-0 px-2" disabled={busy || waiter} onClick={() => onRequest("waiter")}>
+        <Button variant="secondary" className="min-w-0 gap-1.5 px-2 text-body max-[400px]:[&_svg]:hidden max-[360px]:px-1 max-[360px]:text-small" disabled={busy || waiter} onClick={() => onRequest("waiter")}>
           <Bell aria-hidden />
           <span className="truncate">{t("callWaiter")}</span>
         </Button>
         <Button
           variant="secondary"
-          className="min-w-0 px-2"
+          className="min-w-0 gap-1.5 px-2 text-body max-[400px]:[&_svg]:hidden max-[360px]:px-1 max-[360px]:text-small"
           disabled={!orders.length}
           onClick={() => setBillView(true)}
         >
@@ -203,14 +206,14 @@ function Lines({ lines, menu, className }: { lines: OrderLine[]; menu: MenuItem[
         const img = menu.find((m) => m.name === l.name)?.image_url;
         return (
           <li key={l.id} className="flex items-center gap-3 text-body">
-            {img ? <Arch src={img} alt="" width={32} height={38} /> : <span aria-hidden className="h-[38px] w-8 shrink-0 rounded-lg bg-muted" />}
+            {img ? <Arch src={img} alt="" width={32} height={38} /> : <span aria-hidden className="h-[38px] w-8 shrink-0 rounded-sm bg-muted" />}
             <span className="min-w-0 flex-1">
               <span className="flex items-baseline-last gap-2">
                 <span className="min-w-0">
                   <span className="tabular-nums">{l.quantity}</span> × {l.name}
                 </span>
                 <span aria-hidden className="leader" />
-                <span className="whitespace-nowrap text-text-2 tabular-nums">{money(l.unit_price_fils * l.quantity)}</span>
+                <span className="whitespace-nowrap text-text-2">{money(l.unit_price_fils * l.quantity)}</span>
               </span>
               {lineExtras(lang, l) && <small className="block text-sm text-text-2">{lineExtras(lang, l)}</small>}
             </span>
@@ -226,7 +229,7 @@ function Total({ label, fils }: { label: string; fils: number }) {
   return (
     <div className="flex items-baseline justify-between border-t-[3px] border-double border-foreground py-4 font-semibold">
       <span>{label}</span>
-      <span className="font-display text-[22px] tabular-nums">{money(fils)}</span>
+      <span className="text-title-3 heading">{money(fils)}</span>
     </div>
   );
 }
@@ -234,20 +237,32 @@ function Total({ label, fils }: { label: string; fils: number }) {
 type Method = "cash" | "card";
 const RING = 15000;
 const DONE_FOR = 6000;
+/** After "On my way" the guest can call again in 30 s (the server allows it from 20 s). */
+const AGAIN = 30000;
+const callAgain = (r: ServiceRequest, now: number) => !!r.acknowledged_at && now - Date.parse(r.acknowledged_at) >= AGAIN;
 
-/** One waiter or bill request, live: sending (15 s ring), nudged, on the way (with the staff name), done. */
-function RequestStatus({ r, onNudge }: { r: ServiceRequest; onNudge: (id: string) => void }) {
-  const { t } = useLang();
+/** True while the card shows something that changes by itself. */
+const counting = (r: ServiceRequest, now: number) =>
+  r.resolved_at ? now - Date.parse(r.resolved_at) <= DONE_FOR : r.acknowledged_at ? r.kind === "waiter" && !callAgain(r, now) : true;
+
+/** One clock for every card and the call button; it stops once nothing is counting. */
+function useNow(cards: ServiceRequest[]) {
   const [now, setNow] = useState(() => Date.now());
+  const on = cards.some((r) => counting(r, now));
+  useEffect(() => {
+    if (!on) return;
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [on]);
+  return now;
+}
+
+/** One waiter or bill request, live: sending (15 s ring), nudged, on the way (30 s until the guest can call again), done. */
+function RequestStatus({ r, now, onNudge }: { r: ServiceRequest; now: number; onNudge: (id: string) => void }) {
+  const { t } = useLang();
   const nudged = useRef(false);
   const age = now - Date.parse(r.created_at);
   const waiting = !r.resolved_at && !r.acknowledged_at;
-  // Tick only while something on the card is still counting.
-  useEffect(() => {
-    if (!waiting && !r.resolved_at) return;
-    const id = window.setInterval(() => setNow(Date.now()), 250);
-    return () => window.clearInterval(id);
-  }, [waiting, r.resolved_at]);
   // Nobody answered in 15 s: ask the server to chime the board again (once; the server enforces it too).
   useEffect(() => {
     if (waiting && !r.nudged_at && age >= RING && !nudged.current) {
@@ -256,24 +271,24 @@ function RequestStatus({ r, onNudge }: { r: ServiceRequest; onNudge: (id: string
     }
   }, [waiting, r.nudged_at, r.id, age, onNudge]);
 
-  if (r.resolved_at && now - Date.parse(r.resolved_at) > DONE_FOR) return null;
   const bill = r.kind === "bill";
+  if (r.resolved_at ? now - Date.parse(r.resolved_at) > DONE_FOR : !bill && callAgain(r, now)) return null;
   const text = r.resolved_at
     ? t("reqDone")
     : r.acknowledged_at
-      ? r.ack_name
-        ? t(bill ? "reqBillComing" : "reqComing").replace("{n}", r.ack_name)
-        : t(bill ? "billComing" : "reqComingAnon")
+      ? t(bill ? "reqBillComing" : "reqComing")
       : r.nudged_at || age >= RING
         ? t("reqNudged")
         : t(bill ? "reqBillSending" : "reqSending");
-  const progress = Math.min(1, age / RING);
+  // Clamped: a phone clock that is off must not show a negative or an endless count.
+  const left = !r.resolved_at && r.acknowledged_at && !bill ? Math.min(AGAIN, AGAIN - (now - Date.parse(r.acknowledged_at))) : null;
+  const ring = left !== null ? left / AGAIN : waiting && !r.nudged_at && age < RING ? Math.max(0, age / RING) : null;
   return (
     <p className={cn("flex min-h-12 items-center gap-3 rounded-md px-4 py-3 text-body transition-opacity duration-base", r.resolved_at ? "bg-muted text-text-2" : "bg-ochre/15")}>
-      {waiting && !r.nudged_at && age < RING ? (
+      {ring !== null ? (
         <svg viewBox="0 0 20 20" aria-hidden className="size-5 shrink-0 -rotate-90 motion-reduce:hidden">
           <circle cx="10" cy="10" r="8" fill="none" strokeWidth="2.5" className="stroke-border" />
-          <circle cx="10" cy="10" r="8" fill="none" strokeWidth="2.5" strokeLinecap="round" pathLength={1} strokeDasharray={`${progress} 1`} className="stroke-foreground" />
+          <circle cx="10" cy="10" r="8" fill="none" strokeWidth="2.5" strokeLinecap="round" pathLength={1} strokeDasharray={`${ring} 1`} className="stroke-foreground" />
         </svg>
       ) : r.acknowledged_at || r.resolved_at ? (
         <Check aria-hidden className="size-5 shrink-0" />
@@ -281,6 +296,8 @@ function RequestStatus({ r, onNudge }: { r: ServiceRequest; onNudge: (id: string
         <Bell aria-hidden className="size-5 shrink-0" />
       )}
       <span className="min-w-0 flex-1">{text}</span>
+      {/* Hidden from screen readers: the live region would read every second. */}
+      {left !== null && <span aria-hidden className="font-mono text-sm text-text-2">{Math.ceil(left / 1000)} s</span>}
     </p>
   );
 }

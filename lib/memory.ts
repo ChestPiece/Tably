@@ -38,7 +38,7 @@ export function saveUsual(slug: string, u: Usual | null) {
   } catch {}
 }
 
-// The guest's phone (saved only after they ticked consent), so a regular doesn't retype it.
+// The guest's phone from the last visit, so a regular doesn't retype it.
 export function loadPhone(): string {
   try {
     return localStorage.getItem("cb-phone") ?? "";

@@ -1,5 +1,5 @@
 "use client";
-import { Check, Copy, Loader2, Mail, MessageCircle, Send } from "lucide-react";
+import { Check, Copy, Loader2, Mail, MessageCircle, QrCode, Send } from "lucide-react";
 import { toast } from "sonner";
 import { useEffect, useState } from "react";
 import { ConfirmAction } from "@/components/app/confirm-action";
@@ -7,15 +7,21 @@ import { ResponsiveSheet } from "@/components/app/responsive-sheet";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { MAX_MINOR, minorToInput, parseMinor } from "@/lib/format";
-import { useLang, type Key } from "@/lib/i18n";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { formatDateTime, MAX_MINOR, minorToInput, parseMinor } from "@/lib/format";
+import { sendErrorText, useLang, type Key } from "@/lib/i18n";
+import { inviteState, type InviteStatus } from "@/lib/invites";
 import { useVenue } from "@/lib/venue";
 import { cn } from "@/lib/utils";
 import type { AdminProps } from "./AdminApp";
+import { KpiStrip, PANEL } from "./OwnerHome";
 import { Qr } from "./TablesAdmin";
 
+// Columns that drop out when the page is narrow (phone, or the rail is open).
+const wide = "@max-3xl:hidden";
+
 export type Member = { user_id: string; role: string; display_name: string | null };
-export type Invite = { email: string; role: string; token: string; opened_at: string | null };
+export type Invite = { email: string; role: string; token: string } & InviteStatus;
 
 // Two roles: owner and staff. Invites always make staff.
 const roleKey = (r: string): Key => (r === "owner" ? "roleOwner" : "roleStaff");
@@ -26,12 +32,12 @@ const Avatar = ({ c }: { c: string }) => (
   </span>
 );
 
-type Shift = { id: string; user_id: string; started_at: string; ended_at: string | null; rate_fils: number };
+type Shift = { id: string; user_id: string | null; staff_name: string | null; started_at: string; ended_at: string | null; rate_fils: number };
 const H14 = 14 * 3600e3;
 const shiftMs = (s: Shift) => (s.ended_at ? Date.parse(s.ended_at) : Math.min(Date.now(), Date.parse(s.started_at) + H14)) - Date.parse(s.started_at);
 
 export function TeamAdmin({ sb, me, rid, venue, team, invites, mutate, run }: AdminProps & { me: string; rid: string; venue: string; team: Member[]; invites: Invite[] }) {
-  const { lang, t } = useLang();
+  const { t } = useLang();
   const { digits, currency, money } = useVenue();
   const [selId, setSelId] = useState<string | null>(null);
   const sel = team.find((m) => m.user_id === selId) ?? null;
@@ -43,8 +49,9 @@ export function TeamAdmin({ sb, me, rid, venue, team, invites, mutate, run }: Ad
     sb.from("staff_pay").select("user_id, hourly_rate_fils").eq("restaurant_id", rid).then(({ data }) =>
       setRates(Object.fromEntries((data ?? []).map((p) => [p.user_id, minorToInput(p.hourly_rate_fils, digits)]))),
     );
-    sb.from("shifts").select("id, user_id, started_at, ended_at, rate_fils").eq("restaurant_id", rid)
-      .gte("started_at", new Date(Date.now() - 14 * 864e5).toISOString()).order("started_at", { ascending: false })
+    sb.from("shifts").select("id, user_id, staff_name, started_at, ended_at, rate_fils").eq("restaurant_id", rid)
+      // A shift left open stays listed however old it is, or nobody can close it.
+      .or(`ended_at.is.null,started_at.gte.${new Date(Date.now() - 14 * 864e5).toISOString()}`).order("started_at", { ascending: false })
       .then(({ data }) => setShifts((data ?? []) as Shift[]));
   }, [sb, rid, tick, digits]);
 
@@ -58,9 +65,10 @@ export function TeamAdmin({ sb, me, rid, venue, team, invites, mutate, run }: Ad
     if (await mutate(() => sb.from("shifts").update({ ended_at: ended }).eq("id", s.id), t("hoursSaved"))) setTick((x) => x + 1);
   }
   const [sharing, setSharing] = useState<Invite | null>(null);
+  const [now] = useState(() => Date.now());
   const [email, setEmail] = useState("");
   const [err, setErr] = useState("");
-  const [inviting, setInviting] = useState(false);
+  const [inviting, setInviting] = useState<string | null>(null); // the email being sent
   const n = (s: string, v: string) => s.replace("{n}", v);
 
   async function invite() {
@@ -70,71 +78,186 @@ export function TeamAdmin({ sb, me, rid, venue, team, invites, mutate, run }: Ad
       return document.getElementById("invite-email")?.focus();
     }
     setErr("");
-    setInviting(true);
-    const { data, error } = await sb.from("staff_invites").insert({ restaurant_id: rid, email: v, role: "staff" }).select("email, role, token, opened_at").single();
-    if (await mutate(async () => ({ error }), t("inviteSaved"))) {
-      setEmail("");
-      setSharing(data as Invite);
-    }
-    setInviting(false);
+    if (await send(v)) setEmail("");
   }
 
-  return (
-    <div className="flex max-w-[640px] flex-col gap-8">
-      <ul className="border-t">
-        {team.map((m) => {
-          const name = m.display_name ?? t("staffMember");
-          const rate = parseMinor(rates[m.user_id] ?? "", digits);
-          const hrs = shifts.filter((x) => x.user_id === m.user_id).reduce((a, x) => a + shiftMs(x), 0) / 3600e3;
-          return (
-            // Row opens the member in the right rail (rate, shifts, remove).
-            <li key={m.user_id} className={cn("relative flex items-center gap-4 border-b py-3 hover:bg-muted/50", sel?.user_id === m.user_id && "bg-muted")}>
-              <Avatar c={name[0]} />
-              <span className="min-w-0 flex-1">
-                <button
-                  type="button"
-                  aria-current={sel?.user_id === m.user_id || undefined}
-                  onClick={() => setSelId(sel?.user_id === m.user_id ? null : m.user_id)}
-                  className="block max-w-full truncate text-start font-medium outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset"
-                >
-                  {name}
-                  {m.user_id === me && <span className="font-normal text-muted-foreground"> ({t("you")})</span>}
-                </button>
-                <span className="block text-sm text-muted-foreground">{t(roleKey(m.role))}</span>
-              </span>
-              <span className="text-end text-sm tabular-nums">
-                <span className="block">{rate ? `${money(rate)} / ${t("hShort")}` : <span className="text-muted-foreground">{t("rateNone")}</span>}</span>
-                <span className="block text-muted-foreground">{t("hours14").replace("{h}", hrs.toFixed(1))}</span>
-              </span>
-            </li>
-          );
-        })}
-        {invites.map((i) => (
-          <li key={i.token} className="flex items-center gap-4 border-b py-3">
-            <Avatar c="@" />
-            <span className="min-w-0 flex-1">
-              <span className="block truncate" dir="ltr">{i.email}</span>
-              <span className="block text-sm text-muted-foreground">
-                {t(roleKey(i.role))} · {t(i.opened_at ? "inviteOpened" : "inviteWaiting")}
-              </span>
-            </span>
-            <Button variant="secondary" size="sm" aria-label={n(t("sendInviteN"), i.email)} onClick={() => setSharing(i)}>
-              <Send aria-hidden className="rtl:-scale-x-100" />
-              <span className="max-sm:sr-only">{t("sendInvite")}</span>
-            </Button>
-            <Button
-              variant="link"
-              size="sm"
-              aria-label={n(t("cancelInviteN"), i.email)}
-              onClick={() => mutate(() => sb.from("staff_invites").delete().eq("token", i.token), t("inviteCancelled"))}
-            >
-              {t("cancel")}
-            </Button>
-          </li>
-        ))}
-      </ul>
+  // Creates or renews the invite and emails it. When only the email fails, the invite exists: offer the link to share.
+  async function send(to: string) {
+    setInviting(to);
+    let sent: { invite: Invite; sent: boolean; error: string | null } | null = null;
+    const ok = await mutate(async () => {
+      const res = await fetch("/api/invites", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: to }) });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) return { error: { message: String(body.error ?? "") } };
+      sent = body;
+      return { error: null };
+    });
+    setInviting(null);
+    if (!ok || !sent) return false;
+    const { invite: i, sent: emailed, error: code } = sent as { invite: Invite; sent: boolean; error: string | null };
+    if (emailed) toast.success(n(t("inviteEmailed"), i.email));
+    else {
+      toast.error(t("inviteFailed").replace("{r}", sendErrorText(code)));
+      setSharing(i);
+    }
+    return true;
+  }
+  const inviteLine = (i: Invite) => {
+    const s = inviteState(i, now);
+    return s === "failed" ? t("inviteFailed").replace("{r}", sendErrorText(i.send_error)) : t(s === "expired" ? "inviteExpired" : s === "opened" ? "inviteOpened" : "inviteSent");
+  };
 
-      <Shifts hid="shifts-h" shifts={shifts} team={team} lang={lang} onFix={fixHours} />
+  // Totals for the last 14 days. A shift left open from before that is listed, not counted.
+  const totals = (xs: Shift[]) =>
+    xs
+      .filter((x) => Date.parse(x.started_at) >= now - 14 * 864e5)
+      .reduce((a, x) => ({ hours: a.hours + shiftMs(x) / 3600e3, pay: a.pay + Math.round((shiftMs(x) / 3600e3) * x.rate_fils) }), { hours: 0, pay: 0 });
+  const all = totals(shifts);
+  const onShift = new Set(shifts.filter((x) => !x.ended_at).map((x) => x.user_id));
+
+  return (
+    <div className="@container flex flex-col gap-4 max-sm:gap-3">
+      <KpiStrip
+        items={[
+          [t("teamMembers"), String(team.length), t("tmMembersD")],
+          [t("tmOnShift"), String(onShift.size), t("tmOnShiftD")],
+          [t("tmHours"), all.hours.toFixed(1), t("tm14")],
+          [t("tmWages"), money(all.pay), t("tm14")],
+        ]}
+      />
+      <div className="grid gap-4 max-sm:gap-3 @4xl:grid-cols-[minmax(0,1fr)_320px]">
+        <section aria-labelledby="members-h" className={cn(PANEL, "min-w-0")}>
+          <h2 id="members-h" className="mb-3 text-body font-semibold">{t("teamMembers")}</h2>
+          <Table>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead className="w-full">{t("colName")}</TableHead>
+                <TableHead className={wide}>{t("colRole")}</TableHead>
+                <TableHead>{t("colStatus")}</TableHead>
+                <TableHead className={cn(wide, "text-end")}>{t("tmRate")}</TableHead>
+                <TableHead className={cn(wide, "text-end")}>{t("tmHours")}</TableHead>
+                <TableHead className={cn(wide, "text-end")}>{t("tmWages")}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {team.map((m) => {
+                const name = m.display_name ?? t("staffMember");
+                const rate = parseMinor(rates[m.user_id] ?? "", digits);
+                const sum = totals(shifts.filter((x) => x.user_id === m.user_id));
+                const on = onShift.has(m.user_id);
+                const picked = selId === m.user_id;
+                return (
+                  // Row opens the member in the right rail (rate, shifts, remove).
+                  <TableRow key={m.user_id} className={cn("relative", picked && "bg-muted")}>
+                    <TableCell className="whitespace-normal">
+                      <div className="flex items-center gap-3">
+                        <Avatar c={name[0]} />
+                        <span className="min-w-0">
+                          <button
+                            type="button"
+                            aria-current={picked || undefined}
+                            onClick={() => setSelId(picked ? null : m.user_id)}
+                            className="text-start font-medium outline-none [overflow-wrap:anywhere] after:absolute after:inset-0 after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset"
+                          >
+                            {name}
+                            {m.user_id === me && <span className="font-normal text-text-2"> ({t("you")})</span>}
+                          </button>
+                          <span className="block text-text-2 @3xl:hidden">{t(roleKey(m.role))}, {sum.hours.toFixed(1)} {t("hShort")}, {money(sum.pay)}</span>
+                        </span>
+                      </div>
+                    </TableCell>
+                    <TableCell className={wide}>{t(roleKey(m.role))}</TableCell>
+                    <TableCell className={on ? "font-medium" : "text-text-2"}>{t(on ? "tmOnShift" : "tmOff")}</TableCell>
+                    <TableCell className={cn(wide, "text-end", rate ? "font-mono" : "text-text-2")}>{rate ? money(rate) : t("rateNone")}</TableCell>
+                    <TableCell className={cn(wide, "text-end font-mono")}>{sum.hours.toFixed(1)}</TableCell>
+                    <TableCell className={cn(wide, "text-end font-mono")}>{money(sum.pay)}</TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+          {invites.length > 0 && (
+            <>
+              <h3 className="mt-6 mb-2 text-sm font-medium text-text-2">{t("invitePending")}</h3>
+              <ul className="border-t">
+              {invites.map((i) => (
+                <li key={i.token} className="flex items-center gap-x-4 gap-y-3 border-b py-3 max-sm:flex-wrap">
+                  <Avatar c="@" />
+                  <span className="min-w-0 flex-1 max-sm:basis-1/2">
+                    <span className="block truncate" dir="ltr">{i.email}</span>
+                    <span className="block text-sm text-muted-foreground">
+                      {inviteLine(i)}
+                    </span>
+                  </span>
+                  {/* Phones: the buttons go under the address, or they squeeze it to nothing. */}
+                  <div className="flex items-center gap-2 max-sm:w-full max-sm:flex-wrap max-sm:[&_svg]:hidden">
+                    <Button variant="secondary" size="sm" disabled={!!inviting} aria-label={n(t("resendN"), i.email)} onClick={() => send(i.email)}>
+                      {inviting === i.email ? <Loader2 aria-hidden className="animate-spin" /> : <Send aria-hidden />}
+                      {t("resend")}
+                    </Button>
+                    {inviteState(i, now) !== "expired" && (
+                      <Button variant="secondary" size="sm" aria-label={n(t("shareInviteN"), i.email)} onClick={() => setSharing(i)}>
+                        <QrCode aria-hidden />
+                        {t("shareInvite")}
+                      </Button>
+                    )}
+                    <Button
+                      variant="link"
+                      size="sm"
+                      aria-label={n(t("cancelInviteN"), i.email)}
+                      onClick={() => mutate(() => sb.from("staff_invites").delete().eq("token", i.token), t("inviteCancelled"))}
+                    >
+                      {t("cancel")}
+                    </Button>
+                  </div>
+                </li>
+              ))}
+              </ul>
+            </>
+          )}
+        </section>
+        <form
+          noValidate
+          aria-labelledby="invite-h"
+          className={PANEL}
+          onSubmit={(e) => {
+            e.preventDefault();
+            invite();
+          }}
+        >
+          <h2 id="invite-h" className="text-body font-semibold">{t("inviteStaff")}</h2>
+          <p className="mt-1 mb-4 text-sm text-muted-foreground">{t("inviteDesc")}</p>
+          <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="invite-email" className="text-sm font-medium">{t("loginLabel")}</label>
+              <Input
+                id="invite-email"
+                type="email"
+                dir="ltr"
+                size="sm"
+                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                aria-invalid={!!err}
+                aria-describedby="invite-err"
+                value={email}
+                onChange={(e) => (setEmail(e.target.value), err && setErr(""))}
+              />
+              <p id="invite-err" aria-live="polite" className="min-h-5 text-sm text-destructive">{err}</p>
+            </div>
+            <Button type="submit" size="sm" disabled={!!inviting}>
+              {!!inviting && inviting === email.trim().toLowerCase() && <Loader2 aria-hidden className="animate-spin" />}
+              {t(inviting && inviting === email.trim().toLowerCase() ? "inviting" : "invite")}
+            </Button>
+          </div>
+        </form>
+      </div>
+
+      <section aria-labelledby="shifts-h" className={PANEL}>
+        <h2 id="shifts-h" className="text-body font-semibold">{t("shifts")}</h2>
+        <p className="mt-1 mb-3 max-w-[75ch] text-sm text-muted-foreground">{t("shiftsDesc")}</p>
+        <Shifts shifts={shifts} team={team} onFix={fixHours} />
+      </section>
 
       <ResponsiveSheet open={!!sel} onOpenChange={(o) => !o && setSelId(null)} title={sel?.display_name ?? t("staffMember")} description={sel ? t(roleKey(sel.role)) : undefined} full rail>
         {sel && (
@@ -155,7 +278,7 @@ export function TeamAdmin({ sb, me, rid, venue, team, invites, mutate, run }: Ad
                   dir="ltr"
                   autoComplete="off"
                   placeholder="0.00"
-                  className="pe-16 text-start tabular-nums"
+                  className="pe-16 text-start"
                   value={rates[sel.user_id] ?? ""}
                   onChange={(e) => setRates((p) => ({ ...p, [sel.user_id]: e.target.value }))}
                   onBlur={(e) => e.target.value.trim() && saveRate(sel.user_id)}
@@ -163,66 +286,52 @@ export function TeamAdmin({ sb, me, rid, venue, team, invites, mutate, run }: Ad
                 <span aria-hidden className="pointer-events-none absolute inset-y-0 end-3 grid place-items-center text-xs text-muted-foreground">{t("perHour").replace("{c}", currency)}</span>
               </div>
             </form>
-            <Shifts hid="rail-shifts-h" compact shifts={shifts.filter((x) => x.user_id === sel.user_id)} team={team} lang={lang} onFix={fixHours} />
+            <section aria-labelledby="rail-shifts-h">
+              <h3 id="rail-shifts-h" className="mb-2 text-sm font-medium">{t("shifts")}</h3>
+              <Shifts compact shifts={shifts.filter((x) => x.user_id === sel.user_id)} team={team} onFix={fixHours} />
+            </section>
             {sel.user_id !== me && (
-              <ConfirmAction
-                tone="destructive"
-                title={n(t("removeMemberTitle"), sel.display_name ?? t("staffMember"))}
-                description={t("removeMemberBody")}
-                confirmLabel={t("remove")}
-                cancelLabel={t("cancel")}
-                onConfirm={() => run(() => sb.from("staff_members").delete().eq("restaurant_id", rid).eq("user_id", sel.user_id), t("memberRemoved")).then(() => setSelId(null))}
-                trigger={
-                  <Button variant="ghost" size="sm" className="self-start text-destructive hover:text-destructive">
-                    {n(t("removeMemberN"), sel.display_name ?? t("staffMember"))}
-                  </Button>
-                }
-              />
+              <div className="flex flex-col items-start gap-2 border-t pt-4">
+                <ConfirmAction
+                  tone="destructive"
+                  title={n(t("removeMemberTitle"), sel.display_name ?? t("staffMember"))}
+                  description={t("removeMemberBody")}
+                  confirmLabel={t("remove")}
+                  cancelLabel={t("cancel")}
+                  onConfirm={() => run(() => sb.from("staff_members").delete().eq("restaurant_id", rid).eq("user_id", sel.user_id), t("memberRemoved")).then(() => (setSelId(null), setTick((x) => x + 1)))}
+                  trigger={
+                    <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive">
+                      {n(t("removeMemberN"), sel.display_name ?? t("staffMember"))}
+                    </Button>
+                  }
+                />
+                {sel.role === "staff" && (
+                  <ConfirmAction
+                    tone="destructive"
+                    title={n(t("deleteStaffTitle"), sel.display_name ?? t("staffMember"))}
+                    description={t("deleteStaffBody")}
+                    confirmLabel={t("deleteAccount")}
+                    cancelLabel={t("cancel")}
+                    typed={sel.display_name?.trim() || t("staffMember")}
+                    onConfirm={() => run(() => sb.rpc("delete_staff_account", { p_user: sel.user_id }), t("staffDeleted")).then(() => (setSelId(null), setTick((x) => x + 1)))}
+                    trigger={
+                      <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive">
+                        {t("deleteAccount")}
+                      </Button>
+                    }
+                  />
+                )}
+              </div>
             )}
           </div>
         )}
       </ResponsiveSheet>
-
-      <form
-        noValidate
-        onSubmit={(e) => {
-          e.preventDefault();
-          invite();
-        }}
-      >
-        <h2 className="text-xl font-semibold">{t("inviteStaff")}</h2>
-        <p className="mt-1 mb-4 text-sm text-muted-foreground">{t("inviteDesc")}</p>
-        <div className="flex flex-wrap items-start gap-3 max-sm:[&>button]:flex-1">
-          <div className="flex min-w-0 flex-1 basis-full flex-col gap-1.5 sm:basis-auto">
-            <label htmlFor="invite-email" className="sr-only">{t("loginLabel")}</label>
-            <Input
-              id="invite-email"
-              type="email"
-              dir="ltr"
-              size="sm"
-              autoComplete="off"
-              autoCapitalize="none"
-              spellCheck={false}
-              placeholder={t("loginLabel")}
-              aria-invalid={!!err}
-              aria-describedby="invite-err"
-              value={email}
-              onChange={(e) => (setEmail(e.target.value), err && setErr(""))}
-            />
-            <p id="invite-err" aria-live="polite" className="min-h-5 text-sm text-destructive">{err}</p>
-          </div>
-          <Button type="submit" size="sm" disabled={inviting}>
-            {inviting && <Loader2 aria-hidden className="animate-spin" />}
-            {t(inviting ? "inviting" : "invite")}
-          </Button>
-        </div>
-      </form>
       <ShareInvite invite={sharing} venue={venue} roleName={sharing ? t(roleKey(sharing.role)) : ""} onClose={() => setSharing(null)} />
     </div>
   );
 }
 
-/** The app sends no invite email, so the owner shares a one-person link: copy, WhatsApp, email or a QR to scan in person. */
+/** Backup for the invite email (app/api/invites): the owner shares the one-person link by copy, WhatsApp, email or a QR to scan in person. */
 function ShareInvite({ invite, venue, roleName, onClose }: { invite: Invite | null; venue: string; roleName: string; onClose: () => void }) {
   const { t } = useLang();
   const [copied, setCopied] = useState(false);
@@ -281,56 +390,92 @@ ${link}`;
   );
 }
 
-/** Last 14 days of clock-ins. The owner can correct hours (e.g. a forgotten clock-out, capped at 14 h). */
-function Shifts({ hid, compact, shifts, team, onFix }: { hid: string; compact?: boolean; shifts: Shift[]; team: Member[]; lang: "en" | "ar"; onFix: (s: Shift, hours: number) => void }) {
-  const { t } = useLang();
+/** Last 14 days of clock-ins, plus any shift still open. `compact` = the one-person list in the right rail. */
+function Shifts({ compact, shifts, team, onFix }: { compact?: boolean; shifts: Shift[]; team: Member[]; onFix: (s: Shift, hours: number) => void }) {
+  const { lang, t } = useLang();
   const { money, tz } = useVenue();
-  const when = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: tz });
+  if (!shifts.length) return <p className={compact ? "text-sm text-muted-foreground" : "border-t py-10 text-center text-sm text-text-2"}>{t("noShifts")}</p>;
+  const rows = shifts.map((s) => {
+    const hours = shiftMs(s) / 3600e3;
+    return {
+      s,
+      name: team.find((m) => m.user_id === s.user_id)?.display_name ?? s.staff_name ?? t("staffMember"),
+      hrs: hours.toFixed(2),
+      pay: money(Math.round(hours * s.rate_fils)),
+      start: formatDateTime(s.started_at, lang, tz),
+    };
+  });
+  if (compact)
+    return (
+      <ul className="border-t">
+        {rows.map(({ s, name, hrs, pay, start }) => (
+          <li key={s.id} className="flex items-center gap-4 border-b py-3 text-sm">
+            <span className="min-w-0 flex-1">
+              {start}
+              {!s.ended_at && ` · ${t("onShiftNow")}`}
+            </span>
+            <span className="text-muted-foreground">{pay}</span>
+            <HoursInput name={name} hrs={hrs} onFix={(h) => onFix(s, h)} />
+          </li>
+        ))}
+      </ul>
+    );
   return (
-    <section aria-labelledby={hid}>
-      <h2 id={hid} className={compact ? "mb-2 text-sm font-medium" : "text-xl font-semibold"}>{t("shifts")}</h2>
-      {!compact && <p className="mt-1 mb-4 text-sm text-muted-foreground">{t("shiftsDesc")}</p>}
-      {shifts.length === 0 ? (
-        <p className="border-t py-6 text-sm text-muted-foreground">{t("noShifts")}</p>
-      ) : (
-        <ul className="border-t">
-          {shifts.map((s) => {
-            const name = team.find((m) => m.user_id === s.user_id)?.display_name ?? t("staffMember");
-            const ms = shiftMs(s);
-            const hrs = (ms / 3600e3).toFixed(2);
-            return (
-              <li key={s.id} className="flex items-center gap-4 border-b py-3 text-sm">
-                <span className="min-w-0 flex-1">
-                  {!compact && <span className="block truncate font-medium">{name}</span>}
-                  <span className={compact ? "block" : "block text-muted-foreground"}>
-                    {when.format(new Date(s.started_at))}
-                    {!s.ended_at && ` · ${t("onShiftNow")}`}
-                  </span>
-                </span>
-                <span className="text-muted-foreground tabular-nums">{money(Math.round((ms / 3600e3) * s.rate_fils))}</span>
-                <label className="relative w-24 shrink-0">
-                  <span className="sr-only">{t("hoursFor").replace("{n}", name)}</span>
-                  <Input
-                    key={hrs}
-                    size="sm"
-                    inputMode="decimal"
-                    dir="ltr"
-                    defaultValue={hrs}
-                    className="pe-7 text-start tabular-nums"
-                    onBlur={(e) => {
-                      const h = Number(e.target.value);
-                      if (e.target.value === hrs) return;
-                      if (!(h >= 0 && h <= 14)) return (e.target.value = hrs), toast.error(t("badHours"));
-                      onFix(s, h);
-                    }}
-                  />
-                  <span aria-hidden className="pointer-events-none absolute inset-y-0 end-2.5 grid place-items-center text-xs text-muted-foreground">{t("hShort")}</span>
-                </label>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </section>
+    <Table>
+      <TableHeader>
+        <TableRow className="hover:bg-transparent">
+          <TableHead>{t("colName")}</TableHead>
+          <TableHead className={wide}>{t("tmStarted")}</TableHead>
+          <TableHead className={wide}>{t("tmEnded")}</TableHead>
+          <TableHead className={cn(wide, "text-end")}>{t("tmPay")}</TableHead>
+          <TableHead className="w-28">{t("tmHours")}</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {rows.map(({ s, name, hrs, pay, start }) => (
+          <TableRow key={s.id}>
+            <TableCell className="whitespace-normal">
+              <span className="font-medium [overflow-wrap:anywhere]">{name}</span>
+              <span className="block text-text-2 @3xl:hidden">
+                {start}
+                {!s.ended_at && `, ${t("onShiftNow")}`}
+                <span className="block">{pay}</span>
+              </span>
+            </TableCell>
+            <TableCell className={cn(wide, "font-mono")}>{start}</TableCell>
+            <TableCell className={cn(wide, s.ended_at ? "font-mono" : "font-medium")}>{s.ended_at ? formatDateTime(s.ended_at, lang, tz) : t("tmOnShift")}</TableCell>
+            <TableCell className={cn(wide, "text-end font-mono")}>{pay}</TableCell>
+            <TableCell>
+              <HoursInput name={name} hrs={hrs} onFix={(h) => onFix(s, h)} />
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  );
+}
+
+/** The owner can correct hours (e.g. a forgotten clock-out, capped at 14 h). Saves on blur. */
+function HoursInput({ name, hrs, onFix }: { name: string; hrs: string; onFix: (hours: number) => void }) {
+  const { t } = useLang();
+  return (
+    <label className="relative block w-24 shrink-0">
+      <span className="sr-only">{t("hoursFor").replace("{n}", name)}</span>
+      <Input
+        key={hrs}
+        size="sm"
+        inputMode="decimal"
+        dir="ltr"
+        defaultValue={hrs}
+        className="pe-7 text-start"
+        onBlur={(e) => {
+          const h = Number(e.target.value);
+          if (e.target.value === hrs) return;
+          if (!(h >= 0 && h <= 14)) return (e.target.value = hrs), toast.error(t("badHours"));
+          onFix(h);
+        }}
+      />
+      <span aria-hidden className="pointer-events-none absolute inset-y-0 end-2.5 grid place-items-center text-xs text-muted-foreground">{t("hShort")}</span>
+    </label>
   );
 }

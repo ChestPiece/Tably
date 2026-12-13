@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { applyChange, sortRequests, worsened } from "./live.ts";
+import { applyChange, latestPerKind, sortRequests, worsened } from "./live.ts";
 
 type R = { id: string; status: string; lines?: number[] };
 const base: R[] = [{ id: "a", status: "received", lines: [1] }, { id: "b", status: "ready" }];
@@ -36,4 +36,16 @@ test("worsened flags an unhappy alert whose rating dropped", () => {
   assert.equal(worsened(u(1), u(2)), false);
   assert.equal(worsened(undefined, u(1)), false);
   assert.equal(worsened({ kind: "waiter", rating: null } as never, { kind: "waiter", rating: null } as never), false);
+});
+
+test("latestPerKind keeps one waiter and one bill card, never an unhappy alert", () => {
+  const r = [
+    { id: "w1", kind: "waiter", created_at: "2026-12-12T10:00:00Z" },
+    { id: "w3", kind: "waiter", created_at: "2026-12-12T10:02:00Z" },
+    { id: "w2", kind: "waiter", created_at: "2026-12-12T10:01:00Z" },
+    { id: "b1", kind: "bill", created_at: "2026-12-12T10:00:30Z" },
+    { id: "u1", kind: "unhappy", created_at: "2026-12-12T10:05:00Z" },
+  ];
+  assert.deepEqual(latestPerKind(r).map((x) => x.id), ["w3", "b1"]);
+  assert.deepEqual(latestPerKind([]), []);
 });

@@ -1,20 +1,38 @@
 "use client";
 import { Check, Eye, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { ResponsiveSheet } from "@/components/app/responsive-sheet";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useLang, type Key } from "@/lib/i18n";
 import type { Restaurant } from "@/lib/types";
+import { cn } from "@/lib/utils";
 import { isCurrency, timeZones } from "@/lib/venue";
+import { AccountActions } from "./AccountActions";
 import type { AdminProps } from "./AdminApp";
 import { LogoField, logoProblem, uploadLogo } from "./LogoField";
 import { BrandPreview, CoverField, ColorField, HANDLE, HEX, cleanHandle, logoColors } from "./BrandFields";
+import { PANEL } from "./OwnerHome";
+import type { Member } from "./TeamAdmin";
+
+// Two panels side by side; one column when narrow (phone, or the preview rail is open).
+const TWO = "grid gap-4 max-sm:gap-3 @4xl:grid-cols-2";
+
+function Panel({ id, title, desc, className, children }: { id: string; title: string; desc?: string; className?: string; children: ReactNode }) {
+  return (
+    <section aria-labelledby={id} className={cn(PANEL, "min-w-0")}>
+      <h2 id={id} className="text-body font-semibold">{title}</h2>
+      {desc && <p className="mt-0.5 text-sm text-muted-foreground [overflow-wrap:anywhere]">{desc}</p>}
+      <div className={cn("mt-5", className)}>{children}</div>
+    </section>
+  );
+}
 
 // A whole row is the tap target for its switch.
 function SwitchRow({ title, desc, checked, onChange }: { title: string; desc: string; checked: boolean; onChange: (v: boolean) => void }) {
@@ -65,13 +83,12 @@ function PasswordForm({ sb, email }: { sb: AdminProps["sb"]; email: string }) {
   return (
     <form
       noValidate
-      className="grid max-w-[640px] gap-x-5 gap-y-4 sm:grid-cols-2"
+      className="grid gap-x-5 gap-y-4 sm:grid-cols-2"
       onSubmit={(e) => {
         e.preventDefault();
         submit();
       }}
     >
-      <p className="text-sm text-muted-foreground sm:col-span-2">{t("accountDesc").replace("{n}", email)}</p>
       <input type="email" autoComplete="username" value={email} readOnly hidden />
       <div className="sm:col-span-2 sm:max-w-[calc(50%-10px)]">{field("pw-cur", "currentPassword", cur, setCur, "current-password")}</div>
       {field("pw-new", "newPassword", next, setNext, "new-password")}
@@ -87,20 +104,19 @@ function PasswordForm({ sb, email }: { sb: AdminProps["sb"]; email: string }) {
   );
 }
 
-type Section = "general" | "ordering" | "branding" | "account";
+type Section = "restaurant" | "branding" | "account";
 const SECTIONS: [Section, Key][] = [
-  ["general", "secGeneral"],
-  ["ordering", "secOrdering"],
+  ["restaurant", "settingsRestaurant"],
   ["branding", "secBranding"],
   ["account", "accountTitle"],
 ];
 
-export function SettingsForm({ sb, restaurant, mutate, email }: AdminProps & { restaurant: Restaurant; email: string }) {
+export function SettingsForm({ sb, restaurant, mutate, run, email, team }: AdminProps & { restaurant: Restaurant; email: string; team: Member[] }) {
   const { lang, t } = useLang();
   const [logoBusy, setLogoBusy] = useState(false);
   const [logoErr, setLogoErr] = useState("");
   const [d, setD] = useState(restaurant);
-  const [sec, setSec] = useState<Section>("general");
+  const [sec, setSec] = useState<Section>("restaurant");
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [errs, setErrs] = useState<{ name?: string; currency?: string; accent?: string; instagram?: string; review?: string }>({});
@@ -178,7 +194,7 @@ export function SettingsForm({ sb, restaurant, mutate, email }: AdminProps & { r
     };
     setErrs(e);
     if (e.name || e.currency || e.accent || e.instagram || e.review) {
-      setSec(e.name || e.currency ? "general" : "branding");
+      setSec(e.name || e.currency ? "restaurant" : "branding");
       return void setTimeout(() => document.querySelector<HTMLElement>("#settings-form [aria-invalid=true]")?.focus());
     }
     setSaving(true);
@@ -209,36 +225,31 @@ export function SettingsForm({ sb, restaurant, mutate, email }: AdminProps & { r
 
   const show = (id: Section) => (sec === id ? undefined : true);
   return (
-    // One section at a time. All sections share one draft, so switching never loses edits; Save writes them all.
-    <div className="grid gap-8 lg:grid-cols-[176px_minmax(0,1fr)]">
-      <nav aria-label={t("settingsSections")} className="max-lg:-mx-1 max-lg:overflow-x-auto max-lg:scroll-cue">
-        <ul className="flex gap-1 lg:flex-col">
-          {SECTIONS.map(([id, label]) => (
-            <li key={id}>
-              <button
-                type="button"
-                aria-current={sec === id || undefined}
-                onClick={() => setSec(id)}
-                className="h-10 w-full rounded-md px-3 text-start text-sm font-medium whitespace-nowrap text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-[current]:bg-muted aria-[current]:text-foreground"
-              >
-                {t(label)}
-              </button>
-            </li>
-          ))}
-        </ul>
-      </nav>
-      <div className="min-w-0">
-        <form
-          id="settings-form"
-          noValidate
-          hidden={sec === "account"}
-          className="grid max-w-[640px] gap-x-5 gap-y-2 sm:grid-cols-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            submit();
-          }}
-        >
-          <div hidden={show("general")} className="contents">
+    // One tab at a time. Restaurant and Branding share one draft, so switching never loses edits; Save writes both.
+    <div className="@container">
+      <ToggleGroup
+        type="single"
+        variant="segmented"
+        value={sec}
+        onValueChange={(v) => v && setSec(v as Section)}
+        aria-label={t("settingsSections")}
+        className="mb-4 max-w-full overflow-x-auto scroll-cue"
+      >
+        {SECTIONS.map(([id, label]) => (
+          <ToggleGroupItem key={id} value={id} className="h-9 px-4 whitespace-nowrap">{t(label)}</ToggleGroupItem>
+        ))}
+      </ToggleGroup>
+      <form
+        id="settings-form"
+        noValidate
+        hidden={sec === "account"}
+        onSubmit={(e) => {
+          e.preventDefault();
+          submit();
+        }}
+      >
+        <div hidden={show("restaurant")} className={TWO}>
+          <Panel id="st-restaurant" title={t("settingsRestaurant")} desc={t("settingsRestaurantDesc")} className="grid gap-x-5 gap-y-2 sm:grid-cols-2">
             {text("name", "nameEn", 60)}
             {text("tagline", "taglineEn", 150)}
             <div className="flex flex-col gap-1.5">
@@ -271,12 +282,12 @@ export function SettingsForm({ sb, restaurant, mutate, email }: AdminProps & { r
               </Select>
               <p id="st-tz-hint" className="text-sm text-muted-foreground">{t("timezoneHint")}</p>
             </div>
-          </div>
-          <div hidden={show("ordering")} className="contents">
-            <div className="flex flex-col gap-1.5 sm:col-span-2">
+          </Panel>
+          <Panel id="st-ordering" title={t("settingsOrdering")} desc={t("settingsOrderingDesc")}>
+            <div className="flex flex-col gap-1.5">
               <label htmlFor="st-service" className="text-sm font-medium">{t("serviceStyle")}</label>
               <Select value={d.service_mode} onValueChange={(v) => set("service_mode", v as Restaurant["service_mode"])}>
-                <SelectTrigger id="st-service" size="sm" className="w-full sm:max-w-[calc(50%-10px)]">
+                <SelectTrigger id="st-service" size="sm" className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -285,15 +296,25 @@ export function SettingsForm({ sb, restaurant, mutate, email }: AdminProps & { r
                 </SelectContent>
               </Select>
             </div>
-            <div className="mt-4 border-t sm:col-span-2">
+            <div className="mt-5 border-t [&>label:last-child]:border-b-0 [&>label:last-child]:pb-0">
               <SwitchRow title={t("pauseOrdering")} desc={t("pauseOrderingDesc")} checked={d.ordering_paused} onChange={(v) => set("ordering_paused", v)} />
               <SwitchRow title={t("requireCode")} desc={t("requireCodeDesc")} checked={d.pin_required} onChange={(v) => set("pin_required", v)} />
             </div>
-          </div>
-          <div hidden={show("branding")} className="grid gap-6 sm:col-span-2">
+          </Panel>
+        </div>
+        <div hidden={show("branding")} className={TWO}>
+          <Panel id="st-look" title={t("brandLook")} className="grid gap-6">
             <LogoField name={d.name} src={d.logo_url} busy={logoBusy} error={logoErr} onPick={pickLogo} onRemove={() => set("logo_url", null)} />
             <ColorField value={d.accent} swatches={swatches} error={errs.accent} onChange={(v) => set("accent", v)} />
             <CoverField src={d.cover_url} busy={coverBusy} error={coverErr} onPick={pickCover} onRemove={() => set("cover_url", null)} />
+            {!previewOpen && (
+              <Button type="button" variant="outline" size="sm" className="justify-self-start" onClick={() => setPreviewPick(true)}>
+                <Eye aria-hidden />
+                {t("showPreview")}
+              </Button>
+            )}
+          </Panel>
+          <Panel id="st-words" title={t("brandWords")} className="grid gap-6">
             <div className="flex flex-col gap-1.5">
               <label htmlFor="st-note" className="text-sm font-medium">{t("welcomeNote")}</label>
               <Textarea id="st-note" maxLength={280} rows={2} value={d.welcome_note} aria-describedby="st-note-h" onChange={(e) => set("welcome_note", e.target.value)} />
@@ -334,27 +355,30 @@ export function SettingsForm({ sb, restaurant, mutate, email }: AdminProps & { r
               />
               <p id="st-review-h" className={errs.review ? "text-sm text-destructive" : "text-sm text-muted-foreground"}>{errs.review ?? t("googleReviewHint")}</p>
             </div>
-            {!previewOpen && (
-              <Button type="button" variant="outline" size="sm" className="justify-self-start" onClick={() => setPreviewPick(true)}>
-                <Eye aria-hidden />
-                {t("showPreview")}
-              </Button>
-            )}
-          </div>
-          <div className="mt-4 sm:col-span-2">
-            <Button type="submit" size="sm" disabled={saving}>
+          </Panel>
+        </div>
+        <div className="mt-4">
+          <Button type="submit" size="sm" disabled={saving}>
               {saving ? <Loader2 aria-hidden className="animate-spin" /> : saved && <Check aria-hidden />}
               <span aria-live="polite">{t(saving ? "saving" : saved ? "saved" : "save")}</span>
             </Button>
           </div>
         </form>
-        {sec === "account" && <PasswordForm sb={sb} email={email} />}
+      {sec === "account" && (
+        <div className={TWO}>
+          <Panel id="st-password" title={t("passwordLabel")} desc={t("accountDesc").replace("{n}", email)}>
+            <PasswordForm sb={sb} email={email} />
+          </Panel>
+          <div className={PANEL}>
+            <AccountActions sb={sb} run={run} mutate={mutate} restaurant={restaurant} email={email} team={team} />
+          </div>
+        </div>
+      )}
         <ResponsiveSheet rail open={previewOpen} onOpenChange={setPreviewPick} title={t("guestPreview")}>
           <div className="py-4">
             <BrandPreview restaurant={d} />
           </div>
         </ResponsiveSheet>
-      </div>
     </div>
   );
 }

@@ -79,7 +79,7 @@ export function OrderCard({ order: o, now, lang, onAdvance, onCancel, busy, fres
       </ul>
       {o.note && <p className="rounded-sm bg-danger-bg px-3 py-1.5 text-sm text-destructive">{o.note}</p>}
       <div className="flex items-center gap-1">
-        <Button variant="secondary" className="flex-1" disabled={busy} onClick={() => onAdvance(o)}>
+        <Button className="flex-1" disabled={busy} onClick={() => onAdvance(o)}>
           {busy && <Loader2 aria-hidden className="animate-spin" />}
           {tr(lang, isNew ? "actStart" : "actReady")}
         </Button>

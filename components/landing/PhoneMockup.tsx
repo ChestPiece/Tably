@@ -3,6 +3,7 @@
 // width; the screen is designed at 390 px), so the whole phone scales as one unit at any width.
 export function PhoneMockup({
   label,
+  interactive,
   width,
   time = "8:03",
   bar,
@@ -10,6 +11,8 @@ export function PhoneMockup({
   children,
 }: {
   label: string;
+  /** Real buttons inside: a labelled group, not an image. */
+  interactive?: boolean;
   width: string;
   time?: string;
   /** Colour block behind the status bar (a venue's own colour), with `head` inside it. */
@@ -29,7 +32,7 @@ export function PhoneMockup({
     </div>
   );
   return (
-    <div role="img" aria-label={label} style={{ containerType: "inline-size", width, flex: "none" }}>
+    <div role={interactive ? "group" : "img"} aria-label={label} style={{ containerType: "inline-size", width, flex: "none" }}>
       <div style={{ width: "100%", aspectRatio: "71.6 / 147.6", boxSizing: "border-box", padding: "2.82cqi", borderRadius: "16.41cqi", background: "linear-gradient(145deg, #3A3A3C, #1C1C1E 30%, #1C1C1E 70%, #2C2C2E)", boxShadow: "inset 0 0 0 0.51cqi #4A4A4C, 0 7.69cqi 15.38cqi -6.15cqi rgba(30, 28, 24, 0.45)" }}>
         <div style={{ position: "relative", width: "100%", height: "100%", borderRadius: "13.85cqi", overflow: "hidden", background: "#FDFDFC", display: "flex", flexDirection: "column", color: "#151515" }}>
           {bar ? (

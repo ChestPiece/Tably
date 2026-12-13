@@ -26,3 +26,8 @@ export function sortRequests<T extends { kind: string; created_at: string }>(r: 
 export function worsened(prev: { kind: string; rating: number | null } | undefined, next: { kind: string; rating: number | null }): boolean {
   return next.kind === "unhappy" && prev?.kind === "unhappy" && prev.rating != null && next.rating != null && next.rating < prev.rating;
 }
+
+/** What the guest sees: the newest waiter call and the newest bill request. Older ones never stack up, and an unhappy alert is for staff only. */
+export function latestPerKind<T extends { kind: string; created_at: string }>(r: T[]): T[] {
+  return ["waiter", "bill"].flatMap((k) => r.filter((x) => x.kind === k).sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 1));
+}

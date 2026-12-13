@@ -276,7 +276,7 @@ function SidebarTrigger({
       }}
       {...props}
     >
-      <PanelLeftIcon className="rtl:-scale-x-100" />
+      <PanelLeftIcon />
       <span className="sr-only">{t("toggleSidebar")}</span>
     </Button>
   )

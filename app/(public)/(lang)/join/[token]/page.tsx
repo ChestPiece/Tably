@@ -1,4 +1,5 @@
 "use client";
+import { AuthArt } from "@/components/app/auth-art";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -10,14 +11,17 @@ import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { errorText, useLang, type Key } from "@/lib/i18n";
+import { parseJoinLink, type JoinLink } from "@/lib/invites";
 import { staffClient } from "@/lib/supabase/browser";
 
-type Info = { email: string; restaurant: string; logo_url: string | null };
-type Result = { status: "joined" | "already_member" | "wrong_email" | "unconfirmed" | "invalid"; restaurant?: string; email?: string };
+type Info = { email: string; restaurant: string; logo_url: string | null; expired: boolean };
+type Result = { status: "joined" | "already_member" | "wrong_email" | "unconfirmed" | "invalid" | "expired"; restaurant?: string; email?: string };
 // What the page shows: loading, the form, or a dead end with its message.
 type View = "boot" | "form" | "sent" | Result["status"];
 
 // A staff invite link (/join/<token>). The email is fixed by the invite; the token is the secret.
+// The emailed copy also carries a one-time sign-in token. It is spent only when the person presses
+// the button, because mail scanners open every link.
 export default function Join() {
   const { token } = useParams<{ token: string }>();
   const router = useRouter();
@@ -31,6 +35,9 @@ export default function Join() {
   const [show, setShow] = useState(false);
   const [error, setError] = useState<Key | "">("");
   const [busy, setBusy] = useState(false);
+  const [link, setLink] = useState<JoinLink | null>(null); // the one-time token from the email
+  const [verified, setVerified] = useState(false); // spent already: a refused password can be retried
+  const [notice, setNotice] = useState<Key | "">("");
 
   async function accept(sb: ReturnType<typeof staffClient>, venue: string, displayName?: string) {
     const { data, error: err } = await sb.rpc("accept_invite", { p_token: token, p_name: displayName || null });
@@ -57,12 +64,41 @@ export default function Join() {
       if (!data) return setView("invalid");
       const i = data as Info;
       setInfo(i);
+      if (i.expired) return setView("expired");
+      const emailed = parseJoinLink(location.search, location.hash);
+      if (emailed === "spent") {
+        history.replaceState(null, "", location.pathname);
+        setNotice("joinLinkSpent");
+      } else if (emailed) {
+        // Someone else may be signed in on this device: ask first, don't join them.
+        setLink(emailed);
+        return setView("form");
+      }
       const { data: u } = await sb.auth.getUser();
       if (u.user && !u.user.is_anonymous) return accept(sb, i.restaurant, u.user.user_metadata?.display_name);
       setView("form");
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per link
   }, [token]);
+
+  // Spends the emailed token. False = it could not be used, and the person has been told why.
+  async function verify(sb: ReturnType<typeof staffClient>, l: JoinLink) {
+    if (verified) return true;
+    const { error: err } = "tokenHash" in l ? await sb.auth.verifyOtp({ token_hash: l.tokenHash, type: l.type }) : await sb.auth.setSession(l.session);
+    if (err && (!err.status || err.status >= 500 || err.status === 429)) {
+      toast.error(errorText(lang, err)); // no answer is not a dead link: keep it
+      return false;
+    }
+    history.replaceState(null, "", location.pathname);
+    if (!err) {
+      setVerified(true);
+      return true;
+    }
+    setLink(null);
+    setNotice("joinLinkSpent");
+    setSignIn(l.type === "email");
+    return false;
+  }
 
   async function submit() {
     if (!info) return;
@@ -71,7 +107,14 @@ export default function Join() {
     const sb = staffClient();
     const clean = name.trim();
     try {
-      if (signIn) {
+      if (link) {
+        if (!(await verify(sb, link))) return;
+        if (link.type === "invite") {
+          const { error: err } = await sb.auth.updateUser({ password, data: { display_name: clean } });
+          // same_password: an earlier try saved it and only the join failed.
+          if (err && err.code !== "same_password") return setError(err.code === "weak_password" ? "weakPassword" : "joinPasswordFailed");
+        }
+      } else if (signIn) {
         const { error: err } = await sb.auth.signInWithPassword({ email: info.email, password });
         if (err) return setError("wrongCreds");
       } else {
@@ -81,6 +124,11 @@ export default function Join() {
           options: { emailRedirectTo: `${location.origin}/join/${token}`, data: { display_name: clean } },
         });
         if (err) return setError(err.code === "weak_password" ? "weakPassword" : err.code === "user_already_exists" ? "accountExists" : "signupFailed");
+        // No session and no identities = the account exists and no email was sent.
+        if (!data.session && !data.user?.identities?.length) {
+          setSignIn(true);
+          return setError("accountExists");
+        }
         if (!data.session) return setView("sent");
       }
       await accept(sb, info.restaurant, clean);
@@ -93,12 +141,15 @@ export default function Join() {
 
   async function signOut() {
     await staffClient().auth.signOut();
+    setLink(null);
     setView(info ? "form" : "invalid");
   }
 
   const venue = info?.restaurant ?? "";
+  const oneTap = link?.type === "email"; // has an account and a sign-in token: no password needed
   const dead: Partial<Record<View, [Key, Key]>> = {
     invalid: ["joinInvalid", "joinInvalidDesc"],
+    expired: ["joinExpired", "joinExpiredDesc"],
     wrong_email: ["joinWrongEmail", "joinWrongEmailDesc"],
     already_member: ["joinAlready", "joinAlreadyDesc"],
     unconfirmed: ["joinUnconfirmed", "joinCheckEmail"],
@@ -106,7 +157,8 @@ export default function Join() {
   const deadCopy = dead[view];
 
   return (
-    <main className="relative grid min-h-dvh place-items-center bg-background p-4 short:pt-16">
+    <main className="relative grid min-h-dvh place-items-center isolate bg-background p-4 short:pt-16">
+      <AuthArt />
       <Card className="w-full max-w-sm shadow-none">
         {view === "boot" ? (
           <CardContent className="grid min-h-60 place-items-center" role="status" aria-label={t("oneMoment")}>
@@ -117,7 +169,7 @@ export default function Join() {
             <CardHeader className="gap-4">
               <BrandLockup size="sm" />
               <div className="flex flex-col gap-1.5">
-                <h1 className="text-xl font-semibold text-balance">
+                <h1 className="text-title-2 leading-[1.15] heading">
                   {t(deadCopy[0]).replace("{e}", info?.email ?? "").replace("{v}", other)}
                 </h1>
                 <CardDescription>{t(deadCopy[1]).replace("{e}", info?.email ?? "")}</CardDescription>
@@ -140,9 +192,9 @@ export default function Join() {
             <CardHeader className="items-center gap-4 text-center">
               <VenueMark name={venue} logo={info?.logo_url} />
               <div className="flex flex-col gap-1.5">
-                <h1 className="text-xl font-semibold text-balance">{t("joinTitle").replace("{v}", venue)}</h1>
+                <h1 className="text-title-2 leading-[1.15] heading">{t("joinTitle").replace("{v}", venue)}</h1>
                 <CardDescription>
-                  {view === "sent" ? t("joinCheckEmail").replace("{e}", info?.email ?? "") : t(signIn ? "joinSignInDesc" : "joinDesc")}
+                  {t(view === "sent" ? "joinCheckEmail" : oneTap ? "joinReadyDesc" : signIn ? "joinSignInDesc" : "joinDesc").replace("{e}", info?.email ?? "")}
                 </CardDescription>
               </div>
             </CardHeader>
@@ -155,7 +207,8 @@ export default function Join() {
                     submit();
                   }}
                 >
-                  <FieldGroup>
+                  {notice && <p role="status" className="text-sm text-muted-foreground">{t(notice)}</p>}
+                  {!oneTap && <FieldGroup>
                     <Field>
                       <FieldLabel htmlFor="email">{t("usernameLabel")}</FieldLabel>
                       <Input id="email" type="email" dir="ltr" size="lg" value={info?.email ?? ""} readOnly aria-readonly className="bg-muted text-muted-foreground" />
@@ -197,6 +250,9 @@ export default function Join() {
                       </div>
                     </Field>
                     {error && <FieldError id="join-error">{t(error)}</FieldError>}
+                    {signIn && (
+                      <Link href="/login" className="text-sm text-muted-foreground underline underline-offset-2 hover:text-foreground">{t("forgotPassword")}</Link>
+                    )}
                     {!signIn && (
                       <p className="text-sm text-muted-foreground">
                         {t("agreeTerms")}{" "}
@@ -205,20 +261,22 @@ export default function Join() {
                         <Link href="/privacy" className="underline underline-offset-2 hover:text-foreground">{t("privacy")}</Link>.
                       </p>
                     )}
-                  </FieldGroup>
+                  </FieldGroup>}
                   <Button type="submit" size="lg" disabled={busy}>
                     {busy && <Loader2 aria-hidden className="animate-spin" />}
-                    {busy ? t("oneMoment") : t(signIn ? "joinSignIn" : "joinCreate")}
+                    {busy ? t("oneMoment") : t(oneTap ? "joinButton" : signIn ? "joinSignIn" : "joinCreate")}
                   </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="lg"
-                    className="text-muted-foreground"
-                    onClick={() => (setSignIn(!signIn), setError(""))}
-                  >
-                    {t(signIn ? "joinNewAccount" : "joinHaveAccount")}
-                  </Button>
+                  {!link && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="lg"
+                      className="text-muted-foreground"
+                      onClick={() => (setSignIn(!signIn), setError(""))}
+                    >
+                      {t(signIn ? "joinNewAccount" : "joinHaveAccount")}
+                    </Button>
+                  )}
                 </form>
               </CardContent>
             )}

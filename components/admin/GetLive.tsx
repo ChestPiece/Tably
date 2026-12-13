@@ -21,7 +21,7 @@ export function GetLive({ dishes, ordered, team, onMenu, onTeam }: { dishes: boo
 
   return (
     <section aria-labelledby="gl-h" className={cn(PANEL, "mb-5 max-sm:mb-3")}>
-      <h2 id="gl-h" className="text-xl font-semibold">{t("glTitle")}</h2>
+      <h2 id="gl-h" className="text-title-3 heading">{t("glTitle")}</h2>
       <p className="mt-1 text-sm text-muted-foreground">{t("glDesc")}</p>
       <ol className="mt-5 flex flex-col">
         {steps.map((s, i) => (

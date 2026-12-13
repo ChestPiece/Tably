@@ -8,6 +8,7 @@ import { ResponsiveSheet } from "@/components/app/responsive-sheet";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { formatSince } from "@/lib/format";
 import { useLang } from "@/lib/i18n";
 import { StatusTag } from "@/components/app/status-badge";
 import type { Order, Restaurant, TableRow as Tbl, Visit } from "@/lib/types";
@@ -39,25 +40,33 @@ export function TablesAdmin({ sb, mutate, run, restaurant, tables, visits, order
     <div className="flex flex-col gap-5">
       <p className="text-sm text-muted-foreground">{t(restaurant.pin_required ? "codesOn" : "codesOff")}</p>
       <ul className="grid grid-cols-[repeat(auto-fill,minmax(120px,1fr))] gap-3">
-        {tables.map((tb) => (
+        {tables.map((tb) => {
+          const v = visits.find((x) => x.table_id === tb.id);
+          const bill = !!v?.bill_requested_at && !v.paid_at;
+          return (
           <li key={tb.id}>
             <button
               type="button"
               aria-current={sel?.id === tb.id || undefined}
               onClick={() => setSelId(sel?.id === tb.id ? null : tb.id)}
               className={cn(
-                "flex h-24 w-full flex-col items-start justify-between rounded-xl border bg-background p-3 text-start outline-none hover:border-foreground/30 focus-visible:ring-2 focus-visible:ring-ring",
+                "flex min-h-28 w-full flex-col items-start justify-between gap-1 rounded-md border bg-background p-3 text-start outline-none hover:border-foreground/30 focus-visible:ring-2 focus-visible:ring-ring",
                 sel?.id === tb.id && "border-primary ring-1 ring-primary",
               )}
             >
               <span className="text-xs text-muted-foreground">{t("colTable")}</span>
               <span className="font-display text-title-1 leading-none font-semibold tabular-nums">{tb.number}</span>
+              <span className={cn("inline-flex items-center gap-1.5 text-xs whitespace-nowrap", v ? "font-medium" : "text-muted-foreground")}>
+                <span aria-hidden className={cn("size-2 rounded-[2px]", !v ? "ring-[1.5px] ring-muted-foreground ring-inset" : bill ? "bg-ochre" : "bg-primary")} />
+                {t(!v ? "freeTable" : v.paid_at ? "paid" : bill ? "billAsked" : "seated")}
+              </span>
               {restaurant.pin_required && (
                 <span className="text-xs text-muted-foreground tabular-nums">{tb.pin ? t("codeN").replace("{c}", tb.pin) : t("codeUnset")}</span>
               )}
             </button>
           </li>
-        ))}
+          );
+        })}
       </ul>
 
       <ResponsiveSheet open={!!sel} onOpenChange={(o) => !o && setSelId(null)} title={sel ? `${t("colTable")} ${sel.number}` : ""} full rail>
@@ -108,10 +117,9 @@ export function TablesAdmin({ sb, mutate, run, restaurant, tables, visits, order
 
 /** Who is at the table now: since when, how many, what they ordered and the running total. */
 function LiveVisit({ visit, orders }: { visit: Visit | null; orders: Order[] }) {
-  const { t } = useLang();
+  const { lang, t } = useLang();
   const { money, tz } = useVenue();
   if (!visit) return <p className="w-full rounded-lg border border-dashed py-4 text-center text-sm text-muted-foreground">{t("noVisit")}</p>;
-  const clock = new Intl.DateTimeFormat("en-AE", { hour: "numeric", minute: "2-digit", timeZone: tz });
   const mine = orders.filter((o) => o.visit_id === visit.id);
   const total = mine.filter((o) => o.status !== "cancelled").reduce((s, o) => s + o.total_fils, 0);
   const state = visit.paid_at ? t("paid") : visit.bill_requested_at ? t("billAsked") : t("seated");
@@ -119,7 +127,7 @@ function LiveVisit({ visit, orders }: { visit: Visit | null; orders: Order[] }) 
     <section aria-label={t("visitNow")} className="w-full rounded-lg bg-muted/60 p-4">
       <div className="flex items-baseline justify-between gap-3">
         <h3 className="font-semibold">{state}</h3>
-        <span className="text-sm text-muted-foreground tabular-nums">{t("seatedAt").replace("{t}", clock.format(new Date(visit.opened_at)))}</span>
+        <span className="text-sm text-muted-foreground">{t("seatedAt").replace("{t}", formatSince(visit.opened_at, lang, tz))}</span>
       </div>
       <p className="text-sm text-muted-foreground">{visit.guest_count === 1 ? t("guestOne") : t("guestsN").replace("{n}", String(visit.guest_count))}</p>
       {mine.length > 0 && (
@@ -128,12 +136,12 @@ function LiveVisit({ visit, orders }: { visit: Visit | null; orders: Order[] }) 
             <li key={o.id} className="flex items-center gap-3 border-b py-2">
               <span className="tabular-nums">#{o.number}</span>
               <StatusTag status={o.status} />
-              <span className="ms-auto tabular-nums">{money(o.total_fils)}</span>
+              <span className="ms-auto">{money(o.total_fils)}</span>
             </li>
           ))}
           <li className="flex justify-between pt-2 font-semibold">
             {t("total")}
-            <span className="tabular-nums">{money(total)}</span>
+            <span>{money(total)}</span>
           </li>
         </ul>
       )}
@@ -220,7 +228,7 @@ function CodeDialog({ open, onOpenChange, tb, sb, mutate }: AdminProps & { open:
               autoComplete="off"
               maxLength={4}
               size="sm"
-              className="w-28 text-center text-lg tracking-[0.3em] tabular-nums"
+              className="w-28 text-center text-body-l tracking-[0.3em] tabular-nums"
             />
             <p id="code-err" aria-live="polite" className="min-h-5 text-sm text-destructive">{bad ? t("codeBad") : ""}</p>
           </div>

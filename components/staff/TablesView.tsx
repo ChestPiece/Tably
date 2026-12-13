@@ -98,7 +98,7 @@ export function TablesView({ visits, orders, now, busy, onPay, onClose, rewards,
                   </>
                 )}
                 {reason || isBusy ? (
-                  <Button className="col-span-2" disabled>
+                  <Button variant="secondary" className="col-span-2" disabled>
                     {t("closeTable")}
                   </Button>
                 ) : (

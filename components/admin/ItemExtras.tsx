@@ -112,7 +112,7 @@ export function AddonsField({
           <Field data-invalid={!!errs[`a${i}p`]}>
             <div className="relative">
               <span aria-hidden className="pointer-events-none absolute inset-y-0 start-3 grid place-items-center text-sm text-muted-foreground">+</span>
-              <Input size="sm" inputMode="decimal" dir="ltr" className="ps-6 text-start tabular-nums" aria-label={`${t("optExtra")} ${i + 1} (${currency})`} aria-invalid={!!errs[`a${i}p`]} value={a.aed} onChange={(e) => setRow(i, { aed: e.target.value })} />
+              <Input size="sm" inputMode="decimal" dir="ltr" className="ps-6 text-start" aria-label={`${t("optExtra")} ${i + 1} (${currency})`} aria-invalid={!!errs[`a${i}p`]} value={a.aed} onChange={(e) => setRow(i, { aed: e.target.value })} />
             </div>
             {errs[`a${i}p`] && <FieldError>{errs[`a${i}p`]}</FieldError>}
           </Field>

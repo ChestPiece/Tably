@@ -10,11 +10,11 @@ const FAQS = [
 // Questions. Copy and layout follow docs/brand/reference-landing-page.html.
 export function Faq() {
   return (
-    <section className="reveal" id="faq" style={{ maxWidth: "1240px", margin: "0 auto", padding: "0 clamp(20px, 5cqi, 64px) 112px", display: "flex", flexWrap: "wrap", gap: "32px 64px" }}>
-      <h2 style={{ flex: "1 1 280px", minWidth: "0", margin: "0", fontSize: "clamp(34px, 3.2cqi, 48px)", fontWeight: 800, lineHeight: 1.04, letterSpacing: "-0.04em" }}>Questions owners ask.</h2>
+    <section id="faq" style={{ maxWidth: "1240px", margin: "0 auto", padding: "0 clamp(20px, 5cqi, 64px) var(--section)", display: "flex", flexWrap: "wrap", gap: "32px 64px" }}>
+      <h2 style={{ flex: "1 1 280px", minWidth: "0", margin: "0", fontSize: "clamp(34px, 3.2cqi, 48px)", fontWeight: 800, lineHeight: 1.04, letterSpacing: "-0.04em" }}>Questions owners ask</h2>
       <div style={{ flex: "2 1 520px", minWidth: "0", display: "flex", flexDirection: "column" }}>
         {FAQS.map((f) => (
-          <details key={f.q} style={{ borderTop: "1px solid #DAD9D3", padding: "22px 0" }}>
+          <details key={f.q} name="faq" style={{ borderTop: "1px solid #DAD9D3", padding: "22px 0" }}>
             <summary style={{ cursor: "pointer", fontSize: "19px", fontWeight: 700, letterSpacing: "-0.01em", listStyle: "none", display: "flex", justifyContent: "space-between", gap: "16px" }}><span>{f.q}</span><span style={{ color: "#C23A17", fontWeight: 500 }} aria-hidden="true">+</span></summary>
             <p style={{ margin: "12px 0 0", fontSize: "16px", color: "#45453F", maxWidth: "60ch" }}>{f.a}</p>
           </details>

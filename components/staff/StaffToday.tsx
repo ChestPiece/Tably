@@ -1,13 +1,13 @@
 "use client";
 import dynamic from "next/dynamic";
-import { PANEL } from "@/components/admin/OwnerHome";
-import { useLang, type Key } from "@/lib/i18n";
+import { KpiStrip, kitchenTime, PANEL } from "@/components/admin/OwnerHome";
+import { StatusMix } from "@/components/admin/StatusMix";
+import { useLang } from "@/lib/i18n";
 import { dayStats, ordersByHour, topDishes } from "@/lib/stats";
 import type { Order } from "@/lib/types";
 import { useVenue } from "@/lib/venue";
 
-const HourChart = dynamic(() => import("@/components/admin/HourChart").then((m) => m.HourChart), { ssr: false, loading: () => <div className="h-full min-h-40" /> });
-const StatusDonut = dynamic(() => import("@/components/admin/StatusDonut").then((m) => m.StatusDonut), { ssr: false, loading: () => <div className="h-28" /> });
+const HourChart = dynamic(() => import("@/components/admin/HourChart").then((m) => m.HourChart), { ssr: false, loading: () => <div className="h-80" /> });
 
 const NO_WEEK = new Array<number>(24).fill(0);
 
@@ -18,30 +18,23 @@ export function StaffToday({ orders }: { orders: Order[] }) {
   const s = dayStats(orders, []);
   const n = (...st: Order["status"][]) => orders.filter((o) => st.includes(o.status)).length;
   const top = topDishes(orders);
-  const kpis: [Key, string][] = [
-    ["kOrders", String(s.orders)],
-    ["st_served", String(n("served"))],
-    ["liveOrders", String(n("received", "preparing", "ready"))],
-    ["st_cancelled", String(n("cancelled"))],
-    ["kKitchen", s.kitchenMedianMin === null ? "-" : `${s.kitchenMedianMin} ${t("minShort")}`],
+  const kpis: [string, string][] = [
+    [t("kOrders"), String(s.orders)],
+    [t("st_served"), String(n("served"))],
+    [t("liveOrders"), String(n("received", "preparing", "ready"))],
+    [t("st_cancelled"), String(n("cancelled"))],
+    [t("kKitchen"), kitchenTime(s.kitchenMedianMin, t)],
   ];
   return (
     <div className="@container mx-auto flex w-full max-w-[1200px] flex-col gap-4 p-5 max-sm:p-3">
-      <dl className="grid grid-cols-2 gap-3 @xl:grid-cols-3 @xl:gap-4 @4xl:grid-cols-5">
-        {kpis.map(([k, v]) => (
-          <div key={k} className={`${PANEL} flex flex-col`}>
-            <dt className="order-2 mt-2 text-sm text-muted-foreground">{t(k)}</dt>
-            <dd className="order-1 text-title-2 leading-none font-semibold whitespace-nowrap tabular-nums">{v}</dd>
-          </div>
-        ))}
-      </dl>
-      <div className="grid gap-4 @4xl:grid-cols-3">
+      <KpiStrip items={kpis} />
+      <div className="grid items-start gap-4 @4xl:grid-cols-3">
         <div className={`${PANEL} @4xl:col-span-2`}>
           <HourChart today={ordersByHour(orders, tz)} lastWeek={NO_WEEK} />
         </div>
         <div className="flex flex-col gap-4">
           <div className={PANEL}>
-            <StatusDonut orders={orders} />
+            <StatusMix orders={orders} />
           </div>
           <section aria-labelledby="staff-top-h" className={`${PANEL} flex-1`}>
             <h2 id="staff-top-h" className="mb-3 text-body font-semibold">

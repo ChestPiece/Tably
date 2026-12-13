@@ -1,8 +1,7 @@
 "use client";
-import { MessageCircle, Star } from "lucide-react";
-import { useEffect, useState } from "react";
+import { MessageCircle } from "lucide-react";
+import { useState } from "react";
 import { toast } from "sonner";
-import { ResponsiveSheet } from "@/components/app/responsive-sheet";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -13,12 +12,11 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { parseMinor, tableLabel } from "@/lib/format";
+import { parseMinor } from "@/lib/format";
 import { errorText, useLang, type Key } from "@/lib/i18n";
 import { offerLabel, offerMessage, thankMessage, waLink } from "@/lib/offers";
 import { dayRange } from "@/lib/stats";
 import type { MenuItem, OfferKind } from "@/lib/types";
-import { cn } from "@/lib/utils";
 import { useVenue } from "@/lib/venue";
 import type { AdminProps } from "./AdminApp";
 
@@ -27,81 +25,11 @@ export type QueueRow = {
   visit_count: number; rating: number; note: string | null; table_number: number | null; created_at: string;
 };
 type Handled = "offer" | "thanked" | "dismissed";
-type Props = { sb: AdminProps["sb"]; rid: string; venue: string; menu: MenuItem[]; selected: string | null; onSelect: (id: string | null) => void };
-
-/** Linked guests who rated a visit and have not had a reply yet. The owner answers from their own WhatsApp. */
-export function ReplyQueue({ sb, rid, venue, menu, selected, onSelect }: Props) {
-  const { lang, t } = useLang();
-  const { tz } = useVenue();
-  const [rows, setRows] = useState<QueueRow[] | null>(null);
-
-  useEffect(() => {
-    let live = true;
-    sb.rpc("reply_queue").then(({ data, error }) => {
-      if (!live) return;
-      if (error) toast.error(errorText(lang, error));
-      setRows((data ?? []) as QueueRow[]);
-    });
-    return () => {
-      live = false;
-    };
-  }, [sb, lang]);
-
-  const when = new Intl.DateTimeFormat("en-AE", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: tz });
-  const open = rows?.find((r) => r.feedback_id === selected) ?? null;
-  const done = (id: string) => {
-    setRows((rs) => rs?.filter((r) => r.feedback_id !== id) ?? null);
-    onSelect(null);
-  };
-
-  return (
-    <section aria-labelledby="rq-h" className="mb-6">
-      <h2 id="rq-h" className="text-base font-semibold">
-        {t("rqTitle")}
-        {!!rows?.length && <span className="ms-2 text-muted-foreground tabular-nums">{rows.length}</span>}
-      </h2>
-      {rows === null ? (
-        <p className="mt-2 text-sm text-muted-foreground">{t("fbLoading")}</p>
-      ) : !rows.length ? (
-        <p className="mt-2 text-sm text-muted-foreground">{t("rqEmpty")}</p>
-      ) : (
-        <ul className="relative mt-2 max-h-56 divide-y overflow-y-auto border-y">
-          {rows.map((r) => (
-            <li key={r.feedback_id}>
-              <button
-                type="button"
-                onClick={() => onSelect(r.feedback_id === selected ? null : r.feedback_id)}
-                aria-current={r.feedback_id === selected || undefined}
-                className={cn("grid w-full gap-1 px-3 py-3 text-start hover:bg-muted aria-[current]:bg-muted", r.rating <= 2 && "bg-danger-bg")}
-              >
-                <span className="flex flex-wrap items-center gap-x-3 text-sm">
-                  <span className="inline-flex items-center gap-1 font-medium tabular-nums">
-                    <Star aria-hidden className="size-4" fill="currentColor" />
-                    {r.rating}/5
-                  </span>
-                  <span className="font-medium">{r.guest_name || t("rqGuest")}</span>
-                  <span>{t("rqVisit")} {r.visit_count}</span>
-                  {r.table_number != null && <span>{tableLabel(lang, r.table_number)}</span>}
-                  <span className="text-muted-foreground">{when.format(new Date(r.created_at))}</span>
-                  {r.rating <= 2 && <span className="font-medium text-destructive">{t("fbLow")}</span>}
-                </span>
-                {r.note && <span className="line-clamp-2 text-sm [overflow-wrap:anywhere]">{r.note}</span>}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      <ResponsiveSheet open={!!open} onOpenChange={(o) => !o && onSelect(null)} title={open ? open.guest_name || t("rqGuest") : ""} full rail>
-        {open && <ReplyForm key={open.feedback_id} sb={sb} rid={rid} venue={venue} menu={menu} row={open} onDone={() => done(open.feedback_id)} />}
-      </ResponsiveSheet>
-    </section>
-  );
-}
-
 const KINDS: [OfferKind, Key][] = [["percent", "rqKindPercent"], ["fixed", "rqKindFixed"], ["free_item", "rqKindFree"], ["min_spend", "rqKindMin"]];
 const ymd = (ms: number, tz: string) => new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(ms);
 
-function ReplyForm({ sb, rid, venue, menu, row, onDone }: { sb: Props["sb"]; rid: string; venue: string; menu: MenuItem[]; row: QueueRow; onDone: () => void }) {
+/** Answer one linked guest who rated a visit: a reward, a thank-you or dismiss. The owner sends it from their own WhatsApp. */
+export function ReplyForm({ sb, rid, venue, menu, row, onDone }: { sb: AdminProps["sb"]; rid: string; venue: string; menu: MenuItem[]; row: QueueRow; onDone: () => void }) {
   const { lang, t } = useLang();
   const { tz, money, digits } = useVenue();
   const [kind, setKind] = useState<OfferKind>("percent");
@@ -190,7 +118,7 @@ function ReplyForm({ sb, rid, venue, menu, row, onDone }: { sb: Props["sb"]; rid
   return (
     <div className="grid gap-5">
       <div className="grid gap-1 text-sm">
-        <span dir="ltr" className="font-medium tabular-nums">{row.phone}</span>
+        <span dir="ltr" className="font-medium">{row.phone}</span>
         <span className="text-muted-foreground">
           {row.rating}/5 · {t("rqVisit")} {row.visit_count}
         </span>

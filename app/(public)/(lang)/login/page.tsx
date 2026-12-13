@@ -1,4 +1,5 @@
 "use client";
+import { AuthArt } from "@/components/app/auth-art";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -81,8 +82,9 @@ export default function Login() {
     const sb = staffClient();
     const mail = email.trim().toLowerCase();
     if (mode === "forgot") {
-      await sb.auth.resetPasswordForEmail(mail, { redirectTo: `${location.origin}/reset-password` });
+      const { error: err } = await sb.auth.resetPasswordForEmail(mail, { redirectTo: `${location.origin}/reset-password` });
       setBusy(false);
+      if (err) return setError("resetFailed");
       // Same message either way, so the form can't be used to probe for accounts.
       return setInfo("resetSent");
     }
@@ -111,12 +113,13 @@ export default function Login() {
   const action: Key = mode === "up" ? "createAccount" : mode === "forgot" ? "sendLink" : "signIn";
 
   return (
-    <main className="relative grid min-h-dvh place-items-center bg-background p-4 short:pt-16">
+    <main className="relative grid min-h-dvh place-items-center isolate bg-background p-4 short:pt-16">
+      <AuthArt />
       <Card className="w-full max-w-sm shadow-none">
         <CardHeader className="gap-4">
           <BrandLockup />
           <div className="flex flex-col gap-1.5">
-            <h1 className="text-xl font-semibold">{t(title)}</h1>
+            <h1 className="text-title-2 leading-[1.15] heading">{t(title)}</h1>
             <CardDescription>{t(desc)}</CardDescription>
           </div>
         </CardHeader>
@@ -199,7 +202,7 @@ export default function Login() {
               {busy && <Loader2 aria-hidden className="animate-spin" />}
               {busy ? t("oneMoment") : t(action)}
             </Button>
-            <Button type="button" variant="ghost" size="lg" className="text-muted-foreground" onClick={() => switchTo(mode === "in" ? "up" : "in")}>
+            <Button type="button" variant="ghost" size="lg" className="px-0 text-muted-foreground" onClick={() => switchTo(mode === "in" ? "up" : "in")}>
               {t(mode === "in" ? "newHere" : mode === "up" ? "haveAccount" : "backToLogin")}
             </Button>
           </form>

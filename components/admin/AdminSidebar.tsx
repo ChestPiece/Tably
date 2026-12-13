@@ -58,7 +58,7 @@ export function useOwnerActions(): OwnerAction[] {
   ];
 }
 
-// Active page = filled indigo pill.
+// Active page = filled ink row.
 const ACTIVE = "h-10 data-[active=true]:bg-primary data-[active=true]:text-primary-foreground data-[active=true]:hover:bg-primary data-[active=true]:hover:text-primary-foreground";
 
 type Props = { page: OwnerPage; onPage: (p: OwnerPage) => void; venue: string; me: string; liveCount: number };

@@ -52,7 +52,7 @@ export function OwnerOrders({ sb, mutate, orders, filter, onFilter, selected, on
         {FILTERS.map(([id, label]) => (
           <ToggleGroupItem key={id} value={id} className="h-9 px-4 whitespace-nowrap">
             {t(label)}
-            <span className="ms-1.5 text-muted-foreground tabular-nums">{orders.filter((o) => match(id, o)).length}</span>
+            <span className="ms-1.5 text-text-2 tabular-nums">{orders.filter((o) => match(id, o)).length}</span>
           </ToggleGroupItem>
         ))}
       </ToggleGroup>
@@ -118,12 +118,12 @@ function OrderDetail({ o, busy, onUndo, onCancel }: { o: Order; busy: boolean; o
               <span className="block">{l.name}</span>
               {lineExtras(lang, l) && <span className="block text-sm text-muted-foreground">{lineExtras(lang, l)}</span>}
             </span>
-            <span className="whitespace-nowrap tabular-nums">{money(l.unit_price_fils * l.quantity)}</span>
+            <span className="whitespace-nowrap">{money(l.unit_price_fils * l.quantity)}</span>
           </li>
         ))}
         <li className="flex items-baseline justify-between py-3 font-semibold">
           {t("total")}
-          <span className="tabular-nums">{money(o.total_fils)}</span>
+          <span>{money(o.total_fils)}</span>
         </li>
       </ul>
 
@@ -138,7 +138,7 @@ function OrderDetail({ o, busy, onUndo, onCancel }: { o: Order; busy: boolean; o
         {STEPS.filter(([, k]) => o[k]).map(([s, k]) => (
           <li key={s} className="flex justify-between gap-3">
             <span className="text-muted-foreground">{t(`st_${s}`)}</span>
-            <span className="tabular-nums">{clock.format(new Date(o[k]!))}</span>
+            <span>{clock.format(new Date(o[k]!))}</span>
           </li>
         ))}
       </ol>
@@ -148,7 +148,7 @@ function OrderDetail({ o, busy, onUndo, onCancel }: { o: Order; busy: boolean; o
           {canUndo(o) && (
             <>
               <Button variant="secondary" size="sm" disabled={busy} onClick={onUndo}>
-                <Undo2 aria-hidden className="rtl:-scale-x-100" />
+                <Undo2 aria-hidden />
                 {t("undoStep")}
               </Button>
               <p className="text-xs text-muted-foreground">{t("undoStepHint")}</p>
