@@ -61,7 +61,7 @@ export function useOwnerActions(): OwnerAction[] {
 }
 
 // Active page = quiet pill that slides between rows, with an orange marker; the page title stays the heaviest thing.
-export const NAV_ROW = "relative h-10 rounded-lg data-[active=true]:bg-transparent data-[active=true]:font-semibold [&>svg]:relative [&>span]:relative";
+export const NAV_ROW = "relative h-10 rounded-lg data-[active=true]:bg-transparent data-[active=true]:font-semibold [&>svg]:relative [&>span:last-child]:relative";
 export const NAV_PILL = "absolute inset-0 rounded-lg bg-sidebar-accent dark:bg-foreground/10 before:absolute before:inset-y-2.5 before:start-0 before:w-[3px] before:rounded-full before:bg-ochre group-data-[collapsible=icon]:before:hidden";
 export const NAV_BADGE = "top-2.5 font-mono text-muted-foreground tabular-nums";
 const GROUPS: { id: Group; label: Key }[] = [
