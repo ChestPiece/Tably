@@ -1,6 +1,7 @@
 "use client";
-import { ClipboardPaste, Loader2, X } from "lucide-react";
-import { useState, type ClipboardEvent, type KeyboardEvent } from "react";
+import { ClipboardPaste, Copy, FileUp, Loader2, X } from "lucide-react";
+import { toast } from "sonner";
+import { useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
 import { ResponsiveSheet } from "@/components/app/responsive-sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,6 +16,11 @@ import type { AdminProps } from "./AdminApp";
 type Row = DishDraft & { key: string };
 type Col = "name" | "price" | "cost" | "category";
 const START = 8;
+// Owner pastes this with a menu photo or PDF into any free AI chat, then pastes the answer back.
+const AI_PROMPT = `Read this menu. Write it out as plain text, nothing else:
+- a category name alone on its own line
+- under it, one dish per line: Dish name - price
+Use the number only for price (no currency). Keep dish names exactly as written. Skip descriptions.`;
 
 const blank = (category: string): Row => ({ key: crypto.randomUUID(), name: "", price: "", cost: "", category });
 const filled = (r: Row) => !!(r.name.trim() || r.price.trim() || r.cost.trim());
@@ -44,18 +50,36 @@ export function BulkDishes({ sb, mutate, rid, open, onClose, categories, startPo
   const withTail = (list: Row[]) => (list.length && !filled(list[list.length - 1]) ? list : [...list, blank(list.at(-1)?.category ?? first)]);
   const edit = (i: number, k: Col, v: string) => setRows((p) => withTail(p.map((r, n) => (n === i ? { ...r, [k]: v } : r))));
 
-  // Parsed rows replace the empty rows from `at` onwards; filled rows above stay.
-  const insert = (text: string, at = rows.findIndex((r) => !filled(r))) => {
-    const parsed = parseDishes(text).map((d) => ({ ...blank(d.category || first), ...d, category: d.category || first }));
+  // Parsed rows replace the empty rows from `at` (default: first empty row) onwards; filled rows above stay.
+  const insertDrafts = (drafts: DishDraft[], at?: number) => {
+    const parsed = drafts.map((d) => ({ ...blank(d.category || first), ...d, category: d.category || first }));
     if (!parsed.length) return false;
     setRows((p) => {
-      const start = at < 0 ? p.length : at;
+      const i = at ?? p.findIndex((r) => !filled(r));
+      const start = i < 0 ? p.length : i;
       const keep = p.slice(0, start);
       const rest = p.slice(start).filter(filled);
       return withTail([...keep, ...parsed, ...rest]);
     });
     return true;
   };
+  const insert = (text: string, at?: number) => insertDrafts(parseDishes(text), at);
+
+  // Menu photos / PDFs -> rows, one file at a time (Gemini free tier is rate limited).
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [reading, setReading] = useState("");
+  async function readFiles(files: File[]) {
+    for (const [n, f] of files.entries()) {
+      setReading(t("importReading").replace("{n}", String(n + 1)).replace("{m}", String(files.length)));
+      const body = new FormData();
+      body.set("file", f.type.startsWith("image/") ? await shrink(f) : f);
+      const res = await fetch("/api/menu-import", { method: "POST", body }).catch(() => null);
+      const json = res?.ok ? await res.json() : null;
+      if (!json) toast.error(t("importFailed").replace("{name}", f.name));
+      else if (!insertDrafts(json.dishes)) toast.error(t("importNone"));
+    }
+    setReading("");
+  }
 
   const onCellPaste = (i: number) => (e: ClipboardEvent<HTMLInputElement>) => {
     const text = e.clipboardData.getData("text");
@@ -151,6 +175,15 @@ export function BulkDishes({ sb, mutate, rid, open, onClose, categories, startPo
           />
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p id="bd-paste-hint" className="text-sm text-muted-foreground">{t("pasteHint")}</p>
+            <input ref={fileRef} type="file" hidden multiple accept="image/*,application/pdf" onChange={(e) => (readFiles([...(e.target.files ?? [])]), (e.target.value = ""))} />
+            <Button type="button" variant="secondary" size="sm" disabled={!!reading} onClick={() => fileRef.current?.click()}>
+              {reading ? <Loader2 aria-hidden className="animate-spin" /> : <FileUp aria-hidden />}
+              <span aria-live="polite">{reading || t("importMenu")}</span>
+            </Button>
+            <Button type="button" variant="ghost" size="sm" onClick={() => navigator.clipboard.writeText(AI_PROMPT).then(() => toast.success(t("aiPromptCopied")))}>
+              <Copy aria-hidden />
+              {t("aiPromptCopy")}
+            </Button>
             <Button type="button" variant="secondary" size="sm" disabled={!paste.trim()} onClick={() => insert(paste) && setPaste("")}>
               <ClipboardPaste aria-hidden />
               {t("pasteAdd")}
@@ -212,4 +245,16 @@ export function BulkDishes({ sb, mutate, rid, open, onClose, categories, startPo
       </div>
     </ResponsiveSheet>
   );
+}
+
+// Phone photos are often 5-10 MB; Vercel caps a request at 4.5 MB. Long side 2000 px, JPEG.
+async function shrink(file: File): Promise<Blob> {
+  const img = await createImageBitmap(file).catch(() => null);
+  if (!img) return file; // the server rejects what it cannot read
+  const k = Math.min(1, 2000 / Math.max(img.width, img.height));
+  const c = document.createElement("canvas");
+  c.width = Math.round(img.width * k);
+  c.height = Math.round(img.height * k);
+  c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+  return new Promise((ok) => c.toBlob((b) => ok(b ?? file), "image/jpeg", 0.85));
 }
