@@ -1,5 +1,7 @@
 "use client";
 import { Loader2 } from "lucide-react";
+import { m } from "motion/react";
+import { list, travel } from "@/lib/motion";
 import { Button } from "@/components/ui/button";
 import { formatAge, tableLabel } from "@/lib/format";
 import { tr } from "@/lib/i18n";
@@ -19,26 +21,36 @@ type Props = {
   highlight?: string | null;
   /** The guest's visit has an unused reward: staff apply it at the bill. */
   reward?: boolean;
+  /** AnimatePresence popLayout measures the leaving card through this. */
+  ref?: React.Ref<HTMLElement>;
 };
 
 /** Age thresholds for tickets on the line (minutes since the order came in). */
 export const ageTone = (ms: number) => (ms >= 15 * 60e3 ? "late" : ms >= 10 * 60e3 ? "warn" : "");
 
 // A ticket on the kitchen line. New = orange top edge, cooking = plain card; the button names the next step.
-export function OrderCard({ order: o, now, lang, onAdvance, onCancel, busy, fresh, highlight, reward }: Props) {
+export function OrderCard({ order: o, now, lang, onAdvance, onCancel, busy, fresh, highlight, reward, ref }: Props) {
   const isNew = o.status === "received";
   const ms = Math.max(0, now - new Date(o.created_at).getTime());
   const tone = ageTone(ms);
   const guest = o.guest_name ?? `${tr(lang, "guest")} ${o.guest_seq ?? "?"}`;
   const dim = highlight && !o.order_lines.some((l) => l.name === highlight);
   return (
-    <article
+    // layoutId: the same ticket flies from New to Cooking; siblings close the gap. New arrivals drop in once.
+    <m.article
+      ref={ref}
+      layout="position"
+      layoutId={o.id}
+      initial={fresh ? { opacity: 0, y: -8 } : false}
+      animate={{ opacity: 1, y: 0, transition: list }}
+      exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.14 } }}
+      transition={{ layout: travel }}
       className={cn(
-        "flex flex-col gap-2 rounded-lg border bg-card p-3 text-card-foreground transition-[background-color,opacity] duration-slow ease-sufra animate-in fade-in",
+        "flex flex-col gap-2 rounded-lg border bg-card p-3 text-card-foreground transition-[background-color] duration-slow ease-sufra",
         isNew && "border-t-4 border-t-order",
         fresh && "bg-muted",
-        dim && "opacity-35",
       )}
+      style={dim ? { opacity: 0.35 } : undefined}
     >
       <header className="flex items-baseline gap-2.5">
         <h3 className="font-mono text-title-2 leading-[0.9] font-semibold">
@@ -93,6 +105,6 @@ export function OrderCard({ order: o, now, lang, onAdvance, onCancel, busy, fres
           {tr(lang, "cancel")}
         </Button>
       </div>
-    </article>
+    </m.article>
   );
 }

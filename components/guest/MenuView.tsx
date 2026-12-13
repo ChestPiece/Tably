@@ -1,4 +1,5 @@
 "use client";
+import { Indicator } from "@/components/app/motion";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { Plus } from "lucide-react";
@@ -82,9 +83,10 @@ export function MenuView({
                   e.preventDefault();
                   jump(c.id, e.timeStamp);
                 }}
-                className="flex items-center border-b-2 border-transparent px-2 text-sm font-medium whitespace-nowrap text-text-2 outline-none focus-visible:ring-2 focus-visible:ring-ring aria-[current]:border-foreground aria-[current]:text-foreground"
+                className="relative flex items-center px-2 text-sm font-medium whitespace-nowrap text-text-2 outline-none focus-visible:ring-2 focus-visible:ring-ring aria-[current]:text-foreground"
               >
                 {c.name}
+                {cat === c.id && <Indicator id="menu-chip" className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-foreground" />}
               </a>
             </li>
           ))}

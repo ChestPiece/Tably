@@ -1,5 +1,6 @@
 "use client";
 import { Star } from "lucide-react";
+import { cn } from "@/lib/utils";
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
@@ -288,9 +289,16 @@ export function RateVisit({
             aria-checked={stars === n}
             aria-label={t("rateStar").replace("{n}", String(n))}
             onClick={() => rate(n)}
-            className="grid size-12 place-items-center rounded-md text-brand-text focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            className="grid size-12 place-items-center rounded-md text-brand-text transition-transform duration-fast ease-sufra focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:scale-90"
           >
-            <Star aria-hidden className="size-8" strokeWidth={1.75} fill={n <= stars ? "currentColor" : "none"} />
+            {/* Picked stars lift in a quick ripple from the first one. */}
+            <Star
+              aria-hidden
+              className={cn("size-8 transition-transform duration-base ease-sufra motion-reduce:transition-none", n <= stars && "scale-110")}
+              style={{ transitionDelay: n <= stars ? `${(n - 1) * 30}ms` : "0ms" }}
+              strokeWidth={1.75}
+              fill={n <= stars ? "currentColor" : "none"}
+            />
           </button>
         ))}
       </div>

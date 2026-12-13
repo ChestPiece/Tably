@@ -75,7 +75,7 @@ export function ProfitPage({ sb, onMenu }: Pick<AdminProps, "sb"> & { onMenu: ()
         )}
       </div>
 
-      <dl className="grid shrink-0 grid-cols-2 rounded-lg bg-card ring-1 ring-border @3xl:grid-cols-4" aria-busy={!r}>
+      <dl className={`grid shrink-0 grid-cols-2 rounded-lg bg-card ring-1 ring-border transition-opacity duration-base ease-sufra @3xl:grid-cols-4 ${cur.loading && r ? "opacity-60" : ""}`} aria-busy={cur.loading}>
         {cards.map(([label, k, note]) => {
           const v = r?.[k] ?? null;
           const d = v !== null && p ? v - p[k] : null;

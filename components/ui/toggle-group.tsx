@@ -6,10 +6,13 @@ import { cn } from "@/lib/utils"
 import { ToggleGroup as ToggleGroupPrimitive } from "radix-ui"
 
 import { toggleVariants } from "@/components/ui/toggle"
+import { Indicator } from "@/components/app/motion"
 
 const ToggleGroupContext = React.createContext<
   VariantProps<typeof toggleVariants> & {
     spacing?: number
+    value?: unknown
+    id?: string
   }
 >({
   size: "default",
@@ -28,6 +31,7 @@ function ToggleGroup({
   VariantProps<typeof toggleVariants> & {
     spacing?: number
   }) {
+  const id = React.useId()
   return (
     <ToggleGroupPrimitive.Root
       data-slot="toggle-group"
@@ -41,7 +45,7 @@ function ToggleGroup({
       )}
       {...props}
     >
-      <ToggleGroupContext.Provider value={{ variant, size, spacing }}>
+      <ToggleGroupContext.Provider value={{ variant, size, spacing, value: props.value, id }}>
         {children}
       </ToggleGroupContext.Provider>
     </ToggleGroupPrimitive.Root>
@@ -57,6 +61,8 @@ function ToggleGroupItem({
 }: React.ComponentProps<typeof ToggleGroupPrimitive.Item> &
   VariantProps<typeof toggleVariants>) {
   const context = React.useContext(ToggleGroupContext)
+  // Segmented: one pill slides between items (needs a controlled single value).
+  const pill = context.variant === "segmented" && context.value === props.value
 
   return (
     <ToggleGroupPrimitive.Item
@@ -70,12 +76,14 @@ function ToggleGroupItem({
           size: context.size || size,
         }),
         "w-auto min-w-0 shrink-0 px-3 focus:z-10 focus-visible:z-10",
+        context.variant === "segmented" && typeof context.value === "string" && "relative data-[state=on]:bg-transparent data-[state=on]:shadow-none",
         "data-[spacing=0]:data-[variant!=segmented]:rounded-none data-[spacing=0]:data-[variant!=segmented]:shadow-none data-[spacing=0]:data-[variant!=segmented]:first:rounded-s-md data-[spacing=0]:data-[variant!=segmented]:last:rounded-e-md data-[spacing=0]:data-[variant=outline]:border-s-0 data-[spacing=0]:data-[variant=outline]:first:border-s",
         className
       )}
       {...props}
     >
-      {children}
+      {pill && <Indicator id={`seg-${context.id}`} className="absolute inset-0 rounded-[6px] bg-card shadow-[0_0_0_1px_var(--border)]" />}
+      {pill || (context.variant === "segmented" && typeof context.value === "string") ? <span className="relative inline-flex items-center gap-1.5">{children}</span> : children}
     </ToggleGroupPrimitive.Item>
   )
 }

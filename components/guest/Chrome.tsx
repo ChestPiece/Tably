@@ -1,4 +1,7 @@
 "use client";
+import { AnimatePresence, m } from "motion/react";
+import { Count } from "@/components/app/motion";
+import { panel } from "@/lib/motion";
 import { ReceiptText } from "lucide-react";
 import { useLang } from "@/lib/i18n";
 import type { Restaurant } from "@/lib/types";
@@ -49,15 +52,25 @@ export function GuestHeader({
 export function CartBar({ count, total, onOpen }: { count: number; total: number; onOpen: () => void }) {
   const { t } = useLang();
   const { money } = useVenue();
-  if (!count) return null;
+  // Slides up with the first item, away when the cart empties; count and total roll on change.
   return (
-    <div className="sticky bottom-0 z-20 border-t bg-background px-4 pt-3 pb-[max(16px,env(safe-area-inset-bottom))]">
-      <Button onClick={onOpen} className="h-14 w-full justify-between px-5 max-[360px]:px-4 max-[360px]:text-body">
-        <span className="truncate">
-          {t("viewOrder")} · {count} {count === 1 ? t("item1") : t("items")}
-        </span>
-        <span>{money(total)}</span>
-      </Button>
-    </div>
+    <AnimatePresence initial={false}>
+      {count > 0 && (
+        <m.div
+          key="bar"
+          initial={{ y: "100%" }}
+          animate={{ y: 0, transition: panel }}
+          exit={{ y: "100%", transition: { duration: 0.16, ease: [0.4, 0, 1, 1] } }}
+          className="sticky bottom-0 z-20 border-t bg-background px-4 pt-3 pb-[max(16px,env(safe-area-inset-bottom))]"
+        >
+          <Button onClick={onOpen} className="h-14 w-full justify-between px-5 max-[360px]:px-4 max-[360px]:text-body">
+            <span className="truncate">
+              {t("viewOrder")} · <Count value={count} /> {count === 1 ? t("item1") : t("items")}
+            </span>
+            <Count value={money(total)} />
+          </Button>
+        </m.div>
+      )}
+    </AnimatePresence>
   );
 }

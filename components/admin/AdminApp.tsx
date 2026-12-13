@@ -4,9 +4,10 @@ import { cn } from "@/lib/utils";
 import { ListPlus, Plus, Printer } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { BrandMark } from "@/components/brand";
+import { Swap } from "@/components/app/motion";
 import { RailProvider, RailSlot } from "@/components/app/responsive-sheet";
 import { Button } from "@/components/ui/button";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
@@ -93,6 +94,17 @@ export function AdminApp(props: {
   const r = props.restaurant;
   const venue = r.name;
   const meName = props.team.find((m) => m.user_id === props.me)?.display_name ?? props.email.split("@")[0];
+  // Feedback badge: guests still waiting for a reply. Refetched when leaving the Feedback page (replies happen there).
+  const [replyCount, setReplyCount] = useState(0);
+  const onFeedback = page === "feedback";
+  useEffect(() => {
+    if (onFeedback) return;
+    let on = true;
+    sb.rpc("reply_queue").then(({ data }) => on && setReplyCount(Array.isArray(data) ? data.length : 0));
+    return () => {
+      on = false;
+    };
+  }, [sb, onFeedback]);
   const live = today.orders.filter((o) => ["received", "preparing", "ready"].includes(o.status)).length;
 
   async function setTaking(on: boolean) {
@@ -165,7 +177,7 @@ export function AdminApp(props: {
 
   return (
     <SidebarProvider defaultOpen={props.sidebarOpen} style={{ "--sidebar-width": "248px", "--sidebar": "var(--card)" } as React.CSSProperties}>
-      <AdminSidebar page={page} onPage={setPage} venue={venue} me={meName} liveCount={live} />
+      <AdminSidebar page={page} onPage={setPage} venue={venue} me={meName} liveCount={live} replyCount={replyCount} paused={!!r.ordering_paused} />
       {/* Shell fits the viewport; only this inner area scrolls. */}
       <SidebarInset className="h-dvh min-w-0 flex-row overflow-hidden bg-background">
         <RailProvider>
@@ -177,6 +189,7 @@ export function AdminApp(props: {
             <BrandMark className="size-6 text-primary" />
             <span className="truncate font-semibold">{venue}</span>
           </div>
+          <Swap k={page} className={cn("flex min-h-0 flex-col", page === "board" && "flex-1")}>
           <header className="mb-6 flex shrink-0 flex-wrap items-end gap-x-6 gap-y-4">
             <div className="min-w-0">
               <h1 className="text-title-2 leading-[1.15] heading">{title}</h1>
@@ -209,9 +222,10 @@ export function AdminApp(props: {
           )}
           {page === "settings" && <SettingsForm {...common} restaurant={r} email={props.email} team={props.team} />}
           {page === "team" && <TeamAdmin {...common} me={props.me} rid={r.id} venue={venue} team={props.team} invites={props.invites} />}
+          </Swap>
         </div>
         </div>
-        <BottomNav page={page} onPage={setPage} liveCount={live} />
+        <BottomNav page={page} onPage={setPage} liveCount={live} replyCount={replyCount} />
         </div>
         <RailSlot label={t("details")} />
         </RailProvider>

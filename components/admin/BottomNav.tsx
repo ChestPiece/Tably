@@ -3,6 +3,7 @@ import { Ellipsis } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Count, Indicator } from "@/components/app/motion";
 import { useLang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { OWNER_PAGES, useOwnerActions, type OwnerPage } from "./AdminSidebar";
@@ -12,7 +13,7 @@ const tab = "relative flex min-h-14 flex-1 flex-col items-center justify-center 
 const row = "flex h-12 w-full items-center gap-3 rounded-lg px-3 text-start text-body hover:bg-muted [&_svg]:size-5 [&_svg]:shrink-0 [&_svg]:text-muted-foreground";
 
 /** Phone and tablet owner nav (below lg, where the sidebar would be a sheet). */
-export function BottomNav({ page, onPage, liveCount }: { page: OwnerPage; onPage: (p: OwnerPage) => void; liveCount: number }) {
+export function BottomNav({ page, onPage, liveCount, replyCount }: { page: OwnerPage; onPage: (p: OwnerPage) => void; liveCount: number; replyCount: number }) {
   const { t } = useLang();
   const actions = useOwnerActions();
   const [more, setMore] = useState(false);
@@ -29,14 +30,15 @@ export function BottomNav({ page, onPage, liveCount }: { page: OwnerPage; onPage
             return (
               <li key={id} className="flex flex-1">
                 <button type="button" aria-current={on ? "page" : undefined} onClick={() => onPage(id)} className={cn(tab, on ? "text-primary" : "text-muted-foreground")}>
-                  <span className={cn("grid h-7 w-12 place-items-center rounded-full transition-colors duration-fast", on && "bg-primary text-primary-foreground")}>
-                    <p.icon aria-hidden />
+                  <span className={cn("relative grid h-7 w-12 place-items-center rounded-full transition-colors duration-fast", on && "text-primary-foreground")}>
+                    {on && <Indicator id="owner-tab" className="absolute inset-0 rounded-full bg-primary" />}
+                    <p.icon aria-hidden className="relative" />
                   </span>
                   {t(p.label)}
                   {id === "board" && liveCount > 0 && (
                     <span className="absolute top-1.5 start-[calc(50%+10px)] min-w-5 rounded-full bg-ochre px-1.5 text-[11px] leading-5 font-semibold text-brand tabular-nums">
                       <span className="sr-only">{t("liveOrders")}: </span>
-                      {liveCount}
+                      <Count value={liveCount} />
                     </span>
                   )}
                 </button>
@@ -45,9 +47,11 @@ export function BottomNav({ page, onPage, liveCount }: { page: OwnerPage; onPage
           })}
           <li className="flex flex-1">
             <button type="button" aria-expanded={more} aria-current={inMore ? "page" : undefined} onClick={() => setMore(true)} className={cn(tab, inMore ? "text-primary" : "text-muted-foreground")}>
-              <span className={cn("grid h-7 w-12 place-items-center rounded-full", inMore && "bg-primary text-primary-foreground")}>
-                <Ellipsis aria-hidden />
+              <span className={cn("relative grid h-7 w-12 place-items-center rounded-full", inMore && "text-primary-foreground")}>
+                {inMore && <Indicator id="owner-tab" className="absolute inset-0 rounded-full bg-primary" />}
+                <Ellipsis aria-hidden className="relative" />
               </span>
+              {replyCount > 0 && !inMore && <span aria-hidden className="absolute top-2 start-[calc(50%+12px)] size-2 rounded-full bg-ochre" />}
               {t("navMore")}
             </button>
           </li>

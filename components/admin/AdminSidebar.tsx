@@ -3,6 +3,7 @@ import { ChefHat, House, ListOrdered, LogOut, MessageSquareText, MonitorPlay, Mo
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { useTheme } from "next-themes";
+import { Count, Indicator } from "@/components/app/motion";
 import { SidebarBrand, SidebarUserMenu } from "@/components/ops/SidebarChrome";
 import {
   Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarMenu, SidebarMenuBadge,
@@ -11,14 +12,15 @@ import {
 import { useLang, type Key } from "@/lib/i18n";
 import { staffClient } from "@/lib/supabase/browser";
 
+type Group = "today" | "insights" | "venue";
 export type OwnerPage = "home" | "board" | "orders" | "profit" | "feedback" | "menu" | "tables" | "team" | "settings";
 
-export const OWNER_PAGES: { id: OwnerPage; label: Key; icon: LucideIcon; group: "main" | "venue" }[] = [
-  { id: "home", label: "navHome", icon: House, group: "main" },
-  { id: "board", label: "navBoard", icon: MonitorPlay, group: "main" },
-  { id: "orders", label: "navOrders", icon: ListOrdered, group: "main" },
-  { id: "profit", label: "navProfit", icon: TrendingUp, group: "main" },
-  { id: "feedback", label: "navFeedback", icon: MessageSquareText, group: "main" },
+export const OWNER_PAGES: { id: OwnerPage; label: Key; icon: LucideIcon; group: Group }[] = [
+  { id: "home", label: "navHome", icon: House, group: "today" },
+  { id: "board", label: "navBoard", icon: MonitorPlay, group: "today" },
+  { id: "orders", label: "navOrders", icon: ListOrdered, group: "today" },
+  { id: "profit", label: "navProfit", icon: TrendingUp, group: "insights" },
+  { id: "feedback", label: "navFeedback", icon: MessageSquareText, group: "insights" },
   { id: "menu", label: "menu", icon: UtensilsCrossed, group: "venue" },
   { id: "tables", label: "navTables", icon: QrCode, group: "venue" },
   { id: "team", label: "navTeam", icon: UsersRound, group: "venue" },
@@ -58,12 +60,19 @@ export function useOwnerActions(): OwnerAction[] {
   ];
 }
 
-// Active page = filled ink row.
-const ACTIVE = "h-10 data-[active=true]:bg-primary data-[active=true]:text-primary-foreground data-[active=true]:hover:bg-primary data-[active=true]:hover:text-primary-foreground";
+// Active page = quiet pill that slides between rows, with an orange marker; the page title stays the heaviest thing.
+export const NAV_ROW = "relative h-10 data-[active=true]:bg-transparent data-[active=true]:font-semibold [&>svg]:relative [&>span]:relative";
+export const NAV_PILL = "absolute inset-0 rounded-md bg-sidebar-accent before:absolute before:inset-y-2.5 before:start-0 before:w-[3px] before:rounded-full before:bg-ochre group-data-[collapsible=icon]:before:hidden";
+export const NAV_BADGE = "top-2.5 font-mono text-muted-foreground tabular-nums";
+const GROUPS: { id: Group; label: Key }[] = [
+  { id: "today", label: "navToday" },
+  { id: "insights", label: "navInsights" },
+  { id: "venue", label: "navVenue" },
+];
 
-type Props = { page: OwnerPage; onPage: (p: OwnerPage) => void; venue: string; me: string; liveCount: number };
+type Props = { page: OwnerPage; onPage: (p: OwnerPage) => void; venue: string; me: string; liveCount: number; replyCount: number; paused: boolean };
 
-export function AdminSidebar({ page, onPage, venue, me, liveCount }: Props) {
+export function AdminSidebar({ page, onPage, venue, me, liveCount, replyCount, paused }: Props) {
   const { t } = useLang();
   const { setOpenMobile } = useSidebar();
   const actions = useOwnerActions();
@@ -71,7 +80,7 @@ export function AdminSidebar({ page, onPage, venue, me, liveCount }: Props) {
     <SidebarMenuItem key={id}>
       <SidebarMenuButton
         isActive={page === id}
-        className={ACTIVE}
+        className={NAV_ROW}
         tooltip={t(label)}
         aria-current={page === id ? "page" : undefined}
         onClick={() => {
@@ -79,27 +88,31 @@ export function AdminSidebar({ page, onPage, venue, me, liveCount }: Props) {
           setOpenMobile(false);
         }}
       >
+        {page === id && <Indicator id="owner-nav" className={NAV_PILL} />}
         <Icon aria-hidden />
         <span>{t(label)}</span>
       </SidebarMenuButton>
-      {id === "board" && liveCount > 0 && <SidebarMenuBadge className="top-2.5 text-muted-foreground tabular-nums peer-data-[active=true]/menu-button:text-primary-foreground">{liveCount}</SidebarMenuBadge>}
+      {id === "board" && liveCount > 0 && <SidebarMenuBadge className={NAV_BADGE}><Count value={liveCount} /></SidebarMenuBadge>}
+      {id === "feedback" && replyCount > 0 && (
+        <SidebarMenuBadge className={NAV_BADGE}>
+          <span className="sr-only">{t("toReply")}: </span>
+          <Count value={replyCount} />
+        </SidebarMenuBadge>
+      )}
     </SidebarMenuItem>
   );
   return (
     <Sidebar collapsible="icon" aria-label={t("adminSections")}>
-      <SidebarBrand venue={venue} role={t("roleOwner")} />
+      <SidebarBrand venue={venue} role={t("roleOwner")} status={paused ? "paused" : "taking"} />
       <SidebarContent>
-        <SidebarGroup className="py-0">
-          <SidebarGroupContent>
-            <SidebarMenu>{OWNER_PAGES.filter((p) => p.group === "main").map(item)}</SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-        <SidebarGroup>
-          <SidebarGroupLabel>{t("navVenue")}</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>{OWNER_PAGES.filter((p) => p.group === "venue").map(item)}</SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+        {GROUPS.map((g) => (
+          <SidebarGroup key={g.id} className="py-1">
+            <SidebarGroupLabel>{t(g.label)}</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>{OWNER_PAGES.filter((p) => p.group === g.id).map(item)}</SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        ))}
       </SidebarContent>
       <SidebarFooter className="border-t">
         <SidebarUserMenu name={me} role={t("roleOwner")} actions={actions} />

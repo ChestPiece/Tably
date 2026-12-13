@@ -10,7 +10,7 @@ import { SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, Sidebar
 import { useLang } from "@/lib/i18n";
 
 /** Venue mark + name with the collapse button beside it. Collapsed: the mark itself expands the sidebar. */
-export function SidebarBrand({ venue, role }: { venue: string; role: string }) {
+export function SidebarBrand({ venue, role, status }: { venue: string; role: string; status?: "taking" | "paused" }) {
   const { t } = useLang();
   const { toggleSidebar } = useSidebar();
   return (
@@ -19,7 +19,14 @@ export function SidebarBrand({ venue, role }: { venue: string; role: string }) {
         <BrandMark className="size-7 shrink-0 text-primary" />
         <div className="min-w-0 flex-1 leading-tight">
           <b className="block truncate font-semibold">{venue}</b>
-          <small className="text-xs text-muted-foreground">{role}</small>
+          {status ? (
+            <small className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <i aria-hidden className={status === "taking" ? "size-1.5 rounded-full bg-ochre" : "size-1.5 rounded-full bg-muted-foreground/50"} />
+              {t(status === "taking" ? "statusTaking" : "statusPaused")}
+            </small>
+          ) : (
+            <small className="text-xs text-muted-foreground">{role}</small>
+          )}
         </div>
         <SidebarTrigger className="size-8 shrink-0 text-muted-foreground max-lg:hidden" />
       </div>

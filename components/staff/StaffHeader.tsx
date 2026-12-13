@@ -1,7 +1,8 @@
 "use client";
 import { ChartNoAxesColumn, LayoutGrid, Settings, Table2, UtensilsCrossed, type LucideIcon } from "lucide-react";
 import { SidebarBrand, SidebarUserMenu } from "@/components/ops/SidebarChrome";
-import { useOwnerActions } from "@/components/admin/AdminSidebar";
+import { NAV_BADGE, NAV_PILL, NAV_ROW, useOwnerActions } from "@/components/admin/AdminSidebar";
+import { Count, Indicator } from "@/components/app/motion";
 import {
   Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarMenu, SidebarMenuBadge,
   SidebarMenuButton, SidebarMenuItem, SidebarRail, SidebarTrigger, useSidebar,
@@ -15,7 +16,6 @@ export const STAFF_TABS = ["board", "today", "tables", "menu"] as const;
 export type StaffTab = (typeof STAFF_TABS)[number];
 
 const ROLE_LABEL: Record<StaffRole, Key> = { owner: "roleOwner", staff: "roleStaff" };
-const ACTIVE = "h-12 group-data-[collapsible=icon]:size-12! group-data-[collapsible=icon]:p-4! data-[active=true]:bg-primary data-[active=true]:text-primary-foreground data-[active=true]:hover:bg-primary data-[active=true]:hover:text-primary-foreground";
 
 type SidebarProps = {
   venue: string;
@@ -49,7 +49,7 @@ export function StaffSidebar({ venue, tab, onTab, counts, role, me }: SidebarPro
                   <SidebarMenuItem key={id}>
                     <SidebarMenuButton
                       isActive={tab === id}
-                      className={ACTIVE}
+                      className={cn(NAV_ROW, "h-12 group-data-[collapsible=icon]:size-12! group-data-[collapsible=icon]:p-4!")}
                       tooltip={t(label)}
                       aria-current={tab === id ? "page" : undefined}
                       onClick={() => {
@@ -57,11 +57,12 @@ export function StaffSidebar({ venue, tab, onTab, counts, role, me }: SidebarPro
                         setOpenMobile(false);
                       }}
                     >
+                      {tab === id && <Indicator id="staff-nav" className={NAV_PILL} />}
                       <Icon aria-hidden />
                       <span>{t(label)}</span>
                     </SidebarMenuButton>
                     {/* Zero is noise: "Menu 0" read as "no dishes". */}
-                    {n > 0 && <SidebarMenuBadge className="top-3.5 text-muted-foreground tabular-nums peer-data-[active=true]/menu-button:text-primary-foreground">{n}</SidebarMenuBadge>}
+                    {n > 0 && <SidebarMenuBadge className={cn(NAV_BADGE, "top-3.5")}><Count value={n} /></SidebarMenuBadge>}
                   </SidebarMenuItem>
                 ))}
             </SidebarMenu>

@@ -1,4 +1,5 @@
 "use client";
+import { Swap } from "@/components/app/motion";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Banknote, Bell, Check, CreditCard, ReceiptText } from "lucide-react";
 import { useLang, type Key } from "@/lib/i18n";
@@ -118,8 +119,10 @@ export function TableView({
           <p className="text-sm text-text-2">
             {t("orderNo")} {focus.number} · {t("sentAt")} {clock(focus.created_at, lang, tz)}
           </p>
-          <h2 className="text-title-2 leading-[1.15] heading">{t(HEAD[focus.status])}</h2>
-          {sub && <p className="text-text-2">{sub}</p>}
+          <Swap k={focus.status}>
+            <h2 className="text-title-2 leading-[1.15] heading">{t(HEAD[focus.status])}</h2>
+            {sub && <p className="mt-2 text-text-2">{sub}</p>}
+          </Swap>
 
           {focus.status !== "cancelled" && (
             <ol className="mt-6 mb-4 grid">
@@ -127,18 +130,18 @@ export function TableView({
                 const state = i < idx || (i === idx && s === "served") ? "done" : i === idx ? "now" : "wait";
                 return (
                   <li key={s} aria-current={state === "now" ? "step" : undefined} className="relative grid grid-cols-[20px_minmax(0,1fr)_auto] gap-x-3 pb-5 last:pb-0">
-                    {i < STEPS.length - 1 && <span aria-hidden className={cn("absolute start-[9px] top-5 bottom-0 w-0.5", state === "done" ? "bg-foreground" : "bg-border")} />}
+                    {i < STEPS.length - 1 && <span aria-hidden className={cn("absolute start-[9px] top-5 bottom-0 w-0.5 transition-colors duration-slow ease-sufra", state === "done" ? "bg-foreground" : "bg-border")} />}
                     <i
                       aria-hidden
                       className={cn(
-                        "relative z-10 grid size-5 place-items-center rounded-full border-2 bg-background not-italic",
+                        "relative z-10 grid size-5 place-items-center rounded-full border-2 bg-background not-italic transition-colors duration-base ease-sufra",
                         state === "done" && "border-foreground bg-foreground text-background",
                         state === "now" && "border-ochre",
                         state === "wait" && "border-border",
                       )}
                     >
-                      {state === "done" && <Check className="size-3 stroke-3" />}
-                      {state === "now" && <span className="size-2 rounded-full bg-ochre" />}
+                      {state === "done" && <Check className="size-3 stroke-3 animate-in zoom-in-50 duration-base" />}
+                      {state === "now" && <span className="size-2 rounded-full bg-ochre animate-in zoom-in-50 duration-slow" />}
                     </i>
                     <span>
                       <b className={cn("font-medium", state === "wait" && "font-normal text-muted-foreground")}>{t(s === "served" ? "sServed" : (`st_${s}` as Key))}</b>
@@ -284,18 +287,18 @@ function RequestStatus({ r, now, onNudge }: { r: ServiceRequest; now: number; on
   const left = !r.resolved_at && r.acknowledged_at && !bill ? Math.min(AGAIN, AGAIN - (now - Date.parse(r.acknowledged_at))) : null;
   const ring = left !== null ? left / AGAIN : waiting && !r.nudged_at && age < RING ? Math.max(0, age / RING) : null;
   return (
-    <p className={cn("flex min-h-12 items-center gap-3 rounded-md px-4 py-3 text-body transition-opacity duration-base", r.resolved_at ? "bg-muted text-text-2" : "bg-ochre/15")}>
+    <p className={cn("flex min-h-12 items-center gap-3 rounded-md px-4 py-3 text-body transition-colors duration-base animate-in fade-in zoom-in-95", r.resolved_at ? "bg-muted text-text-2" : "bg-ochre/15")}>
       {ring !== null ? (
         <svg viewBox="0 0 20 20" aria-hidden className="size-5 shrink-0 -rotate-90 motion-reduce:hidden">
           <circle cx="10" cy="10" r="8" fill="none" strokeWidth="2.5" className="stroke-border" />
           <circle cx="10" cy="10" r="8" fill="none" strokeWidth="2.5" strokeLinecap="round" pathLength={1} strokeDasharray={`${ring} 1`} className="stroke-foreground" />
         </svg>
       ) : r.acknowledged_at || r.resolved_at ? (
-        <Check aria-hidden className="size-5 shrink-0" />
+        <Check aria-hidden className="size-5 shrink-0 animate-in zoom-in-50 duration-slow" />
       ) : (
         <Bell aria-hidden className="size-5 shrink-0" />
       )}
-      <span className="min-w-0 flex-1">{text}</span>
+      <Swap k={text} className="min-w-0 flex-1">{text}</Swap>
       {/* Hidden from screen readers: the live region would read every second. */}
       {left !== null && <span aria-hidden className="font-mono text-sm text-text-2">{Math.ceil(left / 1000)} s</span>}
     </p>

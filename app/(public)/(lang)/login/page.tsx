@@ -3,7 +3,10 @@ import { AuthArt } from "@/components/app/auth-art";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { AnimatePresence, m } from "motion/react";
+import { useEffect, useState, type ReactNode } from "react";
+import { MotionProvider, Swap } from "@/components/app/motion";
+import { list, swapOut } from "@/lib/motion";
 import { BrandLockup } from "@/components/brand";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
@@ -13,6 +16,25 @@ import { useLang, type Key } from "@/lib/i18n";
 import { staffClient } from "@/lib/supabase/browser";
 
 type Mode = "in" | "up" | "forgot";
+
+// Blocks that come and go with the mode (password, terms, messages) open and close their height, so the card never jumps.
+function Reveal({ show, id, children }: { show: boolean; id: string; children: ReactNode }) {
+  return (
+    <AnimatePresence initial={false}>
+      {show && (
+        <m.div
+          key={id}
+          initial={{ height: 0, opacity: 0 }}
+          animate={{ height: "auto", opacity: 1, transition: list }}
+          exit={{ height: 0, opacity: 0, transition: swapOut }}
+          className="-m-1 overflow-hidden p-1"
+        >
+          {children}
+        </m.div>
+      )}
+    </AnimatePresence>
+  );
+}
 
 // One sign-in for owners and staff. Owners land on /admin, staff on /staff,
 // and a new account with no restaurant yet goes to /admin/setup to create one.
@@ -31,6 +53,8 @@ export default function Login() {
     setMode(m);
     setError("");
     setInfo("");
+    // The title changes under the button that was pressed: start the new form at its first field.
+    requestAnimationFrame(() => document.getElementById("email")?.focus());
   };
 
   // Link invites, then route by role. No membership yet = a new restaurant to set up.
@@ -113,15 +137,16 @@ export default function Login() {
   const action: Key = mode === "up" ? "createAccount" : mode === "forgot" ? "sendLink" : "signIn";
 
   return (
+    <MotionProvider>
     <main className="relative grid min-h-dvh place-items-center isolate bg-background p-4 short:pt-16">
       <AuthArt />
       <Card className="w-full max-w-sm shadow-none">
         <CardHeader className="gap-4">
           <BrandLockup />
-          <div className="flex flex-col gap-1.5">
+          <Swap k={mode} className="flex flex-col gap-1.5">
             <h1 className="text-title-2 leading-[1.15] heading">{t(title)}</h1>
             <CardDescription>{t(desc)}</CardDescription>
-          </div>
+          </Swap>
         </CardHeader>
         <CardContent>
           <form
@@ -149,7 +174,7 @@ export default function Login() {
                   aria-describedby={error ? "login-error" : undefined}
                 />
               </Field>
-              {mode !== "forgot" && (
+              <Reveal show={mode !== "forgot"} id="password">
                 <Field>
                   <div className="flex items-baseline justify-between gap-2">
                     <FieldLabel htmlFor="password">{t("passwordLabel")}</FieldLabel>
@@ -186,17 +211,24 @@ export default function Login() {
                     </Button>
                   </div>
                 </Field>
-              )}
-              {error && <FieldError id="login-error">{t(error)}</FieldError>}
-              {info && <p role="status" className="text-sm text-muted-foreground">{t(info)}</p>}
-              {mode === "up" && (
+              </Reveal>
+              <Reveal show={!!error} id="error">
+                {/* Keyed by message: a new error shakes once (no shake under reduced motion). */}
+                <m.div key={error} initial={{ x: 0 }} animate={{ x: [0, -4, 4, -3, 3, 0], transition: { duration: 0.32 } }}>
+                  <FieldError id="login-error">{error ? t(error) : null}</FieldError>
+                </m.div>
+              </Reveal>
+              <Reveal show={!!info} id="info">
+                <p role="status" className="text-sm text-muted-foreground">{info ? t(info) : null}</p>
+              </Reveal>
+              <Reveal show={mode === "up"} id="terms">
                 <p className="text-sm text-muted-foreground">
                   {t("agreeTerms")}{" "}
                   <Link href="/terms" className="underline underline-offset-2 hover:text-foreground">{t("terms")}</Link>
                   {` ${t("and")} `}
                   <Link href="/privacy" className="underline underline-offset-2 hover:text-foreground">{t("privacy")}</Link>.
                 </p>
-              )}
+              </Reveal>
             </FieldGroup>
             <Button type="submit" size="lg" disabled={busy}>
               {busy && <Loader2 aria-hidden className="animate-spin" />}
@@ -209,5 +241,6 @@ export default function Login() {
         </CardContent>
       </Card>
     </main>
+    </MotionProvider>
   );
 }

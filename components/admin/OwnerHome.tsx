@@ -42,7 +42,12 @@ export const kitchenTime = (min: number | null, t: (k: Key) => string) => (min =
 
 export type TodayData = { orders: Order[]; lastWeek: Order[]; openVisits: Visit[]; paidVisits: Visit[] };
 
+let homeSeen = false;
+
 export function OwnerHome({ sb, today, menu, tables, onOrders, onProfit }: Pick<AdminProps, "sb"> & { today: TodayData; menu: MenuItem[]; tables: TableRow[]; onOrders: (sel?: string) => void; onProfit: () => void }) {
+  // Panels cascade in on the first visit only, never on later page switches or refreshes.
+  const [first] = useState(() => !homeSeen);
+  useEffect(() => void (homeSeen = true), []);
   const { t } = useLang();
   const venue = useVenue();
   const s = dayStats(today.orders, today.paidVisits);
@@ -63,7 +68,7 @@ export function OwnerHome({ sb, today, menu, tables, onOrders, onProfit }: Pick<
   ];
 
   return (
-    <div className="@container flex flex-col gap-4 max-sm:gap-3">
+    <div className={cn("@container flex flex-col gap-4 max-sm:gap-3", first && "stagger")}>
       <KpiStrip items={kpis} />
 
       <div className="grid gap-4 max-sm:gap-3 md:grid-cols-2 xl:grid-cols-12">

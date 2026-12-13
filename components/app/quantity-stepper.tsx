@@ -1,4 +1,5 @@
 import { Minus, Plus, Trash2 } from "lucide-react";
+import { Count } from "@/components/app/motion";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -21,7 +22,7 @@ export function QuantityStepper({ value, min = 1, max = 99, onChange, labels, fi
       <button type="button" className={cn(btn, tone)} aria-label={remove ? labels.remove : labels.decrease} disabled={!remove && value <= min} onClick={() => onChange(remove ? 0 : value - 1)}>
         {remove ? <Trash2 aria-hidden /> : <Minus aria-hidden />}
       </button>
-      <output aria-live="polite" className="min-w-7 text-center font-semibold tabular-nums">{value}</output>
+      <output aria-live="polite" className="min-w-7 text-center font-semibold tabular-nums"><Count value={value} /></output>
       <button type="button" className={cn(btn, tone)} aria-label={labels.increase} disabled={value >= max} onClick={() => onChange(value + 1)}>
         <Plus aria-hidden />
       </button>

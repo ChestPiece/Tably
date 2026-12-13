@@ -1,6 +1,8 @@
 "use client";
 import { Banknote, CreditCard } from "lucide-react";
 import type { ReactNode } from "react";
+import { AnimatePresence, m } from "motion/react";
+import { list } from "@/lib/motion";
 import { Button } from "@/components/ui/button";
 import { formatAge, tableLabel } from "@/lib/format";
 import { tr } from "@/lib/i18n";
@@ -28,6 +30,7 @@ export function CallsTray({ requests, lang, onCall, now, busy, fresh, rewardList
   return (
     <section aria-label={tr(lang, "callsTitle")} className="shrink-0 border-b bg-card">
       <ul className="flex gap-2 overflow-x-auto px-4 py-2 scroll-cue [scrollbar-width:none]">
+        <AnimatePresence initial={false} mode="popLayout">
         {sortRequests(requests).map((r) => {
           const isBusy = !!busy?.has(r.id);
           const unhappy = r.kind === "unhappy";
@@ -37,10 +40,15 @@ export function CallsTray({ requests, lang, onCall, now, busy, fresh, rewardList
           // The guest's pick goes first; the other method stays one tap away.
           const methods = r.pay_method === "card" ? (["card", "cash"] as const) : (["cash", "card"] as const);
           return (
-            <li
+            <m.li
               key={r.id}
+              layout="position"
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1, transition: list }}
+              exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.12 } }}
+              transition={{ layout: list }}
               className={cn(
-                "flex shrink-0 items-center gap-3 rounded-md border bg-background py-1.5 ps-4 pe-1.5 text-sm whitespace-nowrap animate-in fade-in",
+                "flex shrink-0 items-center gap-3 rounded-md border bg-background py-1.5 ps-4 pe-1.5 text-sm whitespace-nowrap transition-colors duration-slow",
                 fresh?.has(r.id) && "bg-muted",
                 nudged && "border-order bg-[color-mix(in_oklab,var(--order)_7%,var(--background))]",
               )}
@@ -74,9 +82,10 @@ export function CallsTray({ requests, lang, onCall, now, busy, fresh, rewardList
                   {tr(lang, "done")}
                 </Button>
               )}
-            </li>
+            </m.li>
           );
         })}
+        </AnimatePresence>
       </ul>
     </section>
   );

@@ -1,6 +1,9 @@
 "use client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowDown, Inbox, Loader2, WifiOff } from "lucide-react";
+import { AnimatePresence, LayoutGroup, m } from "motion/react";
+import { Count, Indicator } from "@/components/app/motion";
+import { list } from "@/lib/motion";
 import { EmptyState } from "@/components/app/empty-state";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -85,10 +88,13 @@ export function Board({ lang, now, loaded, failed, onRetry, orders, recent, requ
             role="tab"
             aria-selected={pane === p}
             onClick={() => setPane(p)}
-            className="h-12 flex-1 rounded-md font-semibold text-muted-foreground aria-selected:bg-muted aria-selected:text-foreground"
+            className="relative h-12 flex-1 rounded-md font-semibold text-muted-foreground aria-selected:text-foreground"
           >
-            {tr(lang, p === "new" ? "colNew" : p === "cooking" ? "colCooking" : "colReady")}{" "}
-            <span className="font-mono">{p === "ready" ? pass.length : cols[p].length}</span>
+            {pane === p && <Indicator id="board-pane" className="absolute inset-0 rounded-md bg-muted" />}
+            <span className="relative">
+              {tr(lang, p === "new" ? "colNew" : p === "cooking" ? "colCooking" : "colReady")}{" "}
+              <Count className="font-mono" value={p === "ready" ? pass.length : cols[p].length} />
+            </span>
           </button>
         ))}
       </div>
@@ -144,7 +150,7 @@ export function Board({ lang, now, loaded, failed, onRetry, orders, recent, requ
           )}
 
           <section aria-label={tr(lang, "lineTitle")} className={cn("relative min-h-0 flex-col", pane !== "ready" ? "flex" : "hidden @min-[800px]:flex")}>
-            <div ref={scroller} onScroll={countBelow} className="relative min-h-0 flex-1 overflow-y-auto">
+            <m.div layoutScroll ref={scroller} onScroll={countBelow} className="relative min-h-0 flex-1 overflow-y-auto">
               {(late > 0 || line.length > 0) && (
                 <div className="flex items-center gap-3 px-4 pt-3">
                   {late > 0 && <span className="text-sm font-medium text-destructive tabular-nums">{tr(lang, "overLate").replace("{n}", String(late))}</span>}
@@ -160,25 +166,28 @@ export function Board({ lang, now, loaded, failed, onRetry, orders, recent, requ
                   )}
                 </div>
               )}
+              <LayoutGroup>
               <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-3 px-4 pb-24 @min-[800px]:grid-cols-2">
                 {(["new", "cooking"] as const).map((k) => (
                   <div key={k} className={cn("min-w-0 flex-col gap-3", pane === k ? "flex" : "hidden @min-[800px]:flex")}>
                     <h2 className="sticky top-0 z-10 flex items-baseline gap-2 bg-background pt-3 pb-1 text-body font-semibold">
                       {tr(lang, k === "new" ? "colNew" : "colCooking")}
-                      <span className="font-mono text-sm font-medium text-muted-foreground">{cols[k].length}</span>
+                      <Count className="font-mono text-sm font-medium text-muted-foreground" value={cols[k].length} />
                       <span className="text-sm font-normal text-muted-foreground">{tr(lang, "oldestFirst")}</span>
                     </h2>
-                    {cols[k].length === 0 ? (
-                      <p className="rounded-lg border border-dashed py-10 text-center text-sm text-text-2">{tr(lang, k === "new" ? "emptyNew" : "emptyPrep")}</p>
-                    ) : (
-                      cols[k].map((o) => (
-                        <OrderCard key={o.id} order={o} now={now} lang={lang} busy={!!busy?.has(o.id)} fresh={fresh.has(o.id)} highlight={hi} reward={hasReward?.(o.visit_id)} onAdvance={onAdvance} onCancel={onCancel} />
-                      ))
+                    {cols[k].length === 0 && (
+                      <p className="rounded-lg border border-dashed py-10 text-center text-sm text-text-2 animate-in fade-in duration-base">{tr(lang, k === "new" ? "emptyNew" : "emptyPrep")}</p>
                     )}
+                    <AnimatePresence initial={false} mode="popLayout">
+                      {cols[k].map((o) => (
+                        <OrderCard key={o.id} order={o} now={now} lang={lang} busy={!!busy?.has(o.id)} fresh={fresh.has(o.id)} highlight={hi} reward={hasReward?.(o.visit_id)} onAdvance={onAdvance} onCancel={onCancel} />
+                      ))}
+                    </AnimatePresence>
                   </div>
                 ))}
               </div>
-            </div>
+              </LayoutGroup>
+            </m.div>
             {below > 0 && (
               <Button
                 className="absolute end-6 bottom-4 shadow-float"
@@ -192,19 +201,26 @@ export function Board({ lang, now, loaded, failed, onRetry, orders, recent, requ
 
           <section aria-label={tr(lang, "colReady")} className={cn("min-h-0 flex-col border-s @max-[800px]:border-s-0", pane === "ready" ? "flex" : "hidden @min-[800px]:flex")}>
             <h2 className="flex items-baseline gap-2 px-4 pt-3 pb-2 text-body font-semibold">
-              {tr(lang, "colReady")} <span className="font-mono text-sm font-medium text-muted-foreground">{pass.length}</span>
+              {tr(lang, "colReady")} <Count className="font-mono text-sm font-medium text-muted-foreground" value={pass.length} />
             </h2>
-            {pass.length === 0 ? (
+            {pass.length === 0 && (
               <p className="mx-2.5 rounded-lg border border-dashed px-4 py-10 text-center text-sm text-text-2">{tr(lang, "emptyReady")}</p>
-            ) : (
+            )}
+            {pass.length > 0 && (
               <ul className="grid min-h-0 content-start gap-1.5 overflow-y-auto px-2.5 pb-6">
+                <AnimatePresence initial={false} mode="popLayout">
                 {pass.map((o) => {
                   const ms = Math.max(0, now - new Date(o.ready_at ?? o.created_at).getTime());
                   const waiting = ms >= 5 * 60e3;
                   return (
-                    <li
+                    <m.li
                       key={o.id}
-                      className={cn("grid grid-cols-[52px_minmax(0,1fr)_auto] items-center gap-2 rounded-lg bg-card py-1.5 ps-3 pe-1.5 animate-in fade-in", waiting && "ring-[1.5px] ring-ochre ring-inset")}
+                      layout="position"
+                      initial={{ opacity: 0, x: -12 }}
+                      animate={{ opacity: 1, x: 0, transition: list }}
+                      exit={{ opacity: 0, x: 12, transition: { duration: 0.14 } }}
+                      transition={{ layout: list }}
+                      className={cn("grid grid-cols-[52px_minmax(0,1fr)_auto] items-center gap-2 rounded-lg bg-card py-1.5 ps-3 pe-1.5", waiting && "ring-[1.5px] ring-ochre ring-inset")}
                     >
                       <b className="font-mono text-[24px] leading-none font-semibold">
                         <span className="sr-only">{tr(lang, "table")} </span>
@@ -220,9 +236,10 @@ export function Board({ lang, now, loaded, failed, onRetry, orders, recent, requ
                         {!!busy?.has(o.id) && <Loader2 aria-hidden className="animate-spin" />}
                         {tr(lang, "actServed")}
                       </Button>
-                    </li>
+                    </m.li>
                   );
                 })}
+                </AnimatePresence>
               </ul>
             )}
           </section>

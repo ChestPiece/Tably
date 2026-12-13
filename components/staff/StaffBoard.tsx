@@ -313,7 +313,11 @@ export function StaffBoard({ restaurant: initial, role, embedded, sidebarOpen = 
               // A mis-tap on a busy line is easy; offer one-step undo (server allows it for 2 minutes).
               toast(`${tableLabel(lang, o.table_number)} #${o.number} · ${tr(lang, to === "preparing" ? "colCooking" : to === "ready" ? "colReady" : "actServed")}`, {
                 duration: 6000,
-                action: { label: tr(lang, "undo"), onClick: () => run(o.id, () => sb.rpc("revert_order", { p_order: o.id, p_from: to })) },
+                action: { label: tr(lang, "undo"), onClick: () =>
+                    run(o.id, () => sb.rpc("revert_order", { p_order: o.id, p_from: to }), () =>
+                      setOrders((l) => applyChange(l, { eventType: "UPDATE", new: { id: o.id, status: o.status }, old: {} })),
+                    ),
+                },
               });
             }}
             onCancel={setCancelling}

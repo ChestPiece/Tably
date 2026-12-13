@@ -94,7 +94,7 @@ export default function ResetPassword() {
                   <FieldLabel htmlFor="again">{t("confirmPassword")}</FieldLabel>
                   <Input id="again" type="password" size="lg" autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} aria-invalid={!!error} aria-describedby={error ? "reset-error" : undefined} />
                 </Field>
-                {error && <FieldError id="reset-error">{t(error)}</FieldError>}
+                {error && <FieldError id="reset-error" className="animate-in fade-in slide-in-from-top-1 duration-base">{t(error)}</FieldError>}
               </FieldGroup>
               <Button type="submit" size="lg" disabled={busy}>
                 {busy && <Loader2 aria-hidden className="animate-spin" />}

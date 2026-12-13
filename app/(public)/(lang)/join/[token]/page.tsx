@@ -207,7 +207,7 @@ export default function Join() {
                     submit();
                   }}
                 >
-                  {notice && <p role="status" className="text-sm text-muted-foreground">{t(notice)}</p>}
+                  {notice && <p role="status" className="text-sm text-muted-foreground animate-in fade-in duration-base">{t(notice)}</p>}
                   {!oneTap && <FieldGroup>
                     <Field>
                       <FieldLabel htmlFor="email">{t("usernameLabel")}</FieldLabel>
@@ -249,7 +249,7 @@ export default function Join() {
                         </Button>
                       </div>
                     </Field>
-                    {error && <FieldError id="join-error">{t(error)}</FieldError>}
+                    {error && <FieldError id="join-error" className="animate-in fade-in slide-in-from-top-1 duration-base">{t(error)}</FieldError>}
                     {signIn && (
                       <Link href="/login" className="text-sm text-muted-foreground underline underline-offset-2 hover:text-foreground">{t("forgotPassword")}</Link>
                     )}

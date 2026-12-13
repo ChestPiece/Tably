@@ -1,6 +1,6 @@
 "use client";
 import { Gift, X } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ViewTransition, startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ensureGuestSession, guestClient } from "@/lib/supabase/guest";
 import { errorText, useLang } from "@/lib/i18n";
 import { brandTokens } from "@/lib/brand";
@@ -304,7 +304,7 @@ export function GuestApp(props: {
       setCart([]);
       setNote("");
       setCartOpen(false);
-      setView("table");
+      startTransition(() => setView("table"));
       if (visitId.current) await loadVisit(visitId.current);
     } catch (e) {
       const code = (e as { message?: string }).message ?? "";
@@ -426,7 +426,7 @@ export function GuestApp(props: {
         view={view}
         hasOrders={orders.length > 0}
         onView={(v) => {
-          setView(v);
+          startTransition(() => setView(v));
           window.scrollTo({ top: 0 });
         }}
       />
@@ -437,6 +437,8 @@ export function GuestApp(props: {
       )}
       {restaurant.ordering_paused && <p className="mx-5 mt-3 rounded-md bg-muted px-4 py-3 text-sm">{t("paused")}</p>}
 
+      {/* Menu <-> table crossfade (view transitions run only inside startTransition; other browsers swap instantly). */}
+      <ViewTransition key={view}>
       {view === "menu" ? (
         <div className="flex-1">
           {reward && (
@@ -495,7 +497,7 @@ export function GuestApp(props: {
           onRequest={request}
           onNudge={nudge}
           onOrderMore={() => {
-            setView("menu");
+            startTransition(() => setView("menu"));
             window.scrollTo({ top: 0 });
           }}
           onRate={async (rating, note) => {
@@ -505,6 +507,7 @@ export function GuestApp(props: {
           }}
         />
       )}
+      </ViewTransition>
       {view === "table" && restaurant.instagram && (
         <a
           href={`https://instagram.com/${restaurant.instagram}`}

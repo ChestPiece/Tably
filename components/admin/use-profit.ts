@@ -16,6 +16,8 @@ export function spanRange(days: number, tz: string, back = 0) {
 export function useProfit(sb: AdminProps["sb"], days: number, back = 0) {
   const { tz } = useVenue();
   const [rep, setRep] = useState<Report | null>(null);
+  const [got, setGot] = useState(""); // which range `rep` belongs to: the old report stays (dimmed) until the new one lands
+  const want = `${days}:${back}:${tz}`;
   const [err, setErr] = useState<unknown>(null);
   useEffect(() => {
     const { from, to } = spanRange(days, tz, back);
@@ -23,9 +25,10 @@ export function useProfit(sb: AdminProps["sb"], days: number, back = 0) {
     sb.rpc("profit_report", { p_from: from, p_to: to }).then(({ data, error }) => {
       if (!live) return;
       setErr(error);
+      setGot(want);
       if (!error) setRep(data as Report);
     });
     return () => void (live = false);
-  }, [sb, days, back, tz]);
-  return { rep, err };
+  }, [sb, days, back, tz, want]);
+  return { rep, err, loading: got !== want };
 }

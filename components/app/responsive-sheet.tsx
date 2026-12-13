@@ -140,7 +140,7 @@ function RailPanel({ onOpenChange, title, description, footer, children }: Pick<
           onOpenChange(false);
         } else submitOnModEnter(e);
       }}
-      className="flex h-full flex-col outline-none"
+      className="flex h-full flex-col outline-none animate-in fade-in slide-in-from-right-2 duration-base ease-sufra"
     >
       <header className="flex shrink-0 items-start gap-3 border-b px-6 py-4">
         <div className="min-w-0 flex-1">
