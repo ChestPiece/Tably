@@ -19,6 +19,7 @@ import type { AdminProps } from "./AdminApp";
 import { LogoField, logoProblem, uploadLogo } from "./LogoField";
 import { BrandPreview, CoverField, ColorField, HANDLE, HEX, cleanHandle, logoColors } from "./BrandFields";
 import { PANEL } from "./OwnerHome";
+import { WifiForm } from "./WifiForm";
 import type { Member } from "./TeamAdmin";
 
 // Two panels side by side; one column when narrow (phone, or the preview rail is open).
@@ -366,6 +367,13 @@ export function SettingsForm({ sb, restaurant, mutate, run, email, team }: Admin
             </Button>
           </div>
         </form>
+      {sec === "restaurant" && (
+        <div className={cn(TWO, "mt-4")}>
+          <Panel id="st-wifi" title={t("wifiTitle")} desc={t("wifiDesc")}>
+            <WifiForm sb={sb} rid={restaurant.id} />
+          </Panel>
+        </div>
+      )}
       {sec === "account" && (
         <div className={TWO}>
           <Panel id="st-password" title={t("passwordLabel")} desc={t("accountDesc").replace("{n}", email)}>

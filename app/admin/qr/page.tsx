@@ -5,6 +5,7 @@ import QRCode from "qrcode";
 import { getStaff, serverClient } from "@/lib/supabase/server";
 import { BrandMark, VenueMark } from "@/components/brand";
 import { brandTokens } from "@/lib/brand";
+import { wifiQr, type WifiSecurity } from "@/lib/wifi";
 import { QrToolbar } from "./PrintButton";
 
 export const dynamic = "force-dynamic";
@@ -18,21 +19,22 @@ export default async function QrSheet() {
   const staff = await getStaff();
   if (!staff || staff.role !== "owner") redirect("/login");
   const sb = await serverClient();
-  const [{ data: r }, { data: tables }] = await Promise.all([
+  const [{ data: r }, { data: tables }, { data: wifi }] = await Promise.all([
     sb.from("restaurants").select("name, pin_required, accent, logo_url").eq("id", staff.restaurantId).single(),
     sb.from("tables").select("number, qr_slug, pin").eq("restaurant_id", staff.restaurantId).order("number"),
+    sb.from("restaurant_wifi").select("ssid, password, security").eq("restaurant_id", staff.restaurantId).maybeSingle(),
   ]);
   const h = await headers();
   const origin = siteUrl(`${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}`);
   const brand = brandTokens(r?.accent ?? "");
-  const cards = await Promise.all(
-    (tables ?? []).map(async (t) => ({
-      ...t,
-      svg: (
-        await QRCode.toString(`${origin}/t/${t.qr_slug}`, { type: "svg", margin: 0, errorCorrectionLevel: "M", color: { dark: "#000000", light: "#0000" } })
-      ).replace(/#000000(?![0-9a-f])/gi, "currentColor"),
-    })),
-  );
+  const svg = async (text: string) =>
+    (await QRCode.toString(text, { type: "svg", margin: 0, errorCorrectionLevel: "M", color: { dark: "#000000", light: "#0000" } })).replace(
+      /#000000(?![0-9a-f])/gi,
+      "currentColor",
+    );
+  const cards = await Promise.all((tables ?? []).map(async (t) => ({ ...t, svg: await svg(`${origin}/t/${t.qr_slug}`) })));
+  // Same WiFi QR on every card: the phone camera offers to join the network.
+  const wifiSvg = wifi ? await svg(wifiQr(wifi.ssid, wifi.password, wifi.security as WifiSecurity)) : null;
 
   return (
     <main
@@ -52,11 +54,21 @@ export default async function QrSheet() {
             <span aria-hidden className="pointer-events-none absolute inset-[3mm] rounded-[5mm] border-[0.3mm] border-brand/25" />
             <span className="text-[5mm] leading-none font-bold">Table</span>
             <span className="mt-[1mm] font-mono text-[20mm] leading-none font-semibold">{c.number}</span>
-            <span className="mt-[5mm] mb-[4mm] block size-[56mm] p-[1.5mm] [&_svg]:block [&_svg]:size-full" role="img" aria-label={`QR · Table ${c.number}`} dangerouslySetInnerHTML={{ __html: c.svg }} />
+            <span className={`mt-[5mm] mb-[4mm] block ${wifiSvg ? "size-[46mm]" : "size-[56mm]"} p-[1.5mm] [&_svg]:block [&_svg]:size-full`} role="img" aria-label={`QR · Table ${c.number}`} dangerouslySetInnerHTML={{ __html: c.svg }} />
             <span className="text-[4mm] leading-[1.35]">Scan to see the menu and order</span>
             {r?.pin_required && c.pin && (
               <span className="mt-[2mm] text-[3mm] tabular-nums">
                 Table code <span className="font-mono">{c.pin}</span>
+              </span>
+            )}
+            {wifi && wifiSvg && (
+              <span className="mt-[3mm] flex items-center gap-[3mm] text-left text-[2.8mm] leading-[1.3]">
+                <span className="block size-[14mm] shrink-0 [&_svg]:block [&_svg]:size-full" role="img" aria-label={`WiFi QR · ${wifi.ssid}`} dangerouslySetInnerHTML={{ __html: wifiSvg }} />
+                <span>
+                  <span className="block font-bold">WiFi</span>
+                  <span className="block font-mono">{wifi.ssid}</span>
+                  {wifi.password && <span className="block font-mono">{wifi.password}</span>}
+                </span>
               </span>
             )}
             {r?.logo_url && <VenueMark name={r.name} logo={r.logo_url} className="mt-auto mb-[2mm] size-[14mm]" />}

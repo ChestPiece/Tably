@@ -9,6 +9,7 @@ import { Welcome, ClosedVisit } from "./Welcome";
 import { loadUsual, savePhone, saveUsual, toUsual, usualCart } from "@/lib/memory";
 import { MenuView } from "./MenuView";
 import { TableView } from "./TableView";
+import { WifiCard } from "./WifiCard";
 import { ItemSheet } from "./ItemSheet";
 import { CartSheet } from "./CartSheet";
 import { GuestHeader, CartBar } from "./Chrome";
@@ -522,6 +523,7 @@ export function GuestApp(props: {
         />
       )}
       </ViewTransition>
+      {view === "table" && <WifiCard sb={sb} visitId={visit?.id ?? null} />}
       {view === "table" && restaurant.instagram && (
         <a
           href={`https://instagram.com/${restaurant.instagram}`}
