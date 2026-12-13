@@ -113,10 +113,24 @@ export function AdminApp(props: {
     setPausing(false);
   }
 
-  const nextTable = Math.max(0, ...props.tables.map((x) => x.number)) + 1;
+  // A new table shows at once; the background refresh replaces props.tables, which drops this local copy.
+  const [added, setAdded] = useState<TableRow[]>([]);
+  const [seen, setSeen] = useState(props.tables);
+  if (seen !== props.tables) {
+    setSeen(props.tables);
+    setAdded([]);
+  }
+  const tables = added.length ? [...props.tables, ...added.filter((a) => !props.tables.some((x) => x.id === a.id))] : props.tables;
+  const nextTable = Math.max(0, ...tables.map((x) => x.number)) + 1;
   async function addTable() {
     setAdding(true);
-    await mutate(() => sb.from("tables").insert({ restaurant_id: r.id, number: nextTable, qr_slug: newSlug() }), t("tableAdded"));
+    let row: TableRow | null = null;
+    const ok = await mutate(async () => {
+      const res = await sb.from("tables").insert({ restaurant_id: r.id, number: nextTable, qr_slug: newSlug() }).select().single();
+      row = res.data;
+      return res;
+    }, t("tableAdded"));
+    if (ok && row) setAdded((a) => [...a, row!]);
     setAdding(false);
   }
 
@@ -200,7 +214,7 @@ export function AdminApp(props: {
           {page === "home" && (
             <>
               <GetLive dishes={props.menu.length > 0} ordered={props.hasOrdered} team={props.team.length > 1 || props.invites.length > 0} onMenu={() => setPage("menu")} onTeam={() => setPage("team")} />
-              <OwnerHome sb={sb} today={today} menu={props.menu} tables={props.tables} onOrders={(sel) => go({ page: "orders", filter: null, sel: sel ?? null })} onProfit={() => setPage("profit")} />
+              <OwnerHome sb={sb} today={today} menu={props.menu} tables={tables} onOrders={(sel) => go({ page: "orders", filter: null, sel: sel ?? null })} onProfit={() => setPage("profit")} />
             </>
           )}
           {page === "profit" && <ProfitPage sb={sb} onMenu={() => setPage("menu")} />}
@@ -217,7 +231,7 @@ export function AdminApp(props: {
               {page === "menu" && (
                 <BulkDishes {...common} rid={r.id} open={bulk} onClose={() => setBulk(false)} categories={props.categories} startPosition={props.menu.length + 1} />
               )}
-              {page === "tables" && <TablesAdmin {...common} restaurant={r} tables={props.tables} visits={today.openVisits} orders={today.orders} />}
+              {page === "tables" && <TablesAdmin {...common} restaurant={r} tables={tables} visits={today.openVisits} orders={today.orders} />}
             </div>
           )}
           {page === "settings" && <SettingsForm {...common} restaurant={r} email={props.email} team={props.team} />}

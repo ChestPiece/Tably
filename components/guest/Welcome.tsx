@@ -64,7 +64,7 @@ export function Welcome({
       )}
       <section className={`${restaurant.cover_url ? "relative mx-3 -mt-12 compact:mx-0 compact:mt-3" : "mt-3"} rounded-2xl bg-brand px-6 pt-6 pb-5 compact:px-5 compact:pt-4 compact:pb-4 text-on-brand shadow-float`}>
         <div className="flex items-center gap-4">
-          <VenueMark name={venue} logo={restaurant.logo_url} className="h-[72px] w-[60px] rounded-lg bg-brand-field text-title-2 text-on-brand ring-1 ring-brand-rule" />
+          <VenueMark name={venue} logo={restaurant.logo_url} className="h-[72px] w-[60px] [@media(max-height:600px)]:h-12 [@media(max-height:600px)]:w-10 rounded-lg bg-brand-field text-title-2 text-on-brand ring-1 ring-brand-rule" />
           <div className="min-w-0">
             <h1 className="text-title-2 leading-[1.1] heading [overflow-wrap:anywhere] max-[360px]:text-title-3">{venue}</h1>
             {tagline && <p className="mt-1 text-body opacity-85">{tagline}</p>}

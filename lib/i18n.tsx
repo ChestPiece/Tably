@@ -840,6 +840,9 @@ export function errorText(_lang: Lang, e: unknown) {
   const msg = (e as { message?: string })?.message ?? "";
   const known = errors[msg];
   if (known) return known;
+  // Supabase Auth 429: many guests on one Wi-Fi share an IP and hit the anonymous sign-in limit.
+  if ((e as { status?: number })?.status === 429 || /rate limit/i.test(msg))
+    return "Lots of guests are joining right now. Wait a minute and try again, or switch to mobile data.";
   if (/anonymous/i.test(msg)) return "Anonymous sign-ins are disabled in Supabase Auth settings.";
   if (/fetch|network|Failed to/i.test(msg)) return "Connection problem. Try again.";
   return "Something went wrong. Try again.";
