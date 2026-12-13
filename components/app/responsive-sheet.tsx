@@ -2,6 +2,8 @@
 import { X } from "lucide-react";
 import { createContext, useContext, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { AnimatePresence, m } from "motion/react";
+import { panel } from "@/lib/motion";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
@@ -40,7 +42,7 @@ export function RailProvider({ children }: { children: ReactNode }) {
 /** Empty = hidden; below 1280px rails fall back to sheets, so the slot hides there too. */
 export function RailSlot({ label }: { label: string }) {
   const { set } = useContext(RailCtx);
-  return <aside ref={set} aria-label={label} className="w-[400px] shrink-0 border-s bg-card empty:hidden max-xl:hidden" />;
+  return <aside ref={set} aria-label={label} className="shrink-0 empty:hidden max-xl:hidden" />;
 }
 
 const titleCls = "text-title-2 leading-[1.15]";
@@ -60,8 +62,31 @@ export function ResponsiveSheet({ open, onOpenChange, title, description, childr
   const wide = useMediaQuery("(min-width: 768px) and (min-height: 600px)");
   const xl = useMediaQuery("(min-width: 1280px)");
   const slot = useContext(RailCtx).el;
+  // Callers often clear their content on close ({sel && ...}); keep the last open content for the closing animation.
+  const [kept, setKept] = useState({ title, description, footer, children });
+  if (open && (kept.children !== children || kept.title !== title || kept.footer !== footer || kept.description !== description))
+    setKept({ title, description, footer, children });
 
-  if (rail && xl && slot) return open ? createPortal(<RailPanel {...{ onOpenChange, title, description, footer }}>{children}</RailPanel>, slot) : null;
+  // The rail opens its width with a spring, so the page beside it eases aside instead of jumping 400px; closing reverses it.
+  if (rail && xl && slot)
+    return createPortal(
+      <AnimatePresence initial={false}>
+        {open && (
+          <m.div
+            key="rail"
+            initial={{ width: 0, opacity: 0 }}
+            animate={{ width: 400, opacity: 1, transition: panel }}
+            exit={{ width: 0, opacity: 0, transition: { ...panel, visualDuration: 0.22 } }}
+            className="h-full overflow-hidden border-s bg-card"
+          >
+            <div className="h-full w-[400px]">
+              <RailPanel {...{ onOpenChange, title: kept.title, description: kept.description, footer: kept.footer }}>{kept.children}</RailPanel>
+            </div>
+          </m.div>
+        )}
+      </AnimatePresence>,
+      slot,
+    );
   const desc = (D: typeof DialogDescription | typeof DrawerDescription) =>
     description ? <D>{description}</D> : <D className="sr-only">{title}</D>;
 
@@ -140,7 +165,7 @@ function RailPanel({ onOpenChange, title, description, footer, children }: Pick<
           onOpenChange(false);
         } else submitOnModEnter(e);
       }}
-      className="flex h-full flex-col outline-none animate-in fade-in slide-in-from-right-2 duration-base ease-sufra"
+      className="flex h-full flex-col outline-none"
     >
       <header className="flex shrink-0 items-start gap-3 border-b px-6 py-4">
         <div className="min-w-0 flex-1">

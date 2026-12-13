@@ -38,7 +38,10 @@ type Props = AdminProps & {
 
 // Keyed by item id so every opened item starts from fresh state.
 export function ItemEditor({ item, ...rest }: Props) {
-  return item ? <Editor key={item.id} item={item} {...rest} /> : null;
+  // Keep the last item mounted while the panel closes, so it can animate out instead of vanishing.
+  const [last, setLast] = useState(item);
+  if (item && item !== last) setLast(item);
+  return last ? <Editor key={last.id} item={last} open={!!item} {...rest} /> : null;
 }
 
 type OptRow = ItemOption & { aed: string; cost: string };
@@ -52,7 +55,7 @@ const toRows = (m: MenuItem, digits: number, costs: Map<string | null, number> =
 
 const toAddons = (m: MenuItem, digits: number): AddonRow[] => (m.item_addons ?? []).map((a) => ({ ...a, aed: minorToInput(a.price_fils, digits) }));
 
-function Editor({ sb, mutate, run, rid, item, isNew, categories, menu, onClose, onSaved, onDeleted }: Props & { item: MenuItem }) {
+function Editor({ sb, mutate, run, rid, item, isNew, categories, menu, onClose, onSaved, onDeleted, open }: Props & { item: MenuItem; open: boolean }) {
   const { lang, t } = useLang();
   const { digits, currency } = useVenue();
   const langs = LANGS;
@@ -245,7 +248,7 @@ function Editor({ sb, mutate, run, rid, item, isNew, categories, menu, onClose, 
   const cur = LANGS.find((x) => x.id === tab)!;
 
   return (
-    <ResponsiveSheet open onOpenChange={(o) => !o && !saving && tryClose()} title={t(isNew ? "newItem" : "editItem")} full rail footer={footer}>
+    <ResponsiveSheet open={open} onOpenChange={(o) => !o && !saving && tryClose()} title={t(isNew ? "newItem" : "editItem")} full rail footer={footer}>
       {/* Container queries: the editor lives in a ~360px rail on desktop, so viewport breakpoints would pick the wide layout. */}
       <div className="@container">
       <form
