@@ -12,7 +12,7 @@ Original spec: `docs/superpowers/specs/2026-11-16-qr-ordering-design.md`.
 ## Status
 - Next.js 16 (App Router) + Supabase, deployed on Vercel. Guest app, staff board, owner admin, QR sheet, landing and self-serve sign-up are built. `tsc` + `eslint` clean; DB tests pass. Next: live E2E, design pass, accessibility.
 - Supabase cloud project ref `xyptwnbukercpptbleei` (project-scoped MCP in `.mcp.json`). No Docker on this machine: no `supabase start`.
-- Production: https://qr-restauratn-app.vercel.app (deploys from `main`). The GitHub repo is **public**: never commit passwords, keys or `.env*` (only `.env.example`).
+- Production: https://usetably.vercel.app (deploys from `main`). The old qr-restauratn-app domain is dead. Every public origin comes from `siteUrl()` (`lib/site.ts`: `NEXT_PUBLIC_SITE_URL`, trailing slash stripped). The GitHub repo is **public**: never commit passwords, keys or `.env*` (only `.env.example`).
 - Logins are real emails only. No seed accounts. The owner is the account linked in `staff_members` (note at the top of `seed.sql`).
 - Invites are emailed from the Team page by `app/api/invites` (needs server-only `SUPABASE_SECRET_KEY` and custom SMTP; templates in `supabase/templates/`). Without them the invite still works through its `/join/<token>` share link. Valid 7 days; a resend makes a new link. Real delivery is not verified yet.
 - Brand history: Sufra v2 2026-11-17 (`docs/brand/sufra/`, superseded). Tably v3 rebrand + English-only UI + new landing 2026-12-11 (branch `rebrand/tably-v3`; reference `docs/brand/reference-landing-page.html`, marks `docs/brand/tably-mark-on-*.svg`).
