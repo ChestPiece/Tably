@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import { Button } from "@/components/ui/button";
+import { useReducedMotion } from "motion/react";
+import { Count } from "@/components/app/motion";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useVenue } from "@/lib/venue";
@@ -20,19 +22,23 @@ const SPANS: [Span, Key][] = [[1, "today"], [7, "last7"], [30, "last30"]];
 function useCostOrders(sb: AdminProps["sb"], days: number) {
   const { tz } = useVenue();
   const { lang } = useLang();
-  const [rows, setRows] = useState<CostOrder[] | null>(null);
+  // Rows stay tagged with their span: the chart keeps drawing the old span (dimmed) until the new one lands,
+  // instead of re-bucketing old rows into the new span's slots and then jumping again.
+  const [got, setGot] = useState<{ days: number; rows: CostOrder[] } | null>(null);
   useEffect(() => {
     const { from, to } = spanRange(days, tz);
     let live = true;
     sb.rpc("margin_report", { p_from: from, p_to: to, p_hourly: days === 1 }).then(({ data, error }) => {
       if (!live) return;
       if (error) toast.error(errorText(lang, error)); // otherwise a failure reads as "no sales"
-      setRows((data ?? []) as CostOrder[]);
+      setGot({ days, rows: (data ?? []) as CostOrder[] });
     });
     return () => void (live = false);
   }, [sb, days, tz, lang]);
-  return rows;
+  return { rows: got?.rows ?? null, days: got?.days ?? days, loading: got?.days !== days };
 }
+
+const FADE = "transition-opacity duration-base ease-sufra";
 
 export function ProfitPage({ sb, onMenu }: Pick<AdminProps, "sb"> & { onMenu: () => void }) {
   const { lang, t } = useLang();
@@ -83,14 +89,15 @@ export function ProfitPage({ sb, onMenu }: Pick<AdminProps, "sb"> & { onMenu: ()
             <div key={k} className="flex min-w-0 flex-col border-border px-5 py-4 not-first:border-s @max-3xl:odd:border-s-0 @max-3xl:nth-[n+3]:border-t max-sm:px-4">
               <dt className="order-2 mt-1.5 text-sm font-medium">{t(label)}</dt>
               <dd className={`order-1 truncate font-display text-[clamp(20px,4cqi,30px)] leading-none font-semibold tracking-tight ${k === "profit_fils" && v !== null && v < 0 ? "text-destructive" : ""}`}>
-                {v === null ? "-" : money(v)}
+                <Count value={v === null ? "-" : money(v)} />
               </dd>
               <dd className="order-3 text-small text-muted-foreground">{note}</dd>
-              {!!d && (
-                <dd className="order-4 text-small text-muted-foreground">
-                  <span className={good(k, d) ? "text-status-ready" : "text-destructive"}>
-                    {d > 0 ? "+" : "−"}
-                    {money(Math.abs(d))}
+              {/* Always rendered (blank when there is no change) so cards keep their height between ranges. */}
+              {(
+                <dd className={cn("order-4 min-h-5 text-small text-muted-foreground", !d && "invisible")}>
+                  <span className={d && good(k, d) ? "text-status-ready" : "text-destructive"}>
+                    {d && d > 0 ? "+" : "−"}
+                    {money(Math.abs(d ?? 0))}
                   </span>{" "}
                   {t(days === 1 ? "vsYesterday" : "vsPrev")}
                 </dd>
@@ -101,8 +108,8 @@ export function ProfitPage({ sb, onMenu }: Pick<AdminProps, "sb"> & { onMenu: ()
       </dl>
 
       <div className="grid gap-4 max-sm:gap-3 xl:grid-cols-2 2xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <SalesCostChart orders={orders} days={days} />
-        <DishMargins orders={orders} />
+        <SalesCostChart orders={orders.rows} days={orders.days} loading={orders.loading && orders.rows !== null} />
+        <DishMargins orders={orders.rows} loading={orders.loading && orders.rows !== null} />
       </div>
       <p className="shrink-0 text-small text-muted-foreground">{t("pHow")}</p>
     </div>
@@ -110,7 +117,7 @@ export function ProfitPage({ sb, onMenu }: Pick<AdminProps, "sb"> & { onMenu: ()
 }
 
 /** Bars, not lines: each bucket is its own total. Order value is what guests ordered, so it can differ from paid sales. */
-function SalesCostChart({ orders, days }: { orders: CostOrder[] | null; days: number }) {
+function SalesCostChart({ orders, days, loading }: { orders: CostOrder[] | null; days: number; loading: boolean }) {
   const { t } = useLang();
   const { tz, digits, money } = useVenue();
   const config = { sales: { label: t("pOrderValue"), color: "var(--primary)" }, cost: { label: t("pFood"), color: "var(--ochre)" } } satisfies ChartConfig;
@@ -122,10 +129,11 @@ function SalesCostChart({ orders, days }: { orders: CostOrder[] | null; days: nu
     const [y, m, d] = k.split("-").map(Number);
     return day.format(Date.UTC(y, m - 1, d));
   };
+  const reduced = useReducedMotion();
   const compact = new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 });
   const empty = orders !== null && !data.some((b) => b.sales);
   return (
-    <section aria-labelledby="pc-h" className={BOX}>
+    <section aria-labelledby="pc-h" aria-busy={loading} className={cn(BOX, FADE, loading && "opacity-60")}>
       <div className="mb-3 flex shrink-0 flex-wrap items-baseline justify-between gap-3">
         <h2 id="pc-h" className="text-body font-semibold">{t("pChart")}</h2>
         <div className="flex gap-4 text-sm text-text-2">
@@ -159,8 +167,8 @@ function SalesCostChart({ orders, days }: { orders: CostOrder[] | null; days: nu
                 }
               />
             )}
-            <Bar dataKey="sales" fill="var(--color-sales)" radius={[3, 3, 0, 0]} maxBarSize={22} isAnimationActive={false} />
-            <Bar dataKey="cost" fill="var(--color-cost)" radius={[3, 3, 0, 0]} maxBarSize={22} isAnimationActive={false} />
+            <Bar dataKey="sales" fill="var(--color-sales)" radius={[3, 3, 0, 0]} maxBarSize={22} animationDuration={320} animationEasing="ease-out" isAnimationActive={!reduced} />
+            <Bar dataKey="cost" fill="var(--color-cost)" radius={[3, 3, 0, 0]} maxBarSize={22} animationDuration={320} animationEasing="ease-out" isAnimationActive={!reduced} />
           </BarChart>
         </ChartContainer>
         {empty && <p className="absolute inset-0 grid place-items-center text-sm text-text-2">{t("pNoOrders")}</p>}
@@ -170,13 +178,13 @@ function SalesCostChart({ orders, days }: { orders: CostOrder[] | null; days: nu
 }
 
 /** Margin = (order value - food cost) / order value. Unknown when any line of the dish had no cost. */
-function DishMargins({ orders }: { orders: CostOrder[] | null }) {
+function DishMargins({ orders, loading }: { orders: CostOrder[] | null; loading: boolean }) {
   const { t } = useLang();
   const { money } = useVenue();
   const rows = dishMargins(orders ?? []);
   const th = "sticky top-0 border-b bg-card pb-2 text-start text-sm font-medium whitespace-nowrap text-muted-foreground";
   return (
-    <section aria-labelledby="dm-h" className={BOX}>
+    <section aria-labelledby="dm-h" aria-busy={loading} className={cn(BOX, FADE, loading && "opacity-60")}>
       <h2 id="dm-h" className="mb-3 shrink-0 text-body font-semibold">{t("pDishes")}</h2>
       {orders !== null && rows.length === 0 ? (
         <p className="grid flex-1 place-items-center py-8 text-sm text-text-2">{t("pNoOrders")}</p>
