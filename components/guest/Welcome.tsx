@@ -55,14 +55,14 @@ export function Welcome({
 
   return (
     // One venue card in the owner's colour (a printed menu cover), then the form. Phone: form in the thumb zone; larger screens: centred.
-    <main className="mx-auto flex min-h-dvh w-full max-w-[440px] flex-col px-5 pt-3 pb-[max(20px,env(safe-area-inset-bottom))] sm:justify-center">
+    <main className="mx-auto flex min-h-dvh w-full max-w-[440px] flex-col px-5 pt-3 short:pt-2 pb-[max(20px,env(safe-area-inset-bottom))] sm:justify-center short:grid short:max-w-[880px] short:grid-cols-2 short:items-start short:gap-x-6">
       {restaurant.cover_url && (
         // The owner's photo sits behind the card's top edge, like a menu cover over a table.
-        <div className="relative mt-3 aspect-[16/9] w-full overflow-hidden rounded-2xl short:hidden">
+        <div className="relative mt-3 aspect-[16/9] w-full overflow-hidden rounded-2xl compact:hidden">
           <Image src={restaurant.cover_url} alt="" fill priority sizes="(min-width: 440px) 400px, 100vw" className="object-cover" />
         </div>
       )}
-      <section className={`${restaurant.cover_url ? "relative mx-3 -mt-12 short:mx-0 short:mt-3" : "mt-3"} rounded-2xl bg-brand px-6 pt-6 pb-5 text-on-brand shadow-float`}>
+      <section className={`${restaurant.cover_url ? "relative mx-3 -mt-12 compact:mx-0 compact:mt-3" : "mt-3"} rounded-2xl bg-brand px-6 pt-6 pb-5 compact:px-5 compact:pt-4 compact:pb-4 text-on-brand shadow-float`}>
         <div className="flex items-center gap-4">
           <VenueMark name={venue} logo={restaurant.logo_url} className="h-[72px] w-[60px] rounded-lg bg-brand-field text-title-2 text-on-brand ring-1 ring-brand-rule" />
           <div className="min-w-0">
@@ -70,8 +70,8 @@ export function Welcome({
             {tagline && <p className="mt-1 text-body opacity-85">{tagline}</p>}
           </div>
         </div>
-        {note && <p className="mt-4 text-body leading-normal opacity-85">{note}</p>}
-        <p className="mt-6 flex items-baseline-last gap-2 border-t border-brand-rule pt-3 [--border:var(--brand-rule)]">
+        {note && <p className="mt-4 compact:mt-2 compact:line-clamp-2 text-body leading-normal opacity-85">{note}</p>}
+        <p className="mt-6 compact:mt-3 flex items-baseline-last gap-2 border-t border-brand-rule pt-3 [--border:var(--brand-rule)]">
           <span className="text-body opacity-85">{t("welcomeKicker")}</span>
           <span aria-hidden className="leader" />
           <span className="font-display text-title-3 leading-none font-semibold whitespace-nowrap tabular-nums">
@@ -82,7 +82,7 @@ export function Welcome({
 
       <form
         noValidate
-        className="grid gap-3 pt-8 max-sm:mt-auto sm:mt-2"
+        className="grid gap-3 compact:gap-2 pt-8 compact:pt-3 max-sm:mt-auto sm:mt-2 short:mt-3 short:pt-0"
         onSubmit={(e) => {
           e.preventDefault();
           setPhoneTouched(true);
@@ -186,7 +186,7 @@ export function Welcome({
         </Button>
       </form>
 
-      <p className="mt-5 flex items-center justify-center gap-2 text-sm text-muted-foreground">
+      <p className="mt-5 compact:mt-3 flex items-center justify-center gap-2 text-sm text-muted-foreground short:col-span-2">
         <BrandMark className="size-4" />
         {t("servedBy")}
       </p>

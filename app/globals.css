@@ -4,6 +4,7 @@
 @custom-variant dark (&:is(.dark *));
 /* Height-aware gate (design.md "Responsive"): landscape phones, tiny windows. */
 @custom-variant short (@media (max-height: 520px));
+@custom-variant compact (@media (max-height: 760px));
 
 /*
   Tably brand tokens ("Follow the order", design.md). One accent: order orange, kept in --ochre / --ochre-text

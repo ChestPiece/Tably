@@ -100,7 +100,7 @@ Spec: `docs/superpowers/specs/2026-11-25-ops-dashboard-layout-design.md`.
 
 ## Responsive (2026-11-27)
 Every screen ratio must hold: 320x568, 375x667, 390x844, 844x390 landscape, 768x1024, 1024x768, 1024x1366, 1280x720, 1366x768, 1440x900, 1920x1080, 2560x1440.
-- **Height-aware gate** (custom variant in `app/globals.css`): `short:` = max-height 520 (landscape phones, tiny windows): shrink chrome and media, never hide actions.
+- **Height-aware gate** (custom variant in `app/globals.css`): `short:` = max-height 520 (landscape phones, tiny windows): shrink chrome and media, never hide actions. `compact:` = max-height 760 (small phones such as 360x640): same idea, one step milder (guest welcome drops the cover photo and tightens the venue card).
 - **Sheets.** `ResponsiveSheet` is a Drawer below 768px wide **or** 600px tall, so landscape phones never get a squeezed dialog. Side sheets open from the right. Bottom sheets cap at 85dvh and scroll. Every sheet footer pads `env(safe-area-inset-bottom)`.
 - **Container queries for anything inside the ops shell.** The sidebar (248px) and rail (400px) eat width, so the viewport lies about the space a component has. KPI rows (`@3xl` = 4 columns), the kitchen board (three columns from `@min-[800px]`, to-cook totals from `@min-[1040px]`) and Staff Today use `@container`. KPI figures are `truncate` with `clamp(20px,4cqi,30px)`.
 - **Horizontal rails** (category tabs, filter chips, calls strip, settings nav below `lg`) get `scroll-cue`: the trailing inline edge fades only while there is more to scroll (CSS scroll timeline; browsers without it show no fade).
