@@ -1,3 +1,4 @@
+import { siteUrl } from "@/lib/site";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import QRCode from "qrcode";
@@ -22,7 +23,7 @@ export default async function QrSheet() {
     sb.from("tables").select("number, qr_slug, pin").eq("restaurant_id", staff.restaurantId).order("number"),
   ]);
   const h = await headers();
-  const origin = process.env.NEXT_PUBLIC_SITE_URL ?? `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}`;
+  const origin = siteUrl(`${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}`);
   const brand = brandTokens(r?.accent ?? "");
   const cards = await Promise.all(
     (tables ?? []).map(async (t) => ({

@@ -1,3 +1,4 @@
+import { siteUrl } from "@/lib/site";
 import type { Metadata, Viewport } from "next";
 import { Geist_Mono, Schibsted_Grotesk } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
@@ -8,7 +9,7 @@ const sans = Schibsted_Grotesk({ subsets: ["latin"], variable: "--nf-sans" });
 const mono = Geist_Mono({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--nf-mono" });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://usetably.vercel.app"),
+  metadataBase: new URL(siteUrl()),
   title: { default: "Tably", template: "%s · Tably" },
   description: "QR menus and table ordering for restaurants and cafes.",
   applicationName: "Tably",

@@ -1,3 +1,4 @@
+import { siteUrl } from "@/lib/site";
 import { createClient } from "@supabase/supabase-js";
 import type { NextRequest } from "next/server";
 import { adminClient } from "@/lib/supabase/admin";
@@ -44,7 +45,7 @@ export async function POST(request: NextRequest) {
   const { data: r } = await sb.from("restaurants").select("name").eq("id", staff.restaurantId).single();
   // The browser's own Origin first: behind the phone tunnel nextUrl.origin is https://localhost:3000, which Supabase
   // refuses, so the link would open the landing page. A forged Origin gets nowhere: Supabase checks its redirect list.
-  const site = (process.env.NEXT_PUBLIC_SITE_URL || request.headers.get("origin") || request.nextUrl.origin).replace(/\/+$/, "");
+  const site = siteUrl(request.headers.get("origin") || request.nextUrl.origin);
   const failed = await send(invite.email, `${site}/join/${invite.token}`, r?.name ?? "");
   const { error: saved } = await sb.rpc("finish_invite", { p_token: invite.token, p_error: failed });
   console.info("invite", { event: "send", result: failed ? "failed" : "sent", code: failed, recorded: !saved });
