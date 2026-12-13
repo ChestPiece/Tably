@@ -39,7 +39,7 @@ export function StaffSidebar({ venue, tab, onTab, counts, role, me }: SidebarPro
     ["menu", "tabMenu", UtensilsCrossed, counts.soldOut],
   ];
   return (
-    <Sidebar collapsible="icon" aria-label={t("boardSections")}>
+    <Sidebar variant="floating" collapsible="icon" aria-label={t("boardSections")}>
       <SidebarBrand venue={venue} role={t(ROLE_LABEL[role])} />
       <SidebarContent>
         <SidebarGroup className="py-0">
