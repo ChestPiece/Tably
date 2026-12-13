@@ -10,7 +10,7 @@ Calm, plain, confident. Grey ground, black ink, one orange accent that marks the
 - Guest (`/t/[slug]`): white-label. Tably type and radii, the restaurant's name, logo, cover and colour. Only "Served by Tably" carries our mark.
 - Staff (`/staff`): Workbench in the ops shell. Kitchen board columns New (received), Cooking (preparing), Ready (ready); calls tray (waiter calls, bill requests) on top. Tabs below 800px of container width.
 - Owner (`/admin`): Workbench in the ops shell. Panels on the ground, figures lead, labels under them.
-- Auth (`/login`, `/signup`, `/join`, `/reset-password`): one 28px card on the ground, `BrandLockup` on top.
+- Auth (`/login`, `/signup`, `/join`, `/reset-password`, `/admin/setup`): `AuthShell` (`components/app/auth-shell.tsx`) on every screen size: the ink art panel (8px inset below lg, 16px from lg; floating cards from lg only), one 28px card `max-w-sm` (setup `max-w-md` for its live preview), default `BrandLockup`, left-aligned header. Phone and desktop must read as the same brand.
 
 ## Colour (light; Tailwind names)
 | Token | Hex | Use |
@@ -46,7 +46,7 @@ ink/ground 16.6 · ink-2/ground 8.8 · muted/ground 4.9 · muted/card 5.4 · mut
 - Headings are roman, left-biased. No eyebrows over every heading.
 
 ## Shape
-Radius: 8 small buttons (`rounded-sm`), 10 buttons and inputs (`rounded-md`), 16 tickets, rows and owner/staff panels (`rounded-lg`, `PANEL`), 28 cards (`rounded-xl`, the `Card` default), 32/36 panels (`rounded-2xl`/`rounded-3xl`). Controls: 48px guest and staff, 40px owner. Dish photos are 8px up to 64px wide, 16px above (`Arch`, a legacy name). No arches: floor tiles and QR cards are rounded rectangles. One containment layer, no card-in-card.
+Radius: 8 small buttons (`rounded-sm`), 10 buttons and inputs (`rounded-md`), 16 tickets, rows and owner/staff panels (`rounded-lg`, `PANEL`), 28 cards (`rounded-xl`, the `Card` default), 32/36 panels (`rounded-2xl`/`rounded-3xl`). Controls: 48px guest and staff, 40px owner. Dish photos are 8px up to 64px wide, 16px above (`Arch`, a legacy name). No arches: floor tiles and QR cards are rounded rectangles. One containment layer, no card-in-card. Off-scale radii are allowed only on 8-12px legend/status squares (2-4px). Segmented controls: item size lives in `toggle-group.tsx` (36px item + 2px track padding = 40px).
 
 ## Landing rhythm
 Two section steps, set once on `.tl`: `--section` clamp(72px, 8cqi, 112px) between sections and `--section-lg` clamp(96px, 11cqi, 160px) around the kitchen and Start. Where two sections on the same ground meet, only one of them pads. The nav is a full-width sticky bar, 72px, ground fill, 1px line; `html:has(.tl)` sets the matching `scroll-padding-top`.
@@ -83,7 +83,7 @@ Guest pages and printed QR cards take the owner's colour and logo; owner, staff 
 ## Ops shell (owner + staff, 2026-11-25)
 Spec: `docs/superpowers/specs/2026-11-25-ops-dashboard-layout-design.md`.
 - **The shell fits, pages flow.** The shell is `h-dvh overflow-hidden`: sidebar, main, right rail. The document never scrolls; main does. Panels end where their content ends, so a quiet day never shows half-empty boxes; panels in one row share a height (2026-12-13, replaces fill-the-screen Home and Profit). The owner Board page fills main with `flex-1` (no `100dvh` maths). Check with `scripts/responsive-check.js`.
-- **Sidebar.** Icon-collapsible. The collapse button sits in the header beside the venue name (`components/ops/SidebarChrome.tsx`); collapsed, the mark expands it. Ctrl/Cmd+B and the edge rail also toggle. The footer is one user row with a menu (theme, switch app, sign out). Owner below `lg` uses `BottomNav`.
+- **Sidebar.** Icon-collapsible. The collapse button sits in the header beside the venue name (`components/ops/SidebarChrome.tsx`); collapsed, the mark expands it. Ctrl/Cmd+B and the edge rail also toggle. The footer is one user row with a menu (theme, switch app, sign out). Below `lg` both apps use the shared `OpsBottomNav` (`components/ops/BottomNav.tsx`): owner Home, Board, Orders, Menu, More; staff Board, Today, Tables, Menu, More (account actions). No hamburger sidebar on phones.
 - **Right rail = selected item's detail.** 400px `<aside>` (`RailSlot`), hidden while empty. Sheets opt in with `ResponsiveSheet rail` and portal into it from 1280px; below that they stay sheets/drawers. Used by Feedback (full comment, reply form), Orders (detail, undo last step within 2 min, cancel; `?sel=`), Menu (`ItemEditor`), Tables (live visit, QR, actions) and Team (rate, shifts, remove). Home and Profit have no rail.
 - **URL state.** Owner: `?page=`, `?filter=`, `?sel=`. Staff: `?tab=` (`STAFF_TABS`; Board is bare `/staff`). Reload and back land on the same view.
 - **Owner Home bento.** 12 columns: hourly chart (8, 280px tall, at least 8 hours wide) + status bar (4, `StatusMix`: one stacked bar over the counts); latest 6 orders (6, rows open Orders with `sel`) + floor (3) + top dishes (3). Panels use `PANEL`, one containment layer.
