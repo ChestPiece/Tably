@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { AuthShell } from "@/components/app/auth-shell";
 import { BrandLockup } from "@/components/brand";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
@@ -9,10 +10,10 @@ import { useLang } from "@/lib/i18n";
 export function InvitedCard({ token, restaurant }: { token: string; restaurant: string }) {
   const { t } = useLang();
   return (
-    <main className="grid min-h-dvh place-items-center bg-background p-4">
+    <AuthShell>
       <Card className="w-full max-w-sm shadow-none">
         <CardHeader className="gap-4">
-          <BrandLockup size="sm" />
+          <BrandLockup />
           <div className="flex flex-col gap-1.5">
             <h1 className="text-title-2 leading-[1.15] heading">{t("invitedTo").replace("{v}", restaurant)}</h1>
             <CardDescription>{t("invitedToDesc")}</CardDescription>
@@ -24,6 +25,6 @@ export function InvitedCard({ token, restaurant }: { token: string; restaurant: 
           </Button>
         </CardContent>
       </Card>
-    </main>
+    </AuthShell>
   );
 }

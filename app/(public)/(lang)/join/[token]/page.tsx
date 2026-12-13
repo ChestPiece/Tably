@@ -1,5 +1,5 @@
 "use client";
-import { AuthArt } from "@/components/app/auth-art";
+import { AuthShell } from "@/components/app/auth-shell";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -157,8 +157,7 @@ export default function Join() {
   const deadCopy = dead[view];
 
   return (
-    <main className="relative grid min-h-dvh place-items-center isolate bg-background p-4 short:pt-16">
-      <AuthArt />
+    <AuthShell>
       <Card className="w-full max-w-sm shadow-none">
         {view === "boot" ? (
           <CardContent className="grid min-h-60 place-items-center" role="status" aria-label={t("oneMoment")}>
@@ -167,7 +166,7 @@ export default function Join() {
         ) : deadCopy ? (
           <>
             <CardHeader className="gap-4">
-              <BrandLockup size="sm" />
+              <BrandLockup />
               <div className="flex flex-col gap-1.5">
                 <h1 className="text-title-2 leading-[1.15] heading">
                   {t(deadCopy[0]).replace("{e}", info?.email ?? "").replace("{v}", other)}
@@ -189,7 +188,7 @@ export default function Join() {
           </>
         ) : (
           <>
-            <CardHeader className="items-center gap-4 text-center">
+            <CardHeader className="gap-4">
               <VenueMark name={venue} logo={info?.logo_url} />
               <div className="flex flex-col gap-1.5">
                 <h1 className="text-title-2 leading-[1.15] heading">{t("joinTitle").replace("{v}", venue)}</h1>
@@ -283,6 +282,6 @@ export default function Join() {
           </>
         )}
       </Card>
-    </main>
+    </AuthShell>
   );
 }

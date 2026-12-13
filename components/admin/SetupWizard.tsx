@@ -1,5 +1,5 @@
 "use client";
-import { AuthArt } from "@/components/app/auth-art";
+import { AuthShell } from "@/components/app/auth-shell";
 import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -81,8 +81,7 @@ export function SetupWizard({ email }: { email: string }) {
   }
 
   return (
-    <main className="flex min-h-dvh items-center justify-center gap-10 isolate bg-background p-4">
-      <AuthArt />
+    <AuthShell className="flex items-center justify-center gap-10">
       <Card className="w-full max-w-md shadow-none">
         <CardHeader className="gap-4">
           <BrandLockup />
@@ -192,6 +191,6 @@ export function SetupWizard({ email }: { email: string }) {
           }}
         />
       </div>
-    </main>
+    </AuthShell>
   );
 }

@@ -1,5 +1,5 @@
 "use client";
-import { AuthArt } from "@/components/app/auth-art";
+import { AuthShell } from "@/components/app/auth-shell";
 import { Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -59,8 +59,7 @@ export default function ResetPassword() {
   }
 
   return (
-    <main className="grid min-h-dvh place-items-center isolate bg-background p-4">
-      <AuthArt />
+    <AuthShell>
       <Card className="w-full max-w-sm shadow-none">
         <CardHeader className="gap-4">
           <BrandLockup />
@@ -104,6 +103,6 @@ export default function ResetPassword() {
           )}
         </CardContent>
       </Card>
-    </main>
+    </AuthShell>
   );
 }

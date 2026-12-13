@@ -1,5 +1,5 @@
 "use client";
-import { AuthArt } from "@/components/app/auth-art";
+import { AuthShell } from "@/components/app/auth-shell";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -138,8 +138,7 @@ export default function Login() {
 
   return (
     <MotionProvider>
-    <main className="relative grid min-h-dvh place-items-center isolate bg-background p-4 short:pt-16">
-      <AuthArt />
+    <AuthShell>
       <Card className="w-full max-w-sm shadow-none">
         <CardHeader className="gap-4">
           <BrandLockup />
@@ -240,7 +239,7 @@ export default function Login() {
           </form>
         </CardContent>
       </Card>
-    </main>
+    </AuthShell>
     </MotionProvider>
   );
 }
