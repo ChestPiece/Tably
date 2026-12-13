@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "phone": "cloudflared tunnel --url http://localhost:3000",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
@@ -15,7 +16,9 @@
     "@supabase/supabase-js": "2.119.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "gsap": "^3.15.1",
     "lucide-react": "1.73.0",
+    "motion": "^15.0.2",
     "next": "16.4.6",
     "next-themes": "^0.4.6",
     "qrcode": "1.5.4",
