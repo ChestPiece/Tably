@@ -124,7 +124,7 @@ export function CoverField({ src, busy, error, onPick, onRemove }: { src: string
 export function BrandPreview({ restaurant }: { restaurant: Restaurant }) {
   const tokens = brandTokens(restaurant.accent) as React.CSSProperties;
   return (
-    <div aria-hidden inert className="light pointer-events-none mx-auto h-[620px] w-[300px] overflow-hidden rounded-[36px] bg-background text-foreground ring-1 ring-border">
+    <div aria-hidden inert className="light pointer-events-none mx-auto h-[620px] w-[300px] overflow-hidden rounded-3xl bg-background text-foreground ring-1 ring-border">
       <div className="h-[775px] w-[375px] origin-top-left scale-[0.8]" style={tokens}>
         <Welcome restaurant={restaurant} tableNumber={1} pinRequired={false} ended={false} busy={false} error="" onJoin={() => {}} />
       </div>

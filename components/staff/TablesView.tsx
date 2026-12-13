@@ -82,7 +82,7 @@ export function TablesView({ visits, orders, now, busy, onPay, onClose, rewards,
               <p className="text-sm text-text-2">
                 {guests(v.guest_count)} · {ords(vo.length)} · <span className="font-mono">{formatAge(now - new Date(v.opened_at).getTime(), lang)}</span>
               </p>
-              <p className="mt-2 text-[26px] leading-[1.2] font-medium font-mono">{money}</p>
+              <p className="mt-2 text-title-2 leading-[1.2] font-medium font-mono">{money}</p>
               {kitchen && <p className="text-sm text-status-cooking">{t("reasonKitchen")}</p>}
               {!kitchen && unpaid && <p className="text-sm text-text-2">{t("reasonUnpaid")}</p>}
               {unpaid && vr.length > 0 && (

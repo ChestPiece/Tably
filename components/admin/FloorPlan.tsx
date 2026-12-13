@@ -44,6 +44,7 @@ export function FloorPlan({ tables, visits }: { tables: TableRow[]; visits: Visi
             const v = byTable.get(tb.number);
             const bill = !!v?.bill_requested_at && !v.paid_at;
             const fill = !v ? "none" : bill ? "var(--ochre)" : "var(--primary)";
+            // Text on orange is always ink, in both themes, so the bill colour stays literal.
             const ink = !v ? "var(--foreground)" : bill ? "#151515" : "var(--primary-foreground)";
             const state = !v ? t("freeTable") : bill ? t("billAsked") : t("seated");
             return (

@@ -105,7 +105,7 @@ export function FeedbackPage({ sb, rid, venue, menu, selected, onSelect }: Props
         <section aria-label={t("navFeedback")} className={cn(PANEL, "min-w-0")}>
           <ToggleGroup type="single" variant="segmented" value={filter} onValueChange={(v) => v && setFilter(v as Filter)} aria-label={t("navFeedback")} className="mb-4 max-w-full overflow-x-auto scroll-cue">
             {FILTERS.map(([id, label]) => (
-              <ToggleGroupItem key={id} value={id} className="h-9 px-4 whitespace-nowrap max-sm:px-3">
+              <ToggleGroupItem key={id} value={id} className="max-sm:px-3">
                 {t(label)}
                 <span className="text-text-2 tabular-nums">{count(id)}</span>
               </ToggleGroupItem>
