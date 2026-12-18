@@ -2,6 +2,13 @@
 
 Running log of field feedback, decisions and work, so context carries across sessions. Newest first.
 
+## 2026-12-18 — Landing update, review fixes, responsive pass
+- **Review fixes** (guest): an unsent order sends itself only in its own visit and within 30 min (`autoSendOk`, `lib/memory.ts`); an expired token on weak WiFi keeps the saved screen; only the newest visit reload paints.
+- **Other fixes**: first-join failure now resyncs; owner Home/Orders reload after Live board; pay/close/call buttons stay busy until the server answers; dark themes have their own status colours; logo/cover Remove saves at once; QR cards mention WiFi only when set; failed reads show retry (admin, staff, QR, login, invite link) instead of empty screens or a dead link.
+- **Landing**: dropped the false shared order (each phone sends its own, the table shares one bill); added links/WiFi, usual reorder, return guests, staff controls, menu import, six themes, POS and WiFi questions.
+- **Checked**: live walk on Elclassico table 2 (guest order, serve, cash, closed); owner, staff, guest screens at 320 to 1920, no overflow or console errors.
+- Open: the guest reaches WiFi only after a first order (table view needs one). Table 1 on Elclassico still has an old open visit.
+
 ## 2026-12-18 — Slow network: crash, resume, live updates
 Owner demo problems: guest got "Something went wrong" after ordering; refresh showed "Setting your table…"; guest, staff and owner screens needed a manual refresh to see status. Plan: `~/.claude/plans/load-up-the-superpower-lively-puddle-of-946ddcf0-59cd-4a08-a0a1-e82efaf5f695.md`.
 - **Crash cause**: a realtime UPDATE for an order whose INSERT fetch was still in flight appended a row with no `order_lines`; `TableView` threw. Guest UPDATE handler now fetches the whole order instead, and a fetch for a row already on screen adds only its lines (out-of-order fetches can't roll status back). `TableView` also falls back to `[]`.

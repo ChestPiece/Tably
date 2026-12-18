@@ -9,20 +9,43 @@ const ORDER = [
   { name: "Mint lemonade", qty: 1, price: "16.00", by: "Lina" },
 ];
 
-/** The table's order as one guest sees it: their own line is tinted. */
-function SharedOrder({ you }: { you: string }) {
-  return ORDER.map((d) => {
+/** Dish rows of the table's order. `you` tints that guest's own line; `only` keeps one guest's dishes. */
+function OrderRows({ you, only }: { you?: string; only?: string }) {
+  return ORDER.filter((d) => !only || d.by === only).map((d) => {
     const own = d.by === you;
     return (
       <Dish
         key={d.name}
         name={d.name}
         style={{ padding: "2.82cqi 2.05cqi", borderRadius: "3.59cqi", background: own ? "#FDEDE7" : undefined }}
-        sub={<span style={{ fontSize: "3.33cqi", color: own ? "#C23A17" : "#6A6A64", fontWeight: own ? 600 : undefined }}>Added by {own ? "you" : d.by}</span>}
+        sub={only ? undefined : <span style={{ fontSize: "3.33cqi", color: own ? "#C23A17" : "#6A6A64", fontWeight: own ? 600 : undefined }}>{own ? "You" : d.by}</span>}
         end={<span style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", lineHeight: 1.25, fontFamily: "var(--font-mono)" }}><span style={{ fontSize: "3.33cqi", color: "#6A6A64" }}>×{d.qty}</span><span style={{ fontSize: "3.59cqi" }}>{d.price}</span></span>}
       />
     );
   });
+}
+
+const BACK = <svg viewBox="0 0 10 16" style={{ width: "2.56cqi", height: "auto", flex: "none" }} aria-hidden="true"><path d="M8 2L2 8l6 6" fill="none" stroke="#151515" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+
+function ScreenHead({ title, sub }: { title: string; sub: string }) {
+  return <div style={{ display: "flex", alignItems: "center", gap: "3.08cqi", padding: "1.54cqi 5.13cqi 3.59cqi" }}>{BACK}<span style={{ flex: "1", display: "flex", flexDirection: "column", lineHeight: 1.2 }}><span style={{ fontSize: "5.13cqi", fontWeight: 800, letterSpacing: "-0.02em" }}>{title}</span><span style={{ fontSize: "3.33cqi", color: "#6A6A64" }}>{sub}</span></span></div>;
+}
+
+function Sum({ label, value }: { label: string; value: string }) {
+  return <div style={{ margin: "2.05cqi 5.13cqi 0", paddingTop: "3.59cqi", borderTop: "0.26cqi solid #ECEBE6", display: "flex", justifyContent: "space-between", fontSize: "3.85cqi" }}><span style={{ color: "#45453F" }}>{label}</span><span style={{ fontFamily: "var(--font-mono)", fontWeight: 600 }}>{value}</span></div>;
+}
+
+/** One guest's cart, sent from their own phone. */
+function OwnCart({ who }: { who: string }) {
+  const d = ORDER.find((x) => x.by === who)!;
+  return (
+    <>
+      <ScreenHead title="Your order" sub="ChestBest, Table 7" />
+      <div style={{ display: "flex", flexDirection: "column", padding: "0 3.08cqi" }}><OrderRows only={who} /></div>
+      <Sum label="Subtotal" value={`AED ${d.price}`} />
+      <div style={{ position: "absolute", left: "4.10cqi", right: "4.10cqi", bottom: "7.69cqi" }}><span style={{ display: "flex", alignItems: "center", justifyContent: "center", background: "#151515", color: "#FDFDFC", borderRadius: "3.08cqi", padding: "4.10cqi 4.62cqi", fontSize: "4.10cqi", fontWeight: 700, whiteSpace: "nowrap" }}>Send to kitchen</span></div>
+    </>
+  );
 }
 
 /** Text that changes as T7 moves: New, Cooking, Ready. LandingMotion swaps it; without it the first one stays. */
@@ -47,7 +70,7 @@ export function Journey() {
           <div style={{ flex: "0 1 380px", minWidth: "0", display: "flex", flexDirection: "column", gap: "16px" }}>
             <span style={{ fontFamily: "var(--font-mono)", fontSize: "14px", fontWeight: 600, color: "#151515" }}>8:02 PM, scan</span>
             <h3 style={{ margin: "0", fontSize: "clamp(28px, 2.6cqi, 40px)", fontWeight: 800, lineHeight: 1.05, letterSpacing: "-0.035em" }}>The phone camera opens your menu</h3>
-            <p style={{ margin: "0", fontSize: "17px", color: "#45453F", maxWidth: "40ch" }}>Every table has its own code, so the order already knows where it is going. Nothing to download, no sign-up.</p>
+            <p style={{ margin: "0", fontSize: "17px", color: "#45453F", maxWidth: "40ch" }}>Every table has its own code, so the order already knows where it is going. Nothing to download, no sign-up. The same screen links to your Instagram, website and Google reviews, and your table cards can carry a WiFi code.</p>
             <p className="for-you"><strong>For you:</strong> every order arrives with its table number on it. Nobody writes it down or gets it wrong.</p>
           </div>
           <div className="scan-scene">
@@ -62,45 +85,33 @@ export function Journey() {
           <span style={{ position: "absolute", left: "calc(-1 * clamp(32px, 7cqi, 104px) + clamp(7px, 1.4cqi, 20px) - 8.5px)", top: "4px", width: "20px", height: "20px", borderRadius: "99px", background: "#F4F4F2", border: "3px solid #F2542D", boxSizing: "border-box" }} aria-hidden="true" />
           <div style={{ display: "flex", flexDirection: "column", gap: "16px", maxWidth: "640px" }}>
             <span style={{ fontFamily: "var(--font-mono)", fontSize: "14px", fontWeight: 600, color: "#151515" }}>8:03 PM, order</span>
-            <h3 style={{ margin: "0", fontSize: "clamp(28px, 2.6cqi, 40px)", fontWeight: 800, lineHeight: 1.05, letterSpacing: "-0.035em" }}>Three phones, one order</h3>
-            <p style={{ margin: "0", fontSize: "17px", color: "#45453F", maxWidth: "48ch" }}>Everyone at the table adds what they want from their own phone. One person sends it, and the whole table sees the same order.</p>
-            <p className="for-you"><strong>For you:</strong> one ticket per table instead of three separate orders to match up.</p>
+            <h3 style={{ margin: "0", fontSize: "clamp(28px, 2.6cqi, 40px)", fontWeight: 800, lineHeight: 1.05, letterSpacing: "-0.035em" }}>Three phones, one table</h3>
+            <p style={{ margin: "0", fontSize: "17px", color: "#45453F", maxWidth: "48ch" }}>Everyone orders from their own phone, when they are ready. Each order reaches the kitchen with the table number, and the table gets one bill. A returning guest can reorder their usual in one tap.</p>
+            <p className="for-you"><strong>For you:</strong> every order is already on the right table, and the bill adds itself up.</p>
           </div>
           <div className="phones">
             <div className="phone-side">
-              <PhoneMockup label="Sara's phone showing the shared Table 7 order" width="100%" time="8:03">
-                <div style={{ display: "flex", alignItems: "center", gap: "3.08cqi", padding: "1.54cqi 5.13cqi 3.59cqi" }}><svg viewBox="0 0 10 16" style={{ width: "2.56cqi", height: "auto", flex: "none" }} aria-hidden="true"><path d="M8 2L2 8l6 6" fill="none" stroke="#151515" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg><span style={{ flex: "1", display: "flex", flexDirection: "column", lineHeight: 1.2 }}><span style={{ fontSize: "5.13cqi", fontWeight: 800, letterSpacing: "-0.02em" }}>Table 7 order</span><span style={{ fontSize: "3.33cqi", color: "#6A6A64" }}>ChestBest, 3 people ordering</span></span></div>
-                <div style={{ margin: "0 4.10cqi 2.05cqi", background: "#F0EFEB", borderRadius: "3.08cqi", padding: "2.56cqi 3.59cqi", fontSize: "3.33cqi", color: "#45453F" }}>Lina will send the order to the kitchen.</div>
-                <div style={{ display: "flex", flexDirection: "column", padding: "0 3.08cqi" }}>
-                  <SharedOrder you="Sara" />
-                </div>
-                <div style={{ margin: "2.05cqi 5.13cqi 0", paddingTop: "3.59cqi", borderTop: "0.26cqi solid #ECEBE6", display: "flex", justifyContent: "space-between", fontSize: "3.85cqi" }}><span style={{ color: "#45453F" }}>Subtotal</span><span style={{ fontFamily: "var(--font-mono)", fontWeight: 600 }}>AED 102.00</span></div>
-                <div style={{ position: "absolute", left: "4.10cqi", right: "4.10cqi", bottom: "7.69cqi" }}><span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "2.05cqi", background: "transparent", color: "#151515", border: "0.38cqi solid #151515", borderRadius: "3.08cqi", padding: "3.85cqi 4.62cqi", fontSize: "4.10cqi", fontWeight: 700, whiteSpace: "nowrap" }}><span>Add more dishes</span></span></div>
+              <PhoneMockup label="Sara sending her own order from her phone" width="100%" time="8:03">
+                <OwnCart who="Sara" />
               </PhoneMockup>
-              <span className="phone-caption" style={{ color: "#45453F", fontWeight: 500 }}>Sara&rsquo;s phone</span>
+              <span className="phone-caption" style={{ color: "#45453F", fontWeight: 500 }}>Sara orders</span>
             </div>
             <div className="phone-main">
-              <PhoneMockup label="Lina's phone showing the shared Table 7 order" width="100%" time="8:03">
-                <div style={{ display: "flex", alignItems: "center", gap: "3.08cqi", padding: "1.54cqi 5.13cqi 3.59cqi" }}><svg viewBox="0 0 10 16" style={{ width: "2.56cqi", height: "auto", flex: "none" }} aria-hidden="true"><path d="M8 2L2 8l6 6" fill="none" stroke="#151515" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg><span style={{ flex: "1", display: "flex", flexDirection: "column", lineHeight: 1.2 }}><span style={{ fontSize: "5.13cqi", fontWeight: 800, letterSpacing: "-0.02em" }}>Table 7 order</span><span style={{ fontSize: "3.33cqi", color: "#6A6A64" }}>ChestBest, 3 people ordering</span></span></div>
+              <PhoneMockup label="Lina's phone showing every order at Table 7 and the table total" width="100%" time="8:04">
+                <ScreenHead title="Table 7" sub="ChestBest, 3 orders" />
                 <div style={{ display: "flex", flexDirection: "column", padding: "0 3.08cqi" }}>
-                  <SharedOrder you="Lina" />
+                  <OrderRows you="Lina" />
                 </div>
-                <div style={{ margin: "2.05cqi 5.13cqi 0", paddingTop: "3.59cqi", borderTop: "0.26cqi solid #ECEBE6", display: "flex", justifyContent: "space-between", fontSize: "3.85cqi" }}><span style={{ color: "#45453F" }}>Subtotal</span><span style={{ fontFamily: "var(--font-mono)", fontWeight: 600 }}>AED 102.00</span></div>
-                <div style={{ position: "absolute", left: "4.10cqi", right: "4.10cqi", bottom: "7.69cqi" }}><span style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "2.05cqi", background: "#151515", color: "#FDFDFC", border: "0.38cqi solid #151515", borderRadius: "3.08cqi", padding: "4.10cqi 4.62cqi", fontSize: "4.10cqi", fontWeight: 700, whiteSpace: "nowrap" }}><span>Send to kitchen</span><span style={{ fontFamily: "var(--font-mono)", fontSize: "3.59cqi", fontWeight: 500 }}>4 items</span></span></div>
+                <Sum label="Table total" value="AED 102.00" />
+                <div style={{ position: "absolute", left: "4.10cqi", right: "4.10cqi", bottom: "7.69cqi" }}><span style={{ display: "flex", alignItems: "center", justifyContent: "center", color: "#151515", border: "0.38cqi solid #151515", borderRadius: "3.08cqi", padding: "3.85cqi 4.62cqi", fontSize: "4.10cqi", fontWeight: 700, whiteSpace: "nowrap" }}>Order more</span></div>
               </PhoneMockup>
-              <span className="phone-caption" style={{ color: "#45453F", fontWeight: 700 }}>Lina sends it</span>
+              <span className="phone-caption" style={{ color: "#45453F", fontWeight: 700 }}>One table, one bill</span>
             </div>
             <div className="phone-side">
-              <PhoneMockup label="Omar's phone showing the shared Table 7 order" width="100%" time="8:03">
-                <div style={{ display: "flex", alignItems: "center", gap: "3.08cqi", padding: "1.54cqi 5.13cqi 3.59cqi" }}><svg viewBox="0 0 10 16" style={{ width: "2.56cqi", height: "auto", flex: "none" }} aria-hidden="true"><path d="M8 2L2 8l6 6" fill="none" stroke="#151515" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg><span style={{ flex: "1", display: "flex", flexDirection: "column", lineHeight: 1.2 }}><span style={{ fontSize: "5.13cqi", fontWeight: 800, letterSpacing: "-0.02em" }}>Table 7 order</span><span style={{ fontSize: "3.33cqi", color: "#6A6A64" }}>ChestBest, 3 people ordering</span></span></div>
-                <div style={{ margin: "0 4.10cqi 2.05cqi", background: "#F0EFEB", borderRadius: "3.08cqi", padding: "2.56cqi 3.59cqi", fontSize: "3.33cqi", color: "#45453F" }}>Lina will send the order to the kitchen.</div>
-                <div style={{ display: "flex", flexDirection: "column", padding: "0 3.08cqi" }}>
-                  <SharedOrder you="Omar" />
-                </div>
-                <div style={{ margin: "2.05cqi 5.13cqi 0", paddingTop: "3.59cqi", borderTop: "0.26cqi solid #ECEBE6", display: "flex", justifyContent: "space-between", fontSize: "3.85cqi" }}><span style={{ color: "#45453F" }}>Subtotal</span><span style={{ fontFamily: "var(--font-mono)", fontWeight: 600 }}>AED 102.00</span></div>
-                <div style={{ position: "absolute", left: "4.10cqi", right: "4.10cqi", bottom: "7.69cqi" }}><span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "2.05cqi", background: "transparent", color: "#151515", border: "0.38cqi solid #151515", borderRadius: "3.08cqi", padding: "3.85cqi 4.62cqi", fontSize: "4.10cqi", fontWeight: 700, whiteSpace: "nowrap" }}><span>Add more dishes</span></span></div>
+              <PhoneMockup label="Omar sending his own order from his phone" width="100%" time="8:03">
+                <OwnCart who="Omar" />
               </PhoneMockup>
-              <span className="phone-caption" style={{ color: "#45453F", fontWeight: 500 }}>Omar&rsquo;s phone</span>
+              <span className="phone-caption" style={{ color: "#45453F", fontWeight: 500 }}>Omar orders</span>
             </div>
           </div>
         </div>

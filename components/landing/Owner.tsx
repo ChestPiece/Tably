@@ -18,6 +18,12 @@ const DISHES = [
   { name: "Mixed grill", margin: "4.80", color: "#C23A17" },
 ];
 
+const MORE = [
+  { title: "Guests who come back", body: "Guests rate their visit. A low rating reaches your staff while the table is still there. Guests who leave a number can get an offer from you on WhatsApp." },
+  { title: "Your staff stay in control", body: "Ask staff to approve a new phone before it orders. Remove or return a dish, and see what waste cost you." },
+  { title: "Your menu, typed for you", body: "Take a photo of your printed menu or upload the PDF. Check the dishes and prices, then save." },
+];
+
 // For the owner: bento. Copy and layout follow docs/brand/reference-landing-page.html.
 export function Owner() {
   return (
@@ -62,6 +68,14 @@ export function Owner() {
               <div style={{ marginTop: "auto", display: "flex", alignItems: "baseline", gap: "14px", fontFamily: "var(--font-mono)" }}><span style={{ fontSize: "22px", textDecoration: "line-through", color: "#6A6A64" }}>28.00</span><span style={{ fontSize: "40px", fontWeight: 600, color: "#C23A17", letterSpacing: "-0.02em" }}>30.00</span></div>
             </div>
           </div>
+        </div>
+        <div className="owner-more">
+          {MORE.map((m) => (
+            <div key={m.title}>
+              <h3 style={{ margin: "0", fontSize: "22px", fontWeight: 800, letterSpacing: "-0.03em", lineHeight: 1.15 }}>{m.title}</h3>
+              <p style={{ margin: "0", fontSize: "15px", color: "#45453F", maxWidth: "38ch" }}>{m.body}</p>
+            </div>
+          ))}
         </div>
       </div>
     </section>

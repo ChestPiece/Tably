@@ -65,9 +65,9 @@ export function HeroCart() {
             sub={<><span style={{ fontSize: "3.21cqi", color: "#6A6A64", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{d.desc}</span><span style={{ fontFamily: "var(--font-mono)", fontSize: "3.46cqi" }}>{aed(d.price)}</span></>}
             end={qty[i] ? (
               <span key={tap === i ? `t${qty[i]}` : "s"} className={tap === i ? "cart-tap" : undefined} style={{ ...btn, display: "flex", alignItems: "center", fontSize: "3.85cqi" }}>
-                <button type="button" aria-label={`One less ${d.name}`} onClick={() => change(i, -1)} style={{ all: "unset", cursor: "pointer", padding: "1.28cqi 2.05cqi" }}>−</button>
+                <button type="button" aria-label={`One less ${d.name}`} onClick={() => change(i, -1)} style={{ all: "unset", position: "relative", cursor: "pointer", padding: "1.28cqi 2.05cqi" }}>−</button>
                 <span aria-live="polite" style={{ fontFamily: "var(--font-mono)" }}>{qty[i]}</span>
-                <button type="button" aria-label={`One more ${d.name}`} onClick={() => change(i, 1)} style={{ all: "unset", cursor: "pointer", padding: "1.28cqi 2.05cqi" }}>+</button>
+                <button type="button" aria-label={`One more ${d.name}`} onClick={() => change(i, 1)} style={{ all: "unset", position: "relative", cursor: "pointer", padding: "1.28cqi 2.05cqi" }}>+</button>
               </span>
             ) : (
               <button type="button" className={tap === i ? "cart-tap" : undefined} aria-label={`Add ${d.name}`} onClick={() => change(i, 1)} style={{ ...btn, padding: "1.54cqi 3.59cqi", fontSize: "3.59cqi" }}>Add</button>

@@ -8,6 +8,7 @@ export function PhoneMockup({
   time = "8:03",
   bar,
   head,
+  dark,
   children,
 }: {
   label: string;
@@ -18,6 +19,8 @@ export function PhoneMockup({
   /** Colour block behind the status bar (a venue's own colour), with `head` inside it. */
   bar?: { bg: string; fg: string };
   head?: React.ReactNode;
+  /** A dark guest theme (Night grill). Needs `bar`, which colours the status icons. */
+  dark?: boolean;
   children: React.ReactNode;
 }) {
   const status = (
@@ -34,7 +37,7 @@ export function PhoneMockup({
   return (
     <div role={interactive ? "group" : "img"} aria-label={label} style={{ containerType: "inline-size", width, flex: "none" }}>
       <div style={{ width: "100%", aspectRatio: "71.6 / 147.6", boxSizing: "border-box", padding: "2.82cqi", borderRadius: "16.41cqi", background: "linear-gradient(145deg, #3A3A3C, #1C1C1E 30%, #1C1C1E 70%, #2C2C2E)", boxShadow: "inset 0 0 0 0.51cqi #4A4A4C, 0 7.69cqi 15.38cqi -6.15cqi rgba(30, 28, 24, 0.45)" }}>
-        <div style={{ position: "relative", width: "100%", height: "100%", borderRadius: "13.85cqi", overflow: "hidden", background: "#FDFDFC", display: "flex", flexDirection: "column", color: "#151515" }}>
+        <div style={{ position: "relative", width: "100%", height: "100%", borderRadius: "13.85cqi", overflow: "hidden", background: dark ? "#141210" : "#FDFDFC", display: "flex", flexDirection: "column", color: dark ? "#F3EEE7" : "#151515" }}>
           {bar ? (
             <div style={{ background: bar.bg, color: bar.fg, flex: "none" }}>
               {status}
@@ -44,7 +47,7 @@ export function PhoneMockup({
             status
           )}
           {children}
-          <span style={{ position: "absolute", left: "50%", bottom: "2.05cqi", transform: "translateX(-50%)", width: "34.36cqi", height: "1.28cqi", borderRadius: "99px", background: "#151515" }} aria-hidden="true" />
+          <span style={{ position: "absolute", left: "50%", bottom: "2.05cqi", transform: "translateX(-50%)", width: "34.36cqi", height: "1.28cqi", borderRadius: "99px", background: dark ? "#F3EEE7" : "#151515" }} aria-hidden="true" />
         </div>
       </div>
     </div>

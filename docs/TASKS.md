@@ -86,7 +86,7 @@ Skills: `web-design-engineer` (lead), `no-ai-design-slop` (gate), `localization-
 - [ ] Apply `supabase/migrations/20261213000001_call_again.sql`, then run `supabase/tests/requests_flow.sql`
 
 - [x] Unslop pass 2026-12-13: status bar instead of donut, panels fit their content, lighter app titles, one icon stroke, one date format, honest margin when costs are missing
-- [ ] **Landing promise not true yet:** "Three phones, one order" (`Journey.tsx`) and the FAQ say the table builds one shared order that one person sends. In the app each phone has its own cart and sends its own order; only the bill is shared. Build the shared cart or change the copy before real customers arrive
+- [x] Landing matches the app: no shared order claim, shipped features listed (2026-12-18)
 
 ## 6. Cleanup
 - [x] Delete `_legacy/` (2026-11-17)

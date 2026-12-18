@@ -1,7 +1,9 @@
 const FAQS = [
   { q: "Do guests need to download an app?", a: "No. The phone camera reads the code on the table and opens your menu in the browser." },
   { q: "What do I need in the kitchen?", a: "Any tablet, laptop or computer with a browser. Orders show up on the kitchen board as soon as a guest sends them." },
-  { q: "Can several people at one table order together?", a: "Yes. Everyone adds dishes from their own phone to the same table order, and one person sends it." },
+  { q: "Can several people at one table order together?", a: "Yes. Each guest orders from their own phone. Every order is marked with the table, and the table shares one bill." },
+  { q: "I already use a POS. Do I have to switch?", a: "No. You can turn ordering off and use Tably for your menu, your links and the WiFi code on each table card, while your POS keeps taking orders." },
+  { q: "How do guests get on the WiFi?", a: "Add your network in Settings. Each table card then carries a WiFi code the phone camera reads, and guests who have ordered can copy the password." },
   { q: "Will my restaurant\u2019s name and colours show?", a: "Yes. Guests see your name, your colour, your dishes and your prices." },
   { q: "How do I change a price or hide a dish?", a: "Edit it in your menu. Every table sees the change straight away, with nothing to reprint." },
   { q: "What does it cost?", a: "Tably is free during the beta, and no card is needed to sign up." },

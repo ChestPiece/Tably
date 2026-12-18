@@ -22,6 +22,7 @@ html:has(.tl) { scroll-padding-top: 72px; }
   }
 }
 @keyframes nav-lift { from { max-width: 1240px; box-shadow: none; background: rgb(244 244 242 / 0); border-color: transparent; } }
+.tl .nav-login, .tl .nav a[aria-label="Tably home"] { display: inline-flex; align-items: center; min-height: 44px; }
 .tl .nav-wide { display: flex; gap: 32px; font-size: 15px; white-space: nowrap; }
 .tl .nav-toggle, .tl .nav-close { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; color: #151515; cursor: pointer; }
 .tl .nav-toggle { display: none; margin-right: -10px; }
@@ -60,6 +61,9 @@ html:has(.tl) { scroll-padding-top: 72px; }
 
 /* Owner: the floor map leads, two cards follow. Scoped to .floor: .t1 to .t7 are also tickets on the kitchen board. */
 .tl .owner-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px; }
+/* The rest of what an owner gets: one panel, three columns, ruled. */
+.tl .owner-more { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; padding: clamp(20px, 5cqi, 32px); border-radius: 28px; background: #FDFDFC; margin-top: -32px; }
+.tl .owner-more > div { display: flex; flex-direction: column; gap: 8px; }
 .tl .floor { flex: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(100px, 1fr); gap: 10px; }
 .tl .table { min-width: 0; box-sizing: border-box; padding: 12px; display: flex; flex-direction: column; justify-content: space-between; border: 1.5px solid; border-radius: 16px; }
 .tl .table-name { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; line-height: 1; }
@@ -102,7 +106,11 @@ html:has(.tl) { scroll-padding-top: 72px; }
 }
 @container (max-width: 859px) {
   .tl .owner-grid { grid-template-columns: minmax(0, 1fr); }
-  .tl .nav-wide, .tl .nav-login { display: none; }
+  .tl .owner-more { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .tl .owner-more > div { padding: 20px 0; border-top: 1px solid #ECEBE6; }
+  .tl .owner-more > div:first-child { border-top: 0; padding-top: 0; }
+  .tl .owner-more > div:last-child { padding-bottom: 0; }
+  .tl .nav-wide, .tl .nav .nav-login { display: none; }
   .tl .nav-toggle { display: grid; }
 }
 @container (max-width: 680px) {
@@ -184,4 +192,7 @@ html:has(.tl) { scroll-padding-top: 72px; }
   .tl .cart-tap { animation: cart-tap 0.45s var(--ease-out, ease-out); }
 }
 @keyframes cart-tap { 40% { scale: 0.9; box-shadow: 0 0 0 1.5cqi rgb(242 84 45 / 0.25); } }
+/* The demo phone is small: its buttons take taps beyond their drawn size. */
+.tl .hero-phone button:not([style*="width"])::after { content: ""; position: absolute; inset: -12px -8px; }
+.tl .hero-phone button { position: relative; }
 .tl .hero-phone button:focus-visible { outline: 2px solid #F2542D; outline-offset: 2px; }
