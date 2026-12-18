@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getStaff, serverClient } from "@/lib/supabase/server";
 import { StaffBoard } from "@/components/staff/StaffBoard";
 import type { Restaurant } from "@/lib/types";
+import { VenueTheme } from "@/components/ops/VenueTheme";
 import { VenueProvider } from "@/lib/venue";
 
 export const dynamic = "force-dynamic";
@@ -20,6 +21,7 @@ export default async function StaffPage() {
   const sidebarOpen = (await cookies()).get("sidebar_state")?.value !== "false";
   return (
     <VenueProvider restaurant={restaurant as Restaurant}>
+      <VenueTheme theme={(restaurant as Restaurant).theme} accent={(restaurant as Restaurant).accent} />
       <StaffBoard restaurant={restaurant as Restaurant} role={staff.role} clockedIn={!!open} sidebarOpen={sidebarOpen} me={me} />
     </VenueProvider>
   );

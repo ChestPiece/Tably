@@ -55,7 +55,7 @@ export default async function QrSheet() {
             <span className="text-[5mm] leading-none font-bold">Table</span>
             <span className="mt-[1mm] font-mono text-[20mm] leading-none font-semibold">{c.number}</span>
             <span className={`mt-[5mm] mb-[4mm] block ${wifiSvg ? "size-[46mm]" : "size-[56mm]"} p-[1.5mm] [&_svg]:block [&_svg]:size-full`} role="img" aria-label={`QR · Table ${c.number}`} dangerouslySetInnerHTML={{ __html: c.svg }} />
-            <span className="text-[4mm] leading-[1.35]">Scan to see the menu and order</span>
+            <span className="text-[4mm] leading-[1.35]">Scan for menu, WiFi and ordering</span>
             {r?.pin_required && c.pin && (
               <span className="mt-[2mm] text-[3mm] tabular-nums">
                 Table code <span className="font-mono">{c.pin}</span>

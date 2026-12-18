@@ -17,7 +17,7 @@ import { isCurrency, timeZones } from "@/lib/venue";
 import { AccountActions } from "./AccountActions";
 import type { AdminProps } from "./AdminApp";
 import { LogoField, logoProblem, uploadLogo } from "./LogoField";
-import { BrandPreview, CoverField, ColorField, HANDLE, HEX, cleanHandle, logoColors } from "./BrandFields";
+import { BrandPreview, CoverField, ColorField, ThemeField, HANDLE, HEX, cleanHandle, logoColors } from "./BrandFields";
 import { PANEL } from "./OwnerHome";
 import { WifiForm } from "./WifiForm";
 import type { Member } from "./TeamAdmin";
@@ -112,6 +112,13 @@ const SECTIONS: [Section, Key][] = [
   ["account", "accountTitle"],
 ];
 
+const LINKS = [
+  ["website_url", "websiteLabel", "https://…"],
+  ["facebook_url", "facebookLabel", "https://facebook.com/…"],
+  ["tiktok_url", "tiktokLabel", "https://tiktok.com/@…"],
+  ["maps_url", "mapsLabel", "https://maps.app.goo.gl/…"],
+] as const;
+
 export function SettingsForm({ sb, restaurant, mutate, run, email, team }: AdminProps & { restaurant: Restaurant; email: string; team: Member[] }) {
   const { lang, t } = useLang();
   const [logoBusy, setLogoBusy] = useState(false);
@@ -120,7 +127,7 @@ export function SettingsForm({ sb, restaurant, mutate, run, email, team }: Admin
   const [sec, setSec] = useState<Section>("restaurant");
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
-  const [errs, setErrs] = useState<{ name?: string; currency?: string; accent?: string; instagram?: string; review?: string }>({});
+  const [errs, setErrs] = useState<{ name?: string; currency?: string; accent?: string; instagram?: string; review?: string; links?: string }>({});
   const [swatches, setSwatches] = useState<string[]>([]);
   const [coverBusy, setCoverBusy] = useState(false);
   const [coverErr, setCoverErr] = useState("");
@@ -172,6 +179,8 @@ export function SettingsForm({ sb, restaurant, mutate, run, email, team }: Admin
     setLogoBusy(false);
     if (r.error) return setLogoErr(r.error);
     set("logo_url", r.url!);
+    // Saved at once: an upload that waits for Save looked like "the logo won't change".
+    await mutate(() => sb.from("restaurants").update({ logo_url: r.url! }).eq("id", d.id));
   }
 
   async function pickCover(file: File) {
@@ -183,6 +192,7 @@ export function SettingsForm({ sb, restaurant, mutate, run, email, team }: Admin
     setCoverBusy(false);
     if (r.error) return setCoverErr(r.error);
     set("cover_url", r.url!);
+    await mutate(() => sb.from("restaurants").update({ cover_url: r.url! }).eq("id", d.id));
   }
 
   async function submit() {
@@ -192,9 +202,10 @@ export function SettingsForm({ sb, restaurant, mutate, run, email, team }: Admin
       accent: HEX.test(d.accent) ? undefined : t("badHex"),
       instagram: HANDLE.test(d.instagram) ? undefined : t("badHandle"),
       review: !d.google_review_url?.trim() || /^https:\/\/\S+$/.test(d.google_review_url.trim()) ? undefined : t("badReviewUrl"),
+      links: LINKS.every(([k]) => !d[k]?.trim() || /^https:\/\/\S+$/.test(d[k]!.trim())) ? undefined : t("badReviewUrl"),
     };
     setErrs(e);
-    if (e.name || e.currency || e.accent || e.instagram || e.review) {
+    if (e.name || e.currency || e.accent || e.instagram || e.review || e.links) {
       setSec(e.name || e.currency ? "restaurant" : "branding");
       return void setTimeout(() => document.querySelector<HTMLElement>("#settings-form [aria-invalid=true]")?.focus());
     }
@@ -214,10 +225,12 @@ export function SettingsForm({ sb, restaurant, mutate, run, email, team }: Admin
           pin_required: d.pin_required,
           confirm_orders: d.confirm_orders,
           accent: d.accent.toUpperCase(),
+          theme: d.theme,
           cover_url: d.cover_url,
           welcome_note: d.welcome_note.trim(),
           instagram: d.instagram,
           google_review_url: d.google_review_url?.trim() || null,
+          ...Object.fromEntries(LINKS.map(([k]) => [k, d[k]?.trim() || null])),
         })
         .eq("id", d.id),
     );
@@ -307,6 +320,7 @@ export function SettingsForm({ sb, restaurant, mutate, run, email, team }: Admin
         </div>
         <div hidden={show("branding")} className={TWO}>
           <Panel id="st-look" title={t("brandLook")} className="grid gap-6">
+            <ThemeField value={d.theme} accent={d.accent} onChange={(v) => set("theme", v)} />
             <LogoField name={d.name} src={d.logo_url} busy={logoBusy} error={logoErr} onPick={pickLogo} onRemove={() => set("logo_url", null)} />
             <ColorField value={d.accent} swatches={swatches} error={errs.accent} onChange={(v) => set("accent", v)} />
             <CoverField src={d.cover_url} busy={coverBusy} error={coverErr} onPick={pickCover} onRemove={() => set("cover_url", null)} />
@@ -358,6 +372,29 @@ export function SettingsForm({ sb, restaurant, mutate, run, email, team }: Admin
               />
               <p id="st-review-h" className={errs.review ? "text-sm text-destructive" : "text-sm text-muted-foreground"}>{errs.review ?? t("googleReviewHint")}</p>
             </div>
+            <fieldset className="flex flex-col gap-3">
+              <legend className="mb-1 text-sm font-medium">{t("linksTitle")}</legend>
+              {LINKS.map(([k, label, ph]) => (
+                <div key={k} className="flex flex-col gap-1.5">
+                  <label htmlFor={`st-${k}`} className="text-sm text-text-2">{t(label)}</label>
+                  <Input
+                    id={`st-${k}`}
+                    size="sm"
+                    type="url"
+                    dir="ltr"
+                    spellCheck={false}
+                    autoCapitalize="none"
+                    maxLength={500}
+                    placeholder={ph}
+                    value={d[k] ?? ""}
+                    aria-invalid={!!errs.links && !!d[k]?.trim() && !/^https:\/\/\S+$/.test(d[k]!.trim())}
+                    aria-describedby="st-links-h"
+                    onChange={(e) => set(k, e.target.value)}
+                  />
+                </div>
+              ))}
+              <p id="st-links-h" className={errs.links ? "text-sm text-destructive" : "text-sm text-muted-foreground"}>{errs.links ?? t("linksHint")}</p>
+            </fieldset>
           </Panel>
         </div>
         <div className="mt-4">

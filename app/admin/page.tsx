@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getStaff, serverClient } from "@/lib/supabase/server";
 import { AdminApp } from "@/components/admin/AdminApp";
 import { VenueProvider } from "@/lib/venue";
+import { VenueTheme } from "@/components/ops/VenueTheme";
 import { dayRange } from "@/lib/stats";
 import { MENU_SELECT, ORDER_SELECT, type Category, type MenuItem, type Order, type Restaurant, type TableRow, type Visit } from "@/lib/types";
 
@@ -33,6 +34,7 @@ export default async function AdminPage() {
   ]);
   return (
     <VenueProvider restaurant={r.data as Restaurant}>
+      <VenueTheme theme={(r.data as Restaurant).theme} accent={(r.data as Restaurant).accent} />
     <AdminApp
       me={staff.userId}
       email={staff.email}

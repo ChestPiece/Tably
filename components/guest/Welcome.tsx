@@ -1,4 +1,5 @@
 "use client";
+import { VenueLinks } from "./VenueLinks";
 import { Star } from "lucide-react";
 import { cn } from "@/lib/utils";
 import Image from "next/image";
@@ -54,19 +55,21 @@ export function Welcome({
   const note = restaurant.welcome_note;
 
   return (
-    // One venue card in the owner's colour (a printed menu cover), then the form. Phone: form in the thumb zone; larger screens: centred.
-    <main className="mx-auto flex min-h-dvh w-full max-w-[440px] flex-col px-5 pt-3 short:pt-2 pb-[max(20px,env(safe-area-inset-bottom))] sm:justify-center short:grid short:max-w-[880px] short:grid-cols-2 short:items-start short:gap-x-6">
+    // One venue card in the owner's colour (a printed menu cover), then the form. Phone: form in the thumb zone; wider: two columns.
+    // Lays out by container width (not viewport), so the owner's phone preview gets the phone layout.
+    <div className="@container">
+    <main className="mx-auto flex min-h-dvh w-full max-w-[440px] flex-col px-5 pt-3 short:pt-2 pb-[max(20px,env(safe-area-inset-bottom))] @[40rem]:justify-center short:grid short:max-w-[880px] short:grid-cols-2 short:items-start short:gap-x-6 @[48rem]:grid @[48rem]:max-w-[920px] @[48rem]:grid-cols-2 @[48rem]:content-center @[48rem]:items-start @[48rem]:gap-x-12">
       {restaurant.cover_url && (
         // The owner's photo sits behind the card's top edge, like a menu cover over a table.
-        <div className="relative mt-3 aspect-[16/9] w-full overflow-hidden rounded-2xl compact:hidden">
+        <div className="relative mt-3 aspect-[16/9] w-full overflow-hidden rounded-2xl compact:hidden @[48rem]:col-start-1">
           <Image src={restaurant.cover_url} alt="" fill priority sizes="(min-width: 440px) 400px, 100vw" className="object-cover" />
         </div>
       )}
-      <section className={`${restaurant.cover_url ? "relative mx-3 -mt-12 compact:mx-0 compact:mt-3" : "mt-3"} rounded-2xl bg-brand px-6 pt-6 pb-5 compact:px-5 compact:pt-4 compact:pb-4 text-on-brand shadow-float`}>
+      <section className={`${restaurant.cover_url ? "relative mx-3 -mt-12 compact:mx-0 compact:mt-3" : "mt-3"} rounded-2xl bg-brand @[48rem]:col-start-1 px-6 pt-6 pb-5 compact:px-5 compact:pt-4 compact:pb-4 text-on-brand shadow-float`}>
         <div className="flex items-center gap-4">
-          <VenueMark name={venue} logo={restaurant.logo_url} className="h-[72px] w-[60px] [@media(max-height:600px)]:h-12 [@media(max-height:600px)]:w-10 rounded-lg bg-brand-field text-title-2 text-on-brand ring-1 ring-brand-rule" />
+          <VenueMark name={venue} logo={restaurant.logo_url} className="size-[72px] [@media(max-height:600px)]:size-12 rounded-xl bg-brand-field text-title-2 text-on-brand ring-1 ring-brand-rule" />
           <div className="min-w-0">
-            <h1 className="text-title-2 leading-[1.1] heading [overflow-wrap:anywhere] max-[360px]:text-title-3">{venue}</h1>
+            <h1 className="font-display text-title-2 leading-[1.1] heading [overflow-wrap:anywhere] max-[360px]:text-title-3">{venue}</h1>
             {tagline && <p className="mt-1 text-body opacity-85">{tagline}</p>}
           </div>
         </div>
@@ -82,7 +85,7 @@ export function Welcome({
 
       <form
         noValidate
-        className="grid gap-3 compact:gap-2 pt-8 compact:pt-3 max-sm:mt-auto sm:mt-2 short:mt-3 short:pt-0"
+        className="grid gap-3 compact:gap-2 pt-8 compact:pt-3 @max-[40rem]:mt-auto @[40rem]:mt-2 short:mt-3 short:pt-0 @[48rem]:col-start-2 @[48rem]:row-start-1 @[48rem]:row-span-4 @[48rem]:mt-3 @[48rem]:pt-0"
         onSubmit={(e) => {
           e.preventDefault();
           setPhoneTouched(true);
@@ -181,16 +184,23 @@ export function Welcome({
           </p>
         )}
 
-        <Button type="submit" disabled={busy} className="mt-1 w-full">
+        <Button
+          type="submit"
+          disabled={busy}
+          className="mt-1 h-13 w-full rounded-full text-[17px] tracking-[-0.01em] shadow-[inset_0_1px_0_rgb(255_255_255/0.22),inset_0_-1px_0_rgb(0_0_0/0.12),0_1px_2px_rgb(0_0_0/0.12),0_10px_24px_-12px_var(--brand)] hover:opacity-100 hover:brightness-[1.06] active:scale-[0.985]"
+        >
           {busy ? t("joining") : t("startOrdering")}
         </Button>
       </form>
 
-      <p className="mt-5 compact:mt-3 flex items-center justify-center gap-2 text-sm text-muted-foreground short:col-span-2">
+      <VenueLinks restaurant={restaurant} className="mt-5 short:col-span-2 @[48rem]:col-start-1 @[48rem]:mt-6" />
+
+      <p className="mt-5 compact:mt-3 flex items-center justify-center gap-2 text-sm text-muted-foreground short:col-span-2 @[48rem]:col-span-2">
         <BrandMark className="size-4" />
         {t("servedBy")}
       </p>
     </main>
+    </div>
   );
 }
 
@@ -216,7 +226,7 @@ export function ClosedVisit({
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-[440px] flex-col justify-center gap-3 px-6 py-[max(24px,env(safe-area-inset-bottom))]">
       <div className="mb-1 flex items-center gap-4">
-        <VenueMark name={venue} logo={restaurant.logo_url} className="h-[72px] w-[60px] rounded-lg bg-brand text-title-2 text-on-brand" />
+        <VenueMark name={venue} logo={restaurant.logo_url} className="size-[72px] rounded-xl bg-brand text-title-2 text-on-brand" />
         <div className="min-w-0">
           <p className="truncate text-sm text-text-2">{venue}</p>
           <h1 className="text-title-2 leading-[1.15] heading">{paidMethod ? t("paidBy").replace("{m}", t(paidMethod).toLowerCase()) : t("visitClosedTitle")}</h1>

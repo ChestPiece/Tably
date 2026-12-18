@@ -5,11 +5,11 @@ import { useLang } from "./i18n";
 import type { Restaurant } from "./types";
 
 // The restaurant's own money and clock. Every screen that shows prices or times sits under one of these.
-type Venue = { currency: string; tz: string };
+type Venue = { currency: string; tz: string; logo?: string | null };
 const VenueContext = createContext<Venue | null>(null);
 
-export function VenueProvider({ restaurant, children }: { restaurant: Pick<Restaurant, "currency" | "timezone">; children: ReactNode }) {
-  return <VenueContext value={{ currency: restaurant.currency, tz: restaurant.timezone }}>{children}</VenueContext>;
+export function VenueProvider({ restaurant, children }: { restaurant: Pick<Restaurant, "currency" | "timezone"> & { logo_url?: string | null }; children: ReactNode }) {
+  return <VenueContext value={{ currency: restaurant.currency, tz: restaurant.timezone, logo: restaurant.logo_url ?? null }}>{children}</VenueContext>;
 }
 
 export function useVenue() {

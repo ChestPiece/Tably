@@ -28,8 +28,9 @@ export function BrandLockup({ size = "md", className }: { size?: "sm" | "md"; cl
 export function VenueMark({ name, logo, className }: { name: string; logo?: string | null; className?: string }) {
   if (logo) {
     return (
-      <span className={cn("relative block size-16 shrink-0 overflow-hidden rounded-full bg-card ring-1 ring-border", className)}>
-        <Image src={logo} alt="" fill sizes="128px" className="object-cover" />
+      <span className={cn("relative block size-16 shrink-0 overflow-hidden rounded-full bg-white ring-1 ring-border", className, "bg-white")}>
+        {/* Contain, never crop: wide wordmarks must stay whole. */}
+        <Image src={logo} alt="" fill sizes="128px" className="object-contain p-[8%]" />
       </span>
     );
   }

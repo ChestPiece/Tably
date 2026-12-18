@@ -49,20 +49,22 @@ function fromLab([L, a, b]: Rgb): string {
   ]);
 }
 
-const darken = (hex: string, ok: (h: string) => boolean) => {
+// 0.01 steps toward black (or white with step > 0); the end of the scale passes every check here, so this ends.
+const darken = (hex: string, ok: (h: string) => boolean, step = -0.01) => {
   const [L0, a, b] = toLab(hex);
   let out = hex.toLowerCase();
-  // 0.01 steps toward black; black passes every check here, so this ends.
-  for (let L = L0; !ok(out); L -= 0.01) out = fromLab([Math.max(0, L), a, b]);
+  for (let L = L0; !ok(out) && L >= -0.01 && L <= 1.01; L += step) out = fromLab([Math.min(1, Math.max(0, L)), a, b]);
   return out;
 };
 
-export function brandTokens(hex: string): Record<`--${string}`, string> {
+/** `ground` = the page colour the brand sits on (a theme's background); words in the brand colour pass 4.5:1 on it. */
+export function brandTokens(hex: string, ground = GROUND): Record<`--${string}`, string> {
   if (!HEX.test(hex)) hex = DEFAULT_BRAND;
   // Rare mid tones fail with both white and ink: darken the fill just enough for white text.
   const brand = darken(hex, (h) => Math.max(contrast(WHITE, h), contrast(INK, h)) >= 4.5);
   const onBrand = contrast(WHITE, brand) >= 4.5 ? WHITE : INK;
-  const text = darken(brand, (h) => contrast(h, GROUND) >= 4.5);
+  const darkGround = luminance(ground) < 0.2;
+  const text = darken(brand, (h) => contrast(h, ground) >= 4.5, darkGround ? 0.01 : -0.01);
   const [L, a, b] = toLab(brand);
   const dir = onBrand === WHITE ? 1 : -1;
   return {

@@ -5,7 +5,7 @@ import { useId } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Welcome } from "@/components/guest/Welcome";
-import { brandTokens } from "@/lib/brand";
+import { THEMES, THEME_IDS, themeOf, themeTokens, type ThemeId } from "@/lib/themes";
 import { useLang } from "@/lib/i18n";
 import { dominantColors } from "@/lib/palette";
 import type { Restaurant } from "@/lib/types";
@@ -120,14 +120,52 @@ export function CoverField({ src, busy, error, onPick, onRemove }: { src: string
   );
 }
 
-// The real guest welcome screen with the unsaved draft, in a phone frame. `light` re-applies guest tokens in dark admin.
+// The real guest welcome screen with the unsaved draft, in a phone frame: every keystroke shows at once.
+// Welcome lays out by container width, so a 375px box gets the phone layout whatever the admin window size.
 export function BrandPreview({ restaurant }: { restaurant: Restaurant }) {
-  const tokens = brandTokens(restaurant.accent) as React.CSSProperties;
+  const tokens = themeTokens(restaurant.theme, restaurant.accent) as React.CSSProperties;
   return (
-    <div aria-hidden inert className="light pointer-events-none mx-auto h-[620px] w-[300px] overflow-hidden rounded-3xl bg-background text-foreground ring-1 ring-border">
-      <div className="h-[775px] w-[375px] origin-top-left scale-[0.8]" style={tokens}>
-        <Welcome restaurant={restaurant} tableNumber={1} pinRequired={false} ended={false} busy={false} error="" onJoin={() => {}} />
+    <div aria-hidden inert className="light pointer-events-none mx-auto h-[650px] w-[300px] overflow-hidden rounded-[36px] bg-neutral-900 p-2 shadow-float">
+      <div className="h-full w-full overflow-hidden rounded-[28px]" style={{ ...tokens, colorScheme: themeOf(restaurant.theme).dark ? "dark" : "light" }}>
+        <div className="h-[792px] w-[354px] origin-top-left scale-[0.8] bg-background text-foreground [&_main]:min-h-[792px]">
+          <Welcome restaurant={restaurant} tableNumber={1} pinRequired={false} ended={false} busy={false} error="" onJoin={() => {}} />
+        </div>
       </div>
     </div>
+  );
+}
+
+// Theme presets as small cards showing each look with the owner's own colour on it.
+export function ThemeField({ value, accent, onChange }: { value: string; accent: string; onChange: (v: ThemeId) => void }) {
+  const current = value in THEMES ? value : "classic";
+  return (
+    <fieldset className="grid gap-2">
+      <legend className="mb-1.5 text-sm font-medium">Theme</legend>
+      <div className="grid grid-cols-2 gap-2 @md:grid-cols-3">
+        {THEME_IDS.map((id) => {
+          const th = THEMES[id];
+          const v = themeTokens(id, accent);
+          const on = current === id;
+          return (
+            <label
+              key={id}
+              className={`group relative cursor-pointer rounded-xl p-1.5 ring-1 transition-[box-shadow,background-color] ${on ? "bg-muted ring-2 ring-foreground" : "ring-border hover:bg-muted"} has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring`}
+            >
+              <input type="radio" name="theme" value={id} checked={on} onChange={() => onChange(id)} className="sr-only" />
+              <span aria-hidden className="flex h-16 flex-col justify-between rounded-lg p-2 ring-1 ring-black/5" style={{ background: v["--background"] }}>
+                <span className="h-5 w-3/4 rounded-md" style={{ background: v["--brand"] }} />
+                <span className="flex items-center gap-1">
+                  <span className="h-2.5 flex-1 rounded-full" style={{ background: v["--card"], boxShadow: `inset 0 0 0 1px ${v["--border"]}` }} />
+                  <span className="h-2.5 w-6 rounded-full" style={{ background: v["--brand"] }} />
+                </span>
+              </span>
+              <span className="mt-1.5 block px-1 pb-0.5 text-sm font-medium" style={th.serif ? { fontFamily: "var(--nf-serif), Georgia, serif" } : undefined}>
+                {th.label}
+              </span>
+            </label>
+          );
+        })}
+      </div>
+    </fieldset>
   );
 }

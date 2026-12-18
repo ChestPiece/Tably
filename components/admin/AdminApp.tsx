@@ -6,7 +6,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import { BrandMark } from "@/components/brand";
+import { VenueMark } from "@/components/brand";
 import { Swap } from "@/components/app/motion";
 import { RailProvider, RailSlot } from "@/components/app/responsive-sheet";
 import { Button } from "@/components/ui/button";
@@ -200,7 +200,7 @@ export function AdminApp(props: {
         {/* Pages flow and scroll here; panels end with their content. Only the live board fills the height. */}
         <div className={cn("mx-auto flex min-h-full w-full max-w-[1320px] flex-col px-8 pt-8 pb-12 max-lg:pb-32 max-[900px]:px-4 max-[900px]:pt-5", page === "board" && "h-full")}>
           <div className="mb-5 flex items-center gap-2.5 lg:hidden">
-            <BrandMark className="size-6 text-primary" />
+            <VenueMark name={venue} logo={r.logo_url} className="size-7 rounded-lg text-sm" />
             <span className="truncate font-semibold">{venue}</span>
           </div>
           <Swap k={page} className={cn("flex min-h-0 flex-col", page === "board" && "flex-1")}>

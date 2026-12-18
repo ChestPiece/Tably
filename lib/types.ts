@@ -4,9 +4,9 @@ export type OrderStatus = "received" | "preparing" | "ready" | "served" | "cance
 
 export type Restaurant = {
   id: string; slug: string; name: string; name_ar: string; tagline: string; tagline_ar: string;
-  currency: string; timezone: string; second_lang: "ar" | null; accent: string; service_mode: "table" | "counter"; ordering_paused: boolean; pin_required: boolean; confirm_orders: boolean;
+  currency: string; timezone: string; second_lang: "ar" | null; accent: string; theme: string; service_mode: "table" | "counter"; ordering_paused: boolean; pin_required: boolean; confirm_orders: boolean;
   logo_url: string | null; cover_url: string | null; vibe: Vibe; welcome_note: string; welcome_note_ar: string; instagram: string;
-  google_review_url: string | null; closed_at: string | null;
+  google_review_url: string | null; website_url: string | null; facebook_url: string | null; tiktok_url: string | null; maps_url: string | null; closed_at: string | null;
 };
 export type Category = { id: string; restaurant_id: string; name: string; name_ar: string; position: number };
 export type ItemOption = { id: string; item_id: string; restaurant_id: string; name: string; name_ar: string; price_fils: number; position: number };

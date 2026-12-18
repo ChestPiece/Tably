@@ -2,7 +2,8 @@
 import Link from "next/link";
 import { ChevronsUpDown, PanelLeft } from "lucide-react";
 import type { OwnerAction } from "@/components/admin/AdminSidebar";
-import { BrandMark } from "@/components/brand";
+import { VenueMark } from "@/components/brand";
+import { useVenue } from "@/lib/venue";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -13,10 +14,11 @@ import { useLang } from "@/lib/i18n";
 export function SidebarBrand({ venue, role, status }: { venue: string; role: string; status?: "taking" | "paused" }) {
   const { t } = useLang();
   const { toggleSidebar } = useSidebar();
+  const { logo } = useVenue();
   return (
     <SidebarHeader className="px-3 pt-3 pb-4">
       <div className="flex h-10 items-center gap-3 ps-1 group-data-[collapsible=icon]:hidden">
-        <BrandMark className="size-7 shrink-0 text-primary" />
+        <VenueMark name={venue} logo={logo} className="size-8 rounded-lg text-sm" />
         <div className="min-w-0 flex-1 leading-tight">
           <b className="block truncate font-semibold">{venue}</b>
           {status ? (
@@ -36,7 +38,7 @@ export function SidebarBrand({ venue, role, status }: { venue: string; role: str
         aria-label={t("toggleSidebar")}
         className="group/brand mx-auto hidden size-10 place-items-center rounded-md text-primary outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring group-data-[collapsible=icon]:grid"
       >
-        <BrandMark className="size-7 group-hover/brand:hidden group-focus-visible/brand:hidden" />
+        <VenueMark name={venue} logo={logo} className="size-8 rounded-lg text-sm group-hover/brand:hidden group-focus-visible/brand:hidden" />
         <PanelLeft aria-hidden className="hidden size-4 text-muted-foreground group-hover/brand:block group-focus-visible/brand:block" />
       </button>
     </SidebarHeader>
