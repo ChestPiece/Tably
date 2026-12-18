@@ -19,11 +19,12 @@ export default async function QrSheet() {
   const staff = await getStaff();
   if (!staff || staff.role !== "owner") redirect("/login");
   const sb = await serverClient();
-  const [{ data: r }, { data: tables }, { data: wifi }] = await Promise.all([
+  const [{ data: r, error: re }, { data: tables, error: te }, { data: wifi }] = await Promise.all([
     sb.from("restaurants").select("name, pin_required, accent, logo_url").eq("id", staff.restaurantId).single(),
     sb.from("tables").select("number, qr_slug, pin").eq("restaurant_id", staff.restaurantId).order("number"),
     sb.from("restaurant_wifi").select("ssid, password, security").eq("restaurant_id", staff.restaurantId).maybeSingle(),
   ]);
+  if (re || te) throw new Error((re ?? te)!.message); // error.tsx offers a retry, never a blank sheet
   const h = await headers();
   const origin = siteUrl(`${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}`);
   const brand = brandTokens(r?.accent ?? "");
@@ -55,7 +56,7 @@ export default async function QrSheet() {
             <span className="text-[5mm] leading-none font-bold">Table</span>
             <span className="mt-[1mm] font-mono text-[20mm] leading-none font-semibold">{c.number}</span>
             <span className={`mt-[5mm] mb-[4mm] block ${wifiSvg ? "size-[46mm]" : "size-[56mm]"} p-[1.5mm] [&_svg]:block [&_svg]:size-full`} role="img" aria-label={`QR · Table ${c.number}`} dangerouslySetInnerHTML={{ __html: c.svg }} />
-            <span className="text-[4mm] leading-[1.35]">Scan for menu, WiFi and ordering</span>
+            <span className="text-[4mm] leading-[1.35]">{wifiSvg ? "Scan for menu, WiFi and ordering" : "Scan for menu and ordering"}</span>
             {r?.pin_required && c.pin && (
               <span className="mt-[2mm] text-[3mm] tabular-nums">
                 Table code <span className="font-mono">{c.pin}</span>

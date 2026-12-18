@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { toUsual, usualCart } from "./memory.ts";
+import { autoSendOk, toUsual, usualCart } from "./memory.ts";
 import type { MenuItem } from "./types.ts";
 
 const item = (id: string, over: Partial<MenuItem> = {}): MenuItem => ({
@@ -94,4 +94,12 @@ test("visit snapshot: round trip, 12 h expiry, junk and forgetMe drop it", async
   saveSnapshot("tbl", snap, 1000);
   saveSnapshot("tbl", null);
   assert.equal(box.has("tably-visit-tbl"), false);
+});
+
+test("an unsent order sends itself only in its own visit and while fresh", () => {
+  const p = { visit: "v1", at: 1_000 };
+  assert.equal(autoSendOk(p, "v1", 2_000), true);
+  assert.equal(autoSendOk(p, "v2", 2_000), false);
+  assert.equal(autoSendOk(p, "v1", 1_000 + 31 * 60_000), false);
+  assert.equal(autoSendOk({}, null, 2_000), false); // saved by the old app
 });

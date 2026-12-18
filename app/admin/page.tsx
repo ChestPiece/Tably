@@ -32,6 +32,9 @@ export default async function AdminPage() {
     sb.from("visits").select("*").eq("restaurant_id", rid).gte("paid_at", today.start).lt("paid_at", today.end),
     sb.from("orders").select("id").eq("restaurant_id", rid).limit(1),
   ]);
+  // A failed read must not look like an empty menu or no tables: error.tsx offers a retry.
+  const bad = [r, c, m, t, team, invites, orders, prev, open, paid, any].find((x) => x.error);
+  if (bad) throw new Error(bad.error!.message);
   return (
     <VenueProvider restaurant={r.data as Restaurant}>
       <VenueTheme theme={(r.data as Restaurant).theme} accent={(r.data as Restaurant).accent} />

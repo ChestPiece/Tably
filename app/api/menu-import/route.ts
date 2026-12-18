@@ -41,7 +41,7 @@ export async function POST(req: Request) {
     console.error("menu-import: gemini", res?.status, await res?.text().catch(() => ""));
     return NextResponse.json({ error: res?.status === 429 ? "RATE_LIMITED" : "READ_FAILED" }, { status: 502 });
   }
-  const body = await res.json();
+  const body = await res.json().catch(() => null);
   let rows: unknown = [];
   try {
     rows = JSON.parse(body?.candidates?.[0]?.content?.parts?.[0]?.text ?? "[]");

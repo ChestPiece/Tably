@@ -7,7 +7,8 @@ import { errorText, useLang } from "@/lib/i18n";
 import { themeOf, themeTokens } from "@/lib/themes";
 import { MENU_SELECT, ORDER_SELECT, type Category, type MenuItem, type Order, type Restaurant, type ServiceRequest, type Visit } from "@/lib/types";
 import { Welcome, ClosedVisit } from "./Welcome";
-import { loadSnapshot, loadUsual, savePhone, saveSnapshot, saveUsual, toUsual, usualCart } from "@/lib/memory";
+import { isAuthRetryableFetchError } from "@supabase/supabase-js";
+import { autoSendOk, loadSnapshot, loadUsual, savePhone, saveSnapshot, saveUsual, toUsual, usualCart } from "@/lib/memory";
 import Loading from "@/app/t/[slug]/loading";
 import { MenuView } from "./MenuView";
 import { TableView } from "./TableView";
@@ -27,7 +28,7 @@ export type Me = { guest_id: string; seq: number; display_name: string | null };
 type Phase = "boot" | "welcome" | "in" | "closed";
 type Closed = { paid_method: "cash" | "card" | null; last_visit: string | null; rating: number | null };
 const NOT_CLOSED: Closed = { paid_method: null, last_visit: null, rating: null };
-type Pending = { requestId: string; lines: CartLine[]; note: string };
+type Pending = { requestId: string; lines: CartLine[]; note: string; visit: string | null; at: number };
 
 const store = {
   get<T>(k: string, fallback: T): T {
@@ -109,20 +110,27 @@ export function GuestApp(props: {
     if (phase !== "boot") store.set(`cb-cart-${slug}`, cart);
   }, [cart, slug, phase]);
 
+  // Full reloads overlap (wake, rejoin, poll); only the newest one may paint.
+  const loadSeq = useRef(0);
   const loadVisit = useCallback(
     async (id: string) => {
+      const seq = ++loadSeq.current;
       const [v, o, r] = await Promise.all([
         sb.from("visits").select("*").eq("id", id).maybeSingle(),
         sb.from("orders").select(ORDER_SELECT).eq("visit_id", id).order("created_at").order("position", { referencedTable: "order_lines" }),
         // Open requests, plus ones just resolved so the guest sees "Done" for a moment.
         sb.from("service_requests").select("*").eq("visit_id", id).or(`resolved_at.is.null,resolved_at.gt.${new Date(Date.now() - 10000).toISOString()}`),
       ]);
+      if (seq !== loadSeq.current) return;
       if (v.error || o.error) {
         setOnline(false);
         return;
       }
       setOnline(true);
       if (!v.data) {
+        // Without a session every visit looks gone. A failed token refresh is a network problem, not a closed tab.
+        const { data: a, error: ae } = await sb.auth.getSession();
+        if (!a.session) return isAuthRetryableFetchError(ae) ? setOnline(false) : setPhase("welcome");
         // RLS hides closed visits from guests; guest_session says whether (and how) it was paid.
         visitId.current = null;
         setPhase("closed");
@@ -140,11 +148,18 @@ export function GuestApp(props: {
   const enter = useCallback(
     async (session: { visit_id: string; guest_id: string; seq: number; display_name: string | null }) => {
       visitId.current = session.visit_id;
+      // An unsent order belongs to the visit it was made in. Never carry it into a later one.
+      const unsent = store.get<Pending | null>(`cb-pending-${slug}`, null);
+      if (unsent && unsent.visit !== session.visit_id) {
+        store.set(`cb-pending-${slug}`, null);
+        setPending(null);
+        setQueued(false);
+      }
       setMe({ guest_id: session.guest_id, seq: session.seq, display_name: session.display_name });
       await loadVisit(session.visit_id);
       setPhase((p) => (p === "closed" ? p : "in"));
     },
-    [loadVisit],
+    [loadVisit, slug],
   );
 
   // Boot: reuse an existing anonymous session if this phone already joined.
@@ -162,8 +177,12 @@ export function GuestApp(props: {
       setPhase("in");
     }
     (async () => {
-      const { data } = await sb.auth.getSession();
-      if (!data.session) return setPhase("welcome");
+      const { data, error: se } = await sb.auth.getSession();
+      if (!data.session) {
+        // Expired token on a weak network: keep the saved screen, the live hook retries.
+        if (snap && isAuthRetryableFetchError(se)) return setOnline(false);
+        return setPhase("welcome");
+      }
       const { data: s, error: e } = await sb.rpc("guest_session", { p_slug: slug });
       if (e) {
         // Slow or no network with a saved screen: keep it; the live hook retries every 10 s.
@@ -327,7 +346,7 @@ export function GuestApp(props: {
     if (busy || !cart.length) return;
     setBusy(true);
     setError("");
-    const attempt: Pending = pending ?? { requestId: crypto.randomUUID(), lines: cart, note };
+    const attempt: Pending = pending ?? { requestId: crypto.randomUUID(), lines: cart, note, visit: visitId.current, at: Date.now() };
     setPending(attempt);
     store.set(`cb-pending-${slug}`, attempt);
     setQueued(false);
@@ -369,9 +388,15 @@ export function GuestApp(props: {
   }
 
   // Auto-send a queued order: when the network returns, and every 10 s while it waits.
-  const sendRef = useRef(placeOrder);
+  // Only a fresh order from this visit goes by itself; an older one waits for the guest to press send.
+  function autoSend() {
+    if (!pending) return;
+    if (autoSendOk(pending, visitId.current)) placeOrder();
+    else setQueued(false);
+  }
+  const sendRef = useRef(autoSend);
   useEffect(() => {
-    sendRef.current = placeOrder;
+    sendRef.current = autoSend;
   });
   useEffect(() => {
     if (!queued || phase !== "in") return;
@@ -474,6 +499,7 @@ export function GuestApp(props: {
         onNew={() => {
           setCart([]);
           setPending(null);
+          setQueued(false);
           store.set(`cb-pending-${slug}`, null);
           setOrders([]);
           setVisit(null);

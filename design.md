@@ -72,7 +72,7 @@ Silent success. Toasts only for failures and async effects the guest cannot see.
 Guest `/t/*`: the owner's theme preset (`lib/themes.ts`, light or dark), never the device setting. Staff: dark default, key `sufra-staff-theme`. Owner: light default, key `sufra-owner-theme`. Public: light. `enableSystem={false}` everywhere.
 
 ## Venue brand (white-label)
-Guest pages and printed QR cards take the owner's colour and logo; owner, staff and auth never do. `brandTokens(accent)` (`lib/brand.ts`) keeps the owner's colour as the fill and sets `--on-brand` to white when white reaches 4.5:1, else ink. `--brand-text` is a darkened copy that reaches 4.5:1 on the ground, for coloured words. No colour set = ink. Never Tably orange by default. Vibes are gone (the `vibe` column stays in the DB, unused).
+Guest pages and printed QR cards take the owner's colour and logo. Owner and staff screens wear the same theme and accent in their light or dark mode (`VenueTheme`, `dashTokens`). Auth and the landing page never do. `brandTokens(accent)` (`lib/brand.ts`) keeps the owner's colour as the fill and sets `--on-brand` to white when white reaches 4.5:1, else ink. `--brand-text` is a darkened copy that reaches 4.5:1 on the ground, for coloured words. No colour set = ink. Never Tably orange by default. Vibes are gone (the `vibe` column stays in the DB, unused).
 
 ## Menu signals (2026-11-28)
 - Chips on a dish: Popular (`bg-primary`, from real orders only), then the owner badge, then preset tags. Max 3 preset tags. No fake scarcity, no counts, no countdowns.

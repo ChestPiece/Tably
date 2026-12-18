@@ -262,20 +262,23 @@ export function StaffBoard({ restaurant: initial, role, embedded, sidebarOpen = 
   }
 
   /** `optimistic` paints the expected result at once; a refusal reloads, which rolls it back. */
-  // The card frees after 400 ms (a double-tap guard), not after the server answers: on a slow
+  // An optimistic card frees after 400 ms (a double-tap guard), not after the server answers: on a slow
   // network the next tap goes in a per-card queue, so it sends the status the first tap left.
   async function run(id: string, fn: () => PromiseLike<{ error: unknown }>, optimistic?: () => void) {
     setBusy((s) => new Set(s).add(id));
-    later(() => setBusy((s) => {
+    const free = () => setBusy((s) => {
       const n = new Set(s);
       n.delete(id);
       return n;
-    }), 400);
+    });
+    // With nothing painted ahead (payment, calls), the button stays busy until the server answers.
+    if (optimistic) later(free, 400);
     optimistic?.();
     const p = (queue.current.get(id) ?? Promise.resolve()).then(fn, fn);
     queue.current.set(id, p);
     const { error: e } = await p;
     if (queue.current.get(id) === p) queue.current.delete(id);
+    if (!optimistic) free();
     // Success shows up through realtime; a refusal means our copy was stale, and with the
     // socket down nothing would echo the change, so both resync.
     if (e) toast.error(errorText(lang, e));

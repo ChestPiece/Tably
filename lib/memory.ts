@@ -75,6 +75,11 @@ export type Snapshot = {
   view: "menu" | "table";
   savedAt: number;
 };
+/** May an unsent order send itself? Only inside its own visit, and only while the guest still expects it. */
+export function autoSendOk(p: { visit?: string | null; at?: number }, visitId: string | null, now = Date.now()) {
+  return !!p.visit && p.visit === visitId && now - (p.at ?? 0) < 30 * 60_000;
+}
+
 const SNAP = "tably-visit-";
 const SNAP_MAX_AGE = 12 * 3600_000; // a meal, with room; older is another visit
 export function saveSnapshot(tableSlug: string, s: Omit<Snapshot, "savedAt"> | null, now = Date.now()) {

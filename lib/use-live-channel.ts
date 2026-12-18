@@ -38,6 +38,7 @@ export function useLiveChannel(
     let ch: RealtimeChannel | null = null;
     let joined = false;
     let ok = false;
+    let failed = false; // events were missed before the first join
     let tries = 0;
     let retry: number | undefined;
     let poll: number | undefined;
@@ -62,10 +63,11 @@ export function useLiveChannel(
           tries = 0;
           health(true);
           window.clearTimeout(fallback);
-          if (joined || syncOnJoin) sync();
+          if (joined || syncOnJoin || failed) sync();
           joined = true;
           return;
         }
+        failed = true;
         health(false);
         rebuild(BACKOFF[Math.min(tries++, BACKOFF.length - 1)]);
       });

@@ -38,3 +38,11 @@ test("dashboard keeps the theme readable in light and dark", () => {
         assert.ok(contrast(v["--brand-text"], ground) >= 4.5, `${id} ${dark} ${x}: brand text`);
       }
 });
+
+test("dark themes bring status colours that show on their cards", () => {
+  for (const id of THEME_IDS.filter((i) => THEMES[i].dark)) {
+    const v = themeTokens(id, "#151515");
+    for (const k of ["--status-new", "--status-ready"] as const) assert.ok(contrast(v[k], THEMES[id].card) >= 4.5, `${id}: ${k}`);
+    for (const k of ["--ochre-text", "--order-text"] as const) assert.ok(contrast(v[k], THEMES[id].card) >= 4.5, `${id}: ${k}`);
+  }
+});

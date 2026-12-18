@@ -60,7 +60,11 @@ export default function Login() {
   // Link invites, then route by role. No membership yet = a new restaurant to set up.
   async function enter(sb: ReturnType<typeof staffClient>) {
     await sb.rpc("accept_invites");
-    const { data: member } = await sb.from("staff_members").select("role").order("role").limit(1).maybeSingle();
+    const { data: member, error: me } = await sb.from("staff_members").select("role").order("role").limit(1).maybeSingle();
+    if (me) {
+      setBusy(false);
+      return setError("accountLoadFailed");
+    }
     router.replace(!member ? "/admin/setup" : member.role === "owner" ? "/admin" : "/staff");
     router.refresh();
   }
@@ -178,7 +182,7 @@ export default function Login() {
                   <div className="flex items-baseline justify-between gap-2">
                     <FieldLabel htmlFor="password">{t("passwordLabel")}</FieldLabel>
                     {mode === "in" && (
-                      <Button type="button" variant="link" size="xs" className="h-auto p-0 text-muted-foreground" onClick={() => switchTo("forgot")}>
+                      <Button type="button" variant="link" size="xs" className="relative h-auto p-0 text-muted-foreground after:absolute after:-inset-3" onClick={() => switchTo("forgot")}>
                         {t("forgotPassword")}
                       </Button>
                     )}

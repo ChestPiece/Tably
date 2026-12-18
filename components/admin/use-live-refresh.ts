@@ -32,6 +32,13 @@ export function useOwnerLive(rid: string, initial: TodayData, paused: boolean) {
   };
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
+  // Back from the Live board: the new channel's first join does not reload, so ask once.
+  const wasPaused = useRef(paused);
+  useEffect(() => {
+    if (wasPaused.current && !paused) kick();
+    wasPaused.current = paused;
+  });
+
   useLiveChannel(
     sb,
     paused ? null : `owner-${rid}`,

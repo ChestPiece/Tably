@@ -67,6 +67,8 @@ function paletteTokens(t: Theme, serif: boolean, accent: string): Record<`--${st
     "--destructive": t.danger,
     "--danger-bg": t.dangerBg,
     "--status-cooking": t.ink,
+    // Guest pages never get the .dark class, so a dark theme brings its own status colours (globals.css .dark).
+    ...(t.dark ? { "--status-new": "#F2542D", "--status-ready": "#6FCF97", "--ochre-text": "#F2542D", "--order-text": "#F2542D" } : {}),
     "--scrim": t.dark ? "rgb(0 0 0 / 0.6)" : "rgb(21 21 21 / 0.45)",
     "--font-display": serif ? "var(--nf-serif), Georgia, serif" : "var(--nf-sans), system-ui, sans-serif",
     // No colour set on a dark theme: the brand is the theme's own light ink, not black on black.

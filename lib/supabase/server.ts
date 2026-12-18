@@ -27,7 +27,7 @@ export async function getStaff(): Promise<StaffContext | null> {
   const { data } = await sb.auth.getClaims();
   const claims = data?.claims;
   if (!claims || claims.is_anonymous) return null;
-  const { data: member } = await sb
+  const { data: member, error } = await sb
     .from("staff_members")
     .select("restaurant_id, role, restaurants(timezone)")
     .eq("user_id", claims.sub)
@@ -35,6 +35,8 @@ export async function getStaff(): Promise<StaffContext | null> {
     .limit(1)
     .maybeSingle();
   // ponytail: first membership wins (one restaurant per user in the beta); add a switcher when someone runs two.
+  // A failed read is not "no restaurant": that would send an owner to setup.
+  if (error) throw new Error(error.message);
   if (!member) return null;
   return { userId: claims.sub, email: String(claims.email ?? ""), role: member.role, restaurantId: member.restaurant_id, timezone: (member.restaurants as unknown as { timezone: string } | null)?.timezone ?? "UTC" };
 }

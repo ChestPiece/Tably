@@ -195,6 +195,12 @@ export function SettingsForm({ sb, restaurant, mutate, run, email, team }: Admin
     await mutate(() => sb.from("restaurants").update({ cover_url: r.url! }).eq("id", d.id));
   }
 
+  // Removing saves at once too, like uploading.
+  async function removeImage(k: "logo_url" | "cover_url") {
+    set(k, null);
+    await mutate(() => sb.from("restaurants").update({ [k]: null }).eq("id", d.id));
+  }
+
   async function submit() {
     const e = {
       name: d.name.trim() ? undefined : t("required"),
@@ -321,9 +327,9 @@ export function SettingsForm({ sb, restaurant, mutate, run, email, team }: Admin
         <div hidden={show("branding")} className={TWO}>
           <Panel id="st-look" title={t("brandLook")} className="grid gap-6">
             <ThemeField value={d.theme} accent={d.accent} onChange={(v) => set("theme", v)} />
-            <LogoField name={d.name} src={d.logo_url} busy={logoBusy} error={logoErr} onPick={pickLogo} onRemove={() => set("logo_url", null)} />
+            <LogoField name={d.name} src={d.logo_url} busy={logoBusy} error={logoErr} onPick={pickLogo} onRemove={() => removeImage("logo_url")} />
             <ColorField value={d.accent} swatches={swatches} error={errs.accent} onChange={(v) => set("accent", v)} />
-            <CoverField src={d.cover_url} busy={coverBusy} error={coverErr} onPick={pickCover} onRemove={() => set("cover_url", null)} />
+            <CoverField src={d.cover_url} busy={coverBusy} error={coverErr} onPick={pickCover} onRemove={() => removeImage("cover_url")} />
             {!previewOpen && (
               <Button type="button" variant="outline" size="sm" className="justify-self-start" onClick={() => setPreviewPick(true)}>
                 <Eye aria-hidden />

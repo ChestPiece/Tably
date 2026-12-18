@@ -17,7 +17,7 @@ import { staffClient } from "@/lib/supabase/browser";
 type Info = { email: string; restaurant: string; logo_url: string | null; expired: boolean };
 type Result = { status: "joined" | "already_member" | "wrong_email" | "unconfirmed" | "invalid" | "expired"; restaurant?: string; email?: string };
 // What the page shows: loading, the form, or a dead end with its message.
-type View = "boot" | "form" | "sent" | Result["status"];
+type View = "boot" | "form" | "sent" | "offline" | Result["status"];
 
 // A staff invite link (/join/<token>). The email is fixed by the invite; the token is the secret.
 // The emailed copy also carries a one-time sign-in token. It is spent only when the person presses
@@ -60,7 +60,9 @@ export default function Join() {
   useEffect(() => {
     const sb = staffClient();
     (async () => {
-      const { data } = await sb.rpc("invite_info", { p_token: token });
+      const { data, error: err } = await sb.rpc("invite_info", { p_token: token });
+      // No error code = the request never got an answer. That is not a dead link.
+      if (err && !err.code) return setView("offline");
       if (!data) return setView("invalid");
       const i = data as Info;
       setInfo(i);
@@ -149,6 +151,7 @@ export default function Join() {
   const oneTap = link?.type === "email"; // has an account and a sign-in token: no password needed
   const dead: Partial<Record<View, [Key, Key]>> = {
     invalid: ["joinInvalid", "joinInvalidDesc"],
+    offline: ["joinOffline", "joinOfflineDesc"],
     expired: ["joinExpired", "joinExpiredDesc"],
     wrong_email: ["joinWrongEmail", "joinWrongEmailDesc"],
     already_member: ["joinAlready", "joinAlreadyDesc"],
@@ -177,7 +180,7 @@ export default function Join() {
             <CardContent className="flex flex-col gap-2">
               {view === "wrong_email" || view === "already_member" ? (
                 <Button size="lg" onClick={signOut}>{t("signOut")}</Button>
-              ) : view === "unconfirmed" ? (
+              ) : view === "unconfirmed" || view === "offline" ? (
                 <Button size="lg" onClick={() => location.reload()}>{t("tryAgain")}</Button>
               ) : (
                 <Button size="lg" variant="secondary" asChild>
