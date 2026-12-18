@@ -6,7 +6,7 @@ Tably is a dine-in QR ordering SaaS. A guest scans a table QR, enters an optiona
 - **Demo venue: ChestBest**, a fictional UAE burger place (EN + AR, AED). It lives only in seed data, demos and pilot docs. Never use it as the product name.
 - **Visual system: Tably v3 "Follow the order"** (grey ground, ink, one orange accent; Schibsted Grotesk + Geist Mono), locked in `design.md`. English only.
 
-Read first: `docs/TASKS.md` (remaining work, tick items as they land) and `docs/WORKING-DIRECTION.md` (which skills to use for which task).
+Read first: `progress.md` (field feedback, decisions, latest work; add an entry each session), `docs/TASKS.md` (remaining work, tick items as they land) and `docs/WORKING-DIRECTION.md` (which skills to use for which task).
 Original spec: `docs/superpowers/specs/2026-11-16-qr-ordering-design.md`.
 
 ## Status
@@ -76,7 +76,7 @@ Original spec: `docs/superpowers/specs/2026-11-16-qr-ordering-design.md`.
 - Guest Supabase client uses localStorage key `cb-guest`; staff use `@supabase/ssr` cookies. Both work in one browser. Do not rename the key (logs guests out).
 - `apply_migration` via MCP may be declined; then the user runs SQL in the dashboard. `execute_sql` works for reads and tests.
 - Live DB may not match `seed.sql` (owner deletes tables). `ordering_flow.sql` needs tables 6 and 7: insert them inside the test block (it rolls back).
-- Realtime patches local state from the payload with `applyChange` (`lib/live.ts`), never refetch-all per event. Payload rows have no joins: an order INSERT fetches that one order with its lines; UPDATEs merge over the old row so `order_lines` survive. Full reload only on reconnect or visibility resync (guarded by a load sequence).
+- Realtime patches local state from the payload with `applyChange` (`lib/live.ts`), never refetch-all per event. Payload rows have no joins: an order INSERT fetches that one order with its lines; UPDATEs merge over the old row so `order_lines` survive. Full reload only on reconnect or visibility resync (guarded by a load sequence). Every live screen subscribes through `useLiveChannel` (`lib/use-live-channel.ts`: rebuilds dead channels, resyncs on rejoin/focus/online, 10 s poll only while down); never call `.subscribe()` by hand. Never append a realtime UPDATE row that is not on screen yet (no `order_lines`: the guest tracker crashed on this). Guest last screen = localStorage `tably-visit-<tableSlug>` (`saveSnapshot`/`loadSnapshot`, `lib/memory.ts`).
 - Root `app/layout.tsx` must not call `cookies()` (keeps `/`, `/privacy`, `/terms` static).
 - Realtime cannot filter DELETE events, so the board misses bulk deletes until reload.
 - Never build an emailed link from `request.nextUrl.origin` alone: behind `npm run phone` it is `https://localhost:3000`, Supabase refuses it and the link opens `/`. Use `NEXT_PUBLIC_SITE_URL`, then the `Origin` header. A broken hosted email template does not fail the send: Supabase logs `templatemailer_template_body_parse_error` in `auth_logs` and the app still reports "sent".
@@ -100,3 +100,5 @@ Original spec: `docs/superpowers/specs/2026-11-16-qr-ordering-design.md`.
 - Commit changes on the dev branch, then merge dev into main and push both.
 - Every UI change: compare the phone and desktop shots of the same screen, and owner vs staff patterns (2026-12-13: auth art was desktop-only, staff had no phone nav).
 <!-- end claude-reflect -->
+- Venue links (`20261218000001_venue_links.sql`): `restaurants.website_url`, `facebook_url`, `tiktok_url`, `maps_url` (https, <= 500), public. Guest row `VenueLinks.tsx` on welcome + table view; owner edits in Settings "Links". Test: `venue_links.sql`. Context: `progress.md` 2026-12-18.
+- Guest themes (`20261218000002_themes.sql`, `lib/themes.ts`): `restaurants.theme` = one preset (classic, bistro, fresh, street, grill, noir); `themeTokens(theme, accent)` feeds the guest page (`GuestApp`) and the live Settings preview (`BrandPreview`, `ThemeField`). Dark presets (grill, noir) override "guest always light". Serif presets use Fraunces (`--nf-serif`). `brandTokens(hex, ground)` checks brand text against the theme ground. `Welcome` lays out by container width, not viewport. Owner and staff screens wear the same theme via `VenueTheme` (`components/ops/VenueTheme.tsx`, `dashTokens(theme, accent, dark)`): the light/dark toggle stays and swaps to the theme's twin palette (`TWINS`; classic dark = Tably dark); buttons take the venue accent. Logo and cover save on upload, not on Save. Test: `themes.sql`, `lib/themes.test.ts`.
