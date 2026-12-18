@@ -1,12 +1,14 @@
 "use client";
+import { VenueLinks } from "./VenueLinks";
 import { Gift, X } from "lucide-react";
 import { ViewTransition, startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ensureGuestSession, guestClient } from "@/lib/supabase/guest";
 import { errorText, useLang } from "@/lib/i18n";
-import { brandTokens } from "@/lib/brand";
+import { themeOf, themeTokens } from "@/lib/themes";
 import { MENU_SELECT, ORDER_SELECT, type Category, type MenuItem, type Order, type Restaurant, type ServiceRequest, type Visit } from "@/lib/types";
 import { Welcome, ClosedVisit } from "./Welcome";
-import { loadUsual, savePhone, saveUsual, toUsual, usualCart } from "@/lib/memory";
+import { loadSnapshot, loadUsual, savePhone, saveSnapshot, saveUsual, toUsual, usualCart } from "@/lib/memory";
+import Loading from "@/app/t/[slug]/loading";
 import { MenuView } from "./MenuView";
 import { TableView } from "./TableView";
 import { WifiCard } from "./WifiCard";
@@ -15,6 +17,7 @@ import { CartSheet } from "./CartSheet";
 import { GuestHeader, CartBar } from "./Chrome";
 import { useVenue } from "@/lib/venue";
 import { applyChange, type Change } from "@/lib/live";
+import { useLiveChannel } from "@/lib/use-live-channel";
 import { toast } from "sonner";
 import { NO_SIGNALS, isSimple, lineKey, pickNudge, reconcileCart, unitPrice, type CartLine, type Signals, type Via } from "@/lib/menu";
 import { Button } from "@/components/ui/button";
@@ -81,6 +84,7 @@ export function GuestApp(props: {
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState("");
   const [online, setOnline] = useState(true);
+  const [queued, setQueued] = useState(false); // a placed order is waiting for the network
   const visitId = useRef<string | null>(null);
 
   // Ranking from real orders plus the owner's pairings. Failure just means no nudges.
@@ -97,7 +101,9 @@ export function GuestApp(props: {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time hydration from localStorage (SSR has no storage)
     setCart(store.get<CartLine[]>(`cb-cart-${slug}`, []));
-    setPending(store.get<Pending | null>(`cb-pending-${slug}`, null));
+    const p = store.get<Pending | null>(`cb-pending-${slug}`, null);
+    setPending(p);
+    setQueued(!!p); // an order left unsent (closed tab, lost signal) sends itself; same request id, no duplicate
   }, [slug]);
   useEffect(() => {
     if (phase !== "boot") store.set(`cb-cart-${slug}`, cart);
@@ -142,12 +148,26 @@ export function GuestApp(props: {
   );
 
   // Boot: reuse an existing anonymous session if this phone already joined.
+  // A saved snapshot of this table paints the last screen at once; the server check runs behind it.
   useEffect(() => {
+    const snap = loadSnapshot(slug);
+    if (snap) {
+      visitId.current = snap.visitId;
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time hydration from localStorage (SSR has no storage)
+      setMe(snap.me);
+      setVisit(snap.visit);
+      setOrders(snap.orders);
+      setRequests(snap.requests);
+      setView(snap.view);
+      setPhase("in");
+    }
     (async () => {
       const { data } = await sb.auth.getSession();
       if (!data.session) return setPhase("welcome");
       const { data: s, error: e } = await sb.rpc("guest_session", { p_slug: slug });
       if (e) {
+        // Slow or no network with a saved screen: keep it; the live hook retries every 10 s.
+        if (snap) return setOnline(false);
         setError(errorText(lang, e));
         return setPhase("welcome");
       }
@@ -163,64 +183,78 @@ export function GuestApp(props: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Live updates for this visit + menu availability + pause switch.
+  // Keep the snapshot current (debounced). Leaving the visit clears it.
   useEffect(() => {
-    if (phase !== "in" || !visit) return;
-    const id = visit.id;
-    const refresh = () => loadVisit(id);
-    let first = true;
-    const ch = sb
-      .channel(`visit-${id}`)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "orders", filter: `visit_id=eq.${id}` }, async (p) => {
-        // The payload has no lines; they commit with the order, so one row fetch gets them.
-        const { data } = await sb.from("orders").select(ORDER_SELECT).eq("id", p.new.id).order("position", { referencedTable: "order_lines" }).maybeSingle();
-        if (data) setOrders((l) => applyChange(l, { eventType: "INSERT", new: data as Order, old: {} }));
-      })
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "orders", filter: `visit_id=eq.${id}` }, (p) =>
-        setOrders((l) => {
-          // Staff removed an item: the total moved and lines are not in the payload, so fetch this order.
-          const prev = l.find((o) => o.id === p.new.id);
-          if (prev && prev.total_fils !== p.new.total_fils)
-            void sb.from("orders").select(ORDER_SELECT).eq("id", p.new.id).order("position", { referencedTable: "order_lines" }).maybeSingle()
-              .then(({ data }) => data && setOrders((x) => applyChange(x, { eventType: "UPDATE", new: data as Order, old: {} })));
-          return applyChange(l, p as unknown as Change<Order>);
-        }),
-      )
-      .on("postgres_changes", { event: "*", schema: "public", table: "service_requests", filter: `visit_id=eq.${id}` }, (p) =>
-        setRequests((l) => applyChange(l, p as unknown as Change<ServiceRequest>)),
-      )
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "visits", filter: `id=eq.${id}` }, (p) =>
-        setVisit((v) => (v ? { ...v, ...(p.new as Partial<Visit>) } : v)),
-      )
-      // New dishes need their options and show on the next visit; edits, sell-outs and removals apply now.
-      .on("postgres_changes", { event: "*", schema: "public", table: "menu_items", filter: `restaurant_id=eq.${restaurant.id}` }, (p) =>
-        p.eventType !== "INSERT" && setMenu((m) => (p.eventType === "DELETE" || m.some((i) => i.id === p.new.id) ? applyChange(m, p as unknown as Change<MenuItem>) : m)),
-      )
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "restaurants", filter: `id=eq.${restaurant.id}` }, (p) =>
-        setRestaurant((r) => ({ ...r, ...(p.new as Partial<Restaurant>) })),
-      )
-      .subscribe((status) => {
-        setOnline(status === "SUBSCRIBED");
-        // A rejoin after a drop may have missed status changes: catch up once.
-        if (status === "SUBSCRIBED" && !first) refresh();
-        if (status === "SUBSCRIBED") first = false;
-      });
-    // A closed visit stops matching RLS, so realtime can't tell us. Poll as a fallback,
-    // faster while the bill is asked for so "Paid, thank you" shows soon after staff settle it.
-    // One cheap RPC per tick, none while the phone is locked; the full reload runs only once the visit has ended.
+    if (phase === "boot") return;
+    const timer = window.setTimeout(
+      () => saveSnapshot(slug, phase === "in" && visitId.current ? { visitId: visitId.current, me, visit, orders, requests, view } : null),
+      500,
+    );
+    return () => window.clearTimeout(timer);
+  }, [phase, me, visit, orders, requests, view, slug]);
+
+  // Live updates for this visit + menu availability + pause switch. The hook rebuilds a dead
+  // channel and reloads the visit after a drop, on tab return and every 10 s while offline.
+  const liveId = phase === "in" ? visit?.id ?? null : null;
+  const liveOk = useLiveChannel(
+    sb,
+    liveId && `visit-${liveId}`,
+    (ch) => {
+      const id = liveId!;
+      // Payload rows have no lines; they commit with the order, so one row fetch gets them.
+      // Fetches can land out of order on a slow network: once the row is on screen, a `full=false`
+      // fetch adds only its lines; status and totals stay with the (ordered) realtime payloads.
+      // ponytail: a full fetch can still land after a newer payload; the reconnect/focus resync heals it.
+      const fetchOrder = async (orderId: string, full: boolean) => {
+        const { data } = await sb.from("orders").select(ORDER_SELECT).eq("id", orderId).order("position", { referencedTable: "order_lines" }).maybeSingle();
+        if (data)
+          setOrders((l) => {
+            const o = data as Order;
+            const prev = l.find((x) => x.id === o.id);
+            return applyChange(l, { eventType: "UPDATE", new: prev && !full ? { id: o.id, order_lines: o.order_lines } : o, old: {} });
+          });
+      };
+      return ch
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "orders", filter: `visit_id=eq.${id}` }, (p) => void fetchOrder(p.new.id as string, false))
+        .on("postgres_changes", { event: "UPDATE", schema: "public", table: "orders", filter: `visit_id=eq.${id}` }, (p) =>
+          setOrders((l) => {
+            const prev = l.find((o) => o.id === p.new.id);
+            // Not on screen yet (its INSERT fetch is still in flight on a slow network): a payload row
+            // has no order_lines and would crash the tracker, so fetch the whole order instead.
+            // Staff removed an item: the total moved and lines are not in the payload, so fetch too.
+            if (!prev || prev.total_fils !== p.new.total_fils) void fetchOrder(p.new.id as string, !prev);
+            return prev ? applyChange(l, p as unknown as Change<Order>) : l;
+          }),
+        )
+        .on("postgres_changes", { event: "*", schema: "public", table: "service_requests", filter: `visit_id=eq.${id}` }, (p) =>
+          setRequests((l) => applyChange(l, p as unknown as Change<ServiceRequest>)),
+        )
+        .on("postgres_changes", { event: "UPDATE", schema: "public", table: "visits", filter: `id=eq.${id}` }, (p) =>
+          setVisit((v) => (v ? { ...v, ...(p.new as Partial<Visit>) } : v)),
+        )
+        // New dishes need their options and show on the next visit; edits, sell-outs and removals apply now.
+        .on("postgres_changes", { event: "*", schema: "public", table: "menu_items", filter: `restaurant_id=eq.${restaurant.id}` }, (p) =>
+          p.eventType !== "INSERT" && setMenu((m) => (p.eventType === "DELETE" || m.some((i) => i.id === p.new.id) ? applyChange(m, p as unknown as Change<MenuItem>) : m)),
+        )
+        .on("postgres_changes", { event: "UPDATE", schema: "public", table: "restaurants", filter: `id=eq.${restaurant.id}` }, (p) =>
+          setRestaurant((r) => ({ ...r, ...(p.new as Partial<Restaurant>) })),
+        );
+    },
+    () => liveId && loadVisit(liveId),
+  );
+
+  // A closed visit stops matching RLS, so realtime can't tell us. Poll as a fallback,
+  // faster while the bill is asked for so "Paid, thank you" shows soon after staff settle it.
+  // One cheap RPC per tick, none while the phone is locked; the full reload runs only once the visit has ended.
+  useEffect(() => {
+    if (!liveId) return;
     const poll = window.setInterval(async () => {
       if (document.hidden) return;
       const { data: s } = await sb.rpc("guest_session", { p_slug: slug });
-      if (s && s.visit_id !== id) refresh();
-    }, visit.bill_requested_at ? 5000 : 60000);
-    const onVisible = () => document.visibilityState === "visible" && refresh();
-    document.addEventListener("visibilitychange", onVisible);
-    return () => {
-      sb.removeChannel(ch);
-      window.clearInterval(poll);
-      document.removeEventListener("visibilitychange", onVisible);
-    };
-  }, [phase, visit?.id, visit?.bill_requested_at, restaurant.id, sb, loadVisit, slug]); // eslint-disable-line react-hooks/exhaustive-deps
+      if (s && s.visit_id !== liveId) loadVisit(liveId);
+    }, visit?.bill_requested_at ? 5000 : 60000);
+    return () => window.clearInterval(poll);
+  }, [liveId, visit?.bill_requested_at, sb, loadVisit, slug]);
 
   async function join(name: string, pin: string, phone: string | null) {
     setBusy(true);
@@ -296,6 +330,7 @@ export function GuestApp(props: {
     const attempt: Pending = pending ?? { requestId: crypto.randomUUID(), lines: cart, note };
     setPending(attempt);
     store.set(`cb-pending-${slug}`, attempt);
+    setQueued(false);
     try {
       const { error: e } = await sb.rpc("place_order", {
         p_request_id: attempt.requestId,
@@ -324,11 +359,30 @@ export function GuestApp(props: {
       }
       if (code === "VISIT_CLOSED") setPhase("closed");
       if (code === "PRICE_CHANGED" || code === "UNAVAILABLE") await refreshCart();
-      setError(errorText(lang, e));
+      // No signal: the order waits on this phone and sends itself (same request id) once back online.
+      const offline = !serverRejected && (!navigator.onLine || /fetch|network|Load failed/i.test(code));
+      setQueued(offline);
+      setError(offline ? t("orderQueued") : errorText(lang, e));
     } finally {
       setBusy(false);
     }
   }
+
+  // Auto-send a queued order: when the network returns, and every 10 s while it waits.
+  const sendRef = useRef(placeOrder);
+  useEffect(() => {
+    sendRef.current = placeOrder;
+  });
+  useEffect(() => {
+    if (!queued || phase !== "in") return;
+    const go = () => navigator.onLine && sendRef.current();
+    const timer = window.setInterval(go, 10000);
+    window.addEventListener("online", go);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("online", go);
+    };
+  }, [queued, phase]);
 
   // The server refused the cart's prices: reload the menu, re-price lines, drop what is gone.
   async function refreshCart() {
@@ -375,18 +429,23 @@ export function GuestApp(props: {
   const usual = useMemo(() => (phase === "in" ? usualCart(loadUsual(restaurant.slug), menu) : []), [phase, menu, restaurant.slug]);
   const showUsual = usual.length > 0 && !cart.length && !orders.length && !restaurant.ordering_paused && !locked;
 
-  const tokens = useMemo(() => brandTokens(restaurant.accent), [restaurant.accent]);
-  // Portalled sheets, drawers and toasts render in <body>, outside the root below: put the brand on <html> too.
+  const tokens = useMemo(() => themeTokens(restaurant.theme, restaurant.accent), [restaurant.theme, restaurant.accent]);
+  const scheme = themeOf(restaurant.theme).dark ? "dark" : "light";
+  // Portalled sheets, drawers and toasts render in <body>, outside the root below: put the theme on <html> too.
   useEffect(() => {
     const st = document.documentElement.style;
     for (const [k, v] of Object.entries(tokens)) st.setProperty(k, v);
-    return () => Object.keys(tokens).forEach((k) => st.removeProperty(k));
-  }, [tokens]);
+    st.colorScheme = scheme;
+    return () => {
+      Object.keys(tokens).forEach((k) => st.removeProperty(k));
+      st.colorScheme = "";
+    };
+  }, [tokens, scheme]);
   // Inline on the root as well, so the first server paint already wears the brand (no indigo flash).
   const branded = (node: React.ReactNode) => <div className="contents" style={tokens as React.CSSProperties}>{node}</div>;
 
   if (phase === "boot") {
-    return branded(<div className="grid min-h-dvh place-items-center text-text-2">{t("joining")}</div>);
+    return branded(<Loading />);
   }
   if (phase === "welcome") {
     return branded(
@@ -430,7 +489,7 @@ export function GuestApp(props: {
       <GuestHeader
         restaurant={restaurant}
         tableNumber={tableNumber}
-        online={online}
+        online={online && liveOk}
         view={view}
         hasOrders={orders.length > 0}
         onView={(v) => {
@@ -524,16 +583,7 @@ export function GuestApp(props: {
       )}
       </ViewTransition>
       {view === "table" && <WifiCard sb={sb} visitId={visit?.id ?? null} />}
-      {view === "table" && restaurant.instagram && (
-        <a
-          href={`https://instagram.com/${restaurant.instagram}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="mx-auto mb-[max(20px,env(safe-area-inset-bottom))] inline-flex min-h-12 items-center gap-1.5 px-4 text-sm text-text-2 underline-offset-4 hover:underline"
-        >
-          {t("followUs")} <span dir="ltr">@{restaurant.instagram}</span>
-        </a>
-      )}
+      {view === "table" && <VenueLinks restaurant={restaurant} className="mb-[max(20px,env(safe-area-inset-bottom))] px-4" />}
 
       {view === "menu" && <CartBar count={cartCount} total={cartTotal} onOpen={() => { toast.dismiss("pairing"); setCartOpen(true); }} />}
 

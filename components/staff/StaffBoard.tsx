@@ -19,6 +19,7 @@ import { TablesView } from "@/components/staff/TablesView";
 import { RewardList, type ApplyReward } from "@/components/staff/RewardList";
 import { useVenue } from "@/lib/venue";
 import { applyChange, worsened, type Change } from "@/lib/live";
+import { useLiveChannel } from "@/lib/use-live-channel";
 
 function useChime() {
   const ctx = useRef<AudioContext | null>(null);
@@ -88,6 +89,7 @@ export function StaffBoard({ restaurant: initial, role, embedded, sidebarOpen = 
   const [shift, setShift] = useState(clockedIn);
   // Several taps can be in flight at once (two cards advanced back to back), so busy is a set.
   const [busy, setBusy] = useState<ReadonlySet<string>>(new Set());
+  const queue = useRef(new Map<string, PromiseLike<{ error: unknown }>>());
   const [cancelling, setCancelling] = useState<Order | null>(null);
   const [removing, setRemoving] = useState<Order | null>(null);
   const langRef = useRef(lang);
@@ -127,7 +129,8 @@ export function StaffBoard({ restaurant: initial, role, embedded, sidebarOpen = 
     setLoaded(true);
     const bad = !!(o.error || r.error || v.error);
     setFailed(bad);
-    if (bad) return setOnline(false);
+    setOnline(!bad);
+    if (bad) return;
     // Keep tickets that arrived live while this load was in flight.
     const got = o.data as Order[];
     const ids = new Set(got.map((x) => x.id));
@@ -151,92 +154,88 @@ export function StaffBoard({ restaurant: initial, role, embedded, sidebarOpen = 
     later(() => setFresh((s) => { const n = new Set(s); n.delete(id); return n; }), 4000);
   };
 
-  useEffect(() => {
-    // One load per connect, made after the subscription is live so nothing falls in between.
-    // No live connection (refused, or silent for 3 s) must still show the board.
-    let started = false;
-    const start = () => {
-      started = true;
-      window.clearTimeout(fallback);
-      load();
-    };
-    const fallback = window.setTimeout(start, 3000);
-    const filter = `restaurant_id=eq.${rid}`;
-    const refetchOrder = async (id: string) => {
-      const { data } = await sb.from("orders").select(ORDER_SELECT).eq("id", id).order("position", { referencedTable: "order_lines" }).maybeSingle();
-      if (data) setOrders((l) => applyChange(l, { eventType: "UPDATE", new: data as Order, old: {} }));
-    };
-    const ch = sb
-      .channel(`board-${rid}`)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "orders", filter }, async (p) => {
-        const id = p.new.id as string;
-        if (shiftRef.current) play("order");
-        markFresh(id);
-        setAnnounce(tr(langRef.current, "announceOrder").replace("{n}", String(p.new.table_number)));
-        if (document.hidden) document.title = "● New order · Tably";
-        // The payload has no lines; they commit with the order, so one row fetch gets them all.
+  // One load per (re)join, made after the subscription is live so nothing falls in between.
+  // The hook rebuilds a dead channel, reloads on tab return / network back, polls every 10 s
+  // while realtime is down, and loads after 3 s if the socket never answers.
+  const liveOk = useLiveChannel(
+    sb,
+    `board-${rid}`,
+    (ch) => {
+      const filter = `restaurant_id=eq.${rid}`;
+      const refetchOrder = async (id: string) => {
         const { data } = await sb.from("orders").select(ORDER_SELECT).eq("id", id).order("position", { referencedTable: "order_lines" }).maybeSingle();
-        if (data) setOrders((l) => applyChange(l, { eventType: "INSERT", new: data as Order, old: {} }));
-        loadRewards(); // a guest who linked a phone at this table may hold a reward
-      })
-      // Only rows already on the board: an old order's update has no lines to show.
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "orders", filter }, (p) =>
-        setOrders((l) => {
-          const prev = l.find((o) => o.id === p.new.id);
-          if (!prev) return l;
-          // A removed item lowers the total; lines are not in the payload, so fetch this one order.
-          if (prev.total_fils !== p.new.total_fils) refetchOrder(p.new.id as string);
-          return applyChange(l, p as unknown as Change<Order>);
-        }),
-      )
-      .on("postgres_changes", { event: "*", schema: "public", table: "service_requests", filter }, (p) => {
-        const r = p.new as ServiceRequest;
-        if (p.eventType === "INSERT" || (p.eventType === "UPDATE" && worsened(requestsRef.current.find((x) => x.id === r.id), r))) {
-          if (shiftRef.current) play("call");
-          markFresh(r.id);
-          setAnnounce(tr(langRef.current, "announceCall").replace("{n}", String(r.table_number)));
-        } else if (r.nudged_at && !r.acknowledged_at && !r.resolved_at && !nudged.current.has(r.id)) {
-          nudged.current.add(r.id);
-          if (shiftRef.current) play("nudge");
-          markFresh(r.id);
-          setAnnounce(tr(langRef.current, "announceCall").replace("{n}", String(r.table_number)));
-        }
-        setRequests((l) => applyChange(l, p as unknown as Change<ServiceRequest>, (x) => !x.resolved_at));
-      })
-      .on("postgres_changes", { event: "*", schema: "public", table: "visits", filter }, (p) =>
-        setVisits((l) => applyChange(l, p as unknown as Change<Visit>, (x) => !x.closed_at).sort((a, b) => a.table_number - b.table_number)),
-      )
-      .on("postgres_changes", { event: "*", schema: "public", table: "menu_items", filter }, (p) =>
-        // A new dish needs its options: refetch. Toggles and edits patch in place.
-        p.eventType === "INSERT" ? load() : setMenu((l) => applyChange(l, p as unknown as Change<MenuItem>)),
-      )
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "restaurants", filter: `id=eq.${rid}` }, (p) =>
-        setRestaurant((r) => ({ ...r, ...(p.new as Partial<Restaurant>) })),
-      )
-      .subscribe((s) => {
-        setOnline(s === "SUBSCRIBED");
-        if (s === "SUBSCRIBED" || (!started && (s === "CHANNEL_ERROR" || s === "TIMED_OUT"))) start();
-      });
+        if (data) setOrders((l) => applyChange(l, { eventType: "UPDATE", new: data as Order, old: {} }));
+      };
+      return ch
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "orders", filter }, async (p) => {
+          const id = p.new.id as string;
+          if (shiftRef.current) play("order");
+          markFresh(id);
+          setAnnounce(tr(langRef.current, "announceOrder").replace("{n}", String(p.new.table_number)));
+          if (document.hidden) document.title = "● New order · Tably";
+          // The payload has no lines; they commit with the order, so one row fetch gets them all.
+          const { data } = await sb.from("orders").select(ORDER_SELECT).eq("id", id).order("position", { referencedTable: "order_lines" }).maybeSingle();
+          if (data) setOrders((l) => applyChange(l, { eventType: "INSERT", new: data as Order, old: {} }));
+          loadRewards(); // a guest who linked a phone at this table may hold a reward
+        })
+        // Only rows already on the board: an old order's update has no lines to show.
+        .on("postgres_changes", { event: "UPDATE", schema: "public", table: "orders", filter }, (p) =>
+          setOrders((l) => {
+            const prev = l.find((o) => o.id === p.new.id);
+            if (!prev) return l;
+            // A removed item lowers the total; lines are not in the payload, so fetch this one order.
+            if (prev.total_fils !== p.new.total_fils) refetchOrder(p.new.id as string);
+            return applyChange(l, p as unknown as Change<Order>);
+          }),
+        )
+        .on("postgres_changes", { event: "*", schema: "public", table: "service_requests", filter }, (p) => {
+          const r = p.new as ServiceRequest;
+          if (p.eventType === "INSERT" || (p.eventType === "UPDATE" && worsened(requestsRef.current.find((x) => x.id === r.id), r))) {
+            if (shiftRef.current) play("call");
+            markFresh(r.id);
+            setAnnounce(tr(langRef.current, "announceCall").replace("{n}", String(r.table_number)));
+          } else if (r.nudged_at && !r.acknowledged_at && !r.resolved_at && !nudged.current.has(r.id)) {
+            nudged.current.add(r.id);
+            if (shiftRef.current) play("nudge");
+            markFresh(r.id);
+            setAnnounce(tr(langRef.current, "announceCall").replace("{n}", String(r.table_number)));
+          }
+          setRequests((l) => applyChange(l, p as unknown as Change<ServiceRequest>, (x) => !x.resolved_at));
+        })
+        .on("postgres_changes", { event: "*", schema: "public", table: "visits", filter }, (p) =>
+          setVisits((l) => applyChange(l, p as unknown as Change<Visit>, (x) => !x.closed_at).sort((a, b) => a.table_number - b.table_number)),
+        )
+        .on("postgres_changes", { event: "*", schema: "public", table: "menu_items", filter }, (p) =>
+          // A new dish needs its options: refetch. Toggles and edits patch in place.
+          p.eventType === "INSERT" ? load() : setMenu((l) => applyChange(l, p as unknown as Change<MenuItem>)),
+        )
+        .on("postgres_changes", { event: "UPDATE", schema: "public", table: "restaurants", filter: `id=eq.${rid}` }, (p) =>
+          setRestaurant((r) => ({ ...r, ...(p.new as Partial<Restaurant>) })),
+        );
+    },
+    load,
+    true,
+  );
+  const connected = online && liveOk;
+
+  useEffect(() => {
     const tick = window.setInterval(() => setNow(Date.now()), 20000);
     const onVisible = () => {
       if (document.visibilityState !== "visible") return;
       document.title = "Tably · Kitchen";
-      load();
       if (shiftRef.current) navigator.wakeLock?.request("screen").then((w) => (wake.current = w)).catch(() => {});
     };
     document.addEventListener("visibilitychange", onVisible);
     const pending = timers.current;
     return () => {
-      sb.removeChannel(ch);
       window.clearInterval(tick);
-      window.clearTimeout(fallback);
       document.removeEventListener("visibilitychange", onVisible);
       pending.forEach(window.clearTimeout);
       pending.clear();
       wake.current?.release().catch(() => {});
       wake.current = null;
     };
-  }, [sb, rid, load, play]); // eslint-disable-line react-hooks/exhaustive-deps -- later/markFresh only touch refs and setters
+  }, []);
 
   // Already clocked in on load: audio needs a user gesture, so unlock on the first tap anywhere.
   useEffect(() => {
@@ -263,19 +262,24 @@ export function StaffBoard({ restaurant: initial, role, embedded, sidebarOpen = 
   }
 
   /** `optimistic` paints the expected result at once; a refusal reloads, which rolls it back. */
+  // The card frees after 400 ms (a double-tap guard), not after the server answers: on a slow
+  // network the next tap goes in a per-card queue, so it sends the status the first tap left.
   async function run(id: string, fn: () => PromiseLike<{ error: unknown }>, optimistic?: () => void) {
     setBusy((s) => new Set(s).add(id));
-    optimistic?.();
-    const { error: e } = await fn();
-    setBusy((s) => {
+    later(() => setBusy((s) => {
       const n = new Set(s);
       n.delete(id);
       return n;
-    });
+    }), 400);
+    optimistic?.();
+    const p = (queue.current.get(id) ?? Promise.resolve()).then(fn, fn);
+    queue.current.set(id, p);
+    const { error: e } = await p;
+    if (queue.current.get(id) === p) queue.current.delete(id);
     // Success shows up through realtime; a refusal means our copy was stale, and with the
     // socket down nothing would echo the change, so both resync.
     if (e) toast.error(errorText(lang, e));
-    if (e || !online) load();
+    if (e || !connected) load();
     return !e;
   }
 
@@ -298,7 +302,7 @@ export function StaffBoard({ restaurant: initial, role, embedded, sidebarOpen = 
 
   const body = (
     <div className={cn("flex flex-col bg-background text-foreground", embedded ? "h-full" : "h-dvh max-lg:pb-[calc(3.5rem+env(safe-area-inset-bottom))]")}>
-      {!embedded && <StaffTopBar title={titles[tab]} online={online} shift={shift} onToggleShift={toggleShift} />}
+      {!embedded && <StaffTopBar title={titles[tab]} online={connected} shift={shift} onToggleShift={toggleShift} />}
       <p aria-live="polite" className="sr-only">
         {announce}
       </p>

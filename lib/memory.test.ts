@@ -68,3 +68,30 @@ test("phone is remembered and forgetMe clears phone, name and usual", async () =
   assert.equal(store.get("cb-name"), undefined);
   assert.deepEqual(loadUsual("s"), []);
 });
+
+test("visit snapshot: round trip, 12 h expiry, junk and forgetMe drop it", async () => {
+  const { saveSnapshot, loadSnapshot, forgetMe } = await import("./memory.ts");
+  const box = new Map<string, string>();
+  (globalThis as { localStorage?: unknown }).localStorage = {
+    getItem: (k: string) => box.get(k) ?? null,
+    setItem: (k: string, v: string) => void box.set(k, v),
+    removeItem: (k: string) => void box.delete(k),
+    key: (i: number) => [...box.keys()][i] ?? null,
+    get length() { return box.size; },
+  };
+  const snap = { visitId: "v1", me: { guest_id: "g", seq: 1, display_name: "Sam" }, visit: null, orders: [], requests: [], view: "table" as const };
+  saveSnapshot("tbl", snap, 1000);
+  assert.deepEqual(loadSnapshot("tbl", 2000), { ...snap, savedAt: 1000 });
+  assert.equal(loadSnapshot("other", 2000), null);
+  assert.equal(loadSnapshot("tbl", 1000 + 12 * 3600_000 + 1), null);
+  box.set("tably-visit-tbl", "{not json");
+  assert.equal(loadSnapshot("tbl", 2000), null);
+  box.set("tably-visit-tbl", JSON.stringify({ visitId: 5 }));
+  assert.equal(loadSnapshot("tbl", 2000), null);
+  saveSnapshot("tbl", snap, 1000);
+  forgetMe("venue");
+  assert.equal(loadSnapshot("tbl", 2000), null);
+  saveSnapshot("tbl", snap, 1000);
+  saveSnapshot("tbl", null);
+  assert.equal(box.has("tably-visit-tbl"), false);
+});

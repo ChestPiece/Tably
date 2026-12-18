@@ -1,6 +1,6 @@
 // Device memory (spec 2026-11-27, Phase 3): the guest's last order, kept only on this phone.
 import { lineKey, reconcileCart, type CartLine } from "./menu.ts";
-import type { MenuItem } from "./types.ts";
+import type { MenuItem, Order, ServiceRequest, Visit } from "./types.ts";
 
 export type Usual = { itemId: string; optionId: string | null; addonIds: string[]; quantity: number }[];
 
@@ -56,6 +56,39 @@ export function forgetMe(slug: string) {
   try {
     localStorage.removeItem("cb-name");
     localStorage.removeItem("cb-phone");
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const k = localStorage.key(i);
+      if (k?.startsWith(SNAP)) localStorage.removeItem(k);
+    }
   } catch {}
   saveUsual(slug, null);
+}
+
+// The guest's last screen per table (localStorage "tably-visit-<tableSlug>"), so a refresh or a
+// rescan paints the tracker at once on a slow network; the server check then runs behind it.
+export type Snapshot = {
+  visitId: string;
+  me: { guest_id: string; seq: number; display_name: string | null } | null;
+  visit: Visit | null;
+  orders: Order[];
+  requests: ServiceRequest[];
+  view: "menu" | "table";
+  savedAt: number;
+};
+const SNAP = "tably-visit-";
+const SNAP_MAX_AGE = 12 * 3600_000; // a meal, with room; older is another visit
+export function saveSnapshot(tableSlug: string, s: Omit<Snapshot, "savedAt"> | null, now = Date.now()) {
+  try {
+    if (s) localStorage.setItem(SNAP + tableSlug, JSON.stringify({ ...s, savedAt: now }));
+    else localStorage.removeItem(SNAP + tableSlug);
+  } catch {}
+}
+export function loadSnapshot(tableSlug: string, now = Date.now()): Snapshot | null {
+  try {
+    const s = JSON.parse(localStorage.getItem(SNAP + tableSlug) ?? "null");
+    const ok = s && typeof s.visitId === "string" && Array.isArray(s.orders) && Array.isArray(s.requests) && now - s.savedAt < SNAP_MAX_AGE;
+    return ok ? (s as Snapshot) : null;
+  } catch {
+    return null;
+  }
 }

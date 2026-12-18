@@ -69,7 +69,7 @@ export function TableView({
     return (
       <div className="flex flex-1 flex-col gap-2 p-6">
         <h2 className="text-title-2 leading-[1.15] heading">{t("yourBill")}</h2>
-        <Lines lines={live.flatMap((o) => o.order_lines)} menu={menu} className="my-5" />
+        <Lines lines={live.flatMap((o) => o.order_lines ?? [])} menu={menu} className="my-5" />
         <Total label={t("tableTotal")} fils={total} />
         {visit?.paid_at ? (
           <p className="rounded-md bg-muted p-4 text-body">{t("paidNote")}</p>
@@ -169,7 +169,7 @@ export function TableView({
                 </span>
                 <StatusTag status={o.status} />
               </h3>
-              <Lines lines={o.order_lines} menu={menu} onRemove={o.status === "received" && o.guest_id === me?.guest_id && !busy ? onRemoveLine : undefined} />
+              <Lines lines={o.order_lines ?? []} menu={menu} onRemove={o.status === "received" && o.guest_id === me?.guest_id && !busy ? onRemoveLine : undefined} />
             </section>
           ))}
           <Total label={t("tableTotal")} fils={total} />
